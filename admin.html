@@ -66,6 +66,7 @@ dialog::backdrop{background:rgba(20,22,26,.85)}
     <button class="b ok" type="submit">Open</button>
   </form>
   <p class="msg" id="msg" role="status" aria-live="polite"></p>
+  <section id="orders" hidden><h2>Print orders</h2><div id="orderList"></div></section>
   <section id="stats" hidden><h2>Visitors</h2>
     <div class="range" role="group" aria-label="Time range"><button class="b" type="button" data-days="7">7 days</button><button class="b" type="button" data-days="30" aria-pressed="true">30 days</button><button class="b" type="button" data-days="90">90 days</button></div>
     <div id="statBody"><p class="empty">Loading…</p></div>
@@ -135,7 +136,28 @@ async function load(){
     [btn("Take down", "no", { action: "remove", photo_id: p.id }, "Take this photo down?")])));
   if (!live.children.length) live.appendChild(el("p", "empty", "Nothing live yet."));
   $("pending").hidden = false; $("live").hidden = false;
+  loadOrders().catch(e => { $("orderList").replaceChildren(el("p", "empty", "Orders didn't load: " + e.message)); $("orders").hidden = false; });
   loadStats().catch(e => { $("statBody").replaceChildren(el("p", "empty", "Stats didn't load: " + e.message)); });
+}
+
+/* ---------- print orders ---------- */
+const TITLE = { "looking-up": "Looking Up", "st-pauls": "St Paul’s", "washington-square": "Washington Square", "lighthouse": "Lighthouse", "julys-swell": "July’s Swell", "parallel-stones": "Parallel Stones" };
+async function loadOrders(){
+  const { orders } = await call({ action: "orders" });
+  const box = $("orderList"); box.replaceChildren();
+  if (!orders.length) box.appendChild(el("p", "empty", "No orders through the site yet. Each new one shows up here and in your email."));
+  orders.forEach(o => {
+    const c = el("div", "card");
+    const what = (TITLE[o.photo] || o.photo) + ", " + o.size.replace("x", " × ") + " in" + (o.frame ? ", framed (" + o.frame + ")" : "") + (o.quantity > 1 ? " × " + o.quantity : "");
+    c.append(el("h3", "", what), el("p", "meta", "$" + (o.paid_cents / 100).toFixed(2) + " · " + when(o.created_at) + " · " + o.customer_name + (o.customer_email ? " (" + o.customer_email + ")" : "")));
+    const ok = o.status === "sent to print";
+    const st = el("p", "", ok ? "✓ Sent to Printful" + (o.printful_id ? " · #" + o.printful_id : "") : "⚠ " + o.status);
+    st.style.fontWeight = "500"; st.style.margin = "0 0 .3rem"; if (!ok) st.style.color = "#8a1f1f";
+    c.append(st, el("p", "meta", "Ship to: " + o.ship_to));
+    if (o.note && !ok) c.appendChild(el("p", "meta", o.note));
+    box.appendChild(c);
+  });
+  $("orders").hidden = false;
 }
 
 /* ---------- visitor stats ---------- */

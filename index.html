@@ -143,6 +143,10 @@ dialog#buy{width:min(92vw,760px);background:var(--ink);box-shadow:inset 0 0 0 1p
   .th-now b{font-size:1.15rem}.th-now span{font-size:.8rem}
   .th-turn{font-size:.8rem!important}
 }
+.buy-finish{display:flex;gap:0;margin:0 0 .8rem;border:1px solid #5a5a5a;width:max-content;border-radius:2px;overflow:hidden}
+.buy-finish[hidden]{display:none}
+.buy-finish button{font:inherit;font-size:.9rem;background:none;color:var(--paper);border:0;padding:.5rem 1.1rem;cursor:pointer;min-height:40px}
+.buy-finish button[aria-pressed="true"]{background:var(--paper);color:var(--ink)}
 
 /* ========== 21 Galleries: clean, cinematic ========== */
 :root{
@@ -415,6 +419,9 @@ dialog#buy{background:#E4E6E8;color:var(--fg);box-shadow:0 0 0 1px var(--rule),0
   .walk-btn{padding:.4rem .8rem;font-size:.82rem}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.buy-finish{border-color:var(--rule2)!important}
+.buy-finish button{font-family:var(--ui)!important;color:var(--fg)!important;background:rgba(255,255,255,.4)!important}
+.buy-finish button[aria-pressed="true"]{background:var(--fg)!important;color:#fff!important}
 
 </style>
 </head>
@@ -654,7 +661,8 @@ if (location.hash === "#gallery" || /[?&]room=/.test(location.search)) document.
     <div class="buy-body">
       <h3 id="buyTitle"></h3>
       <p class="buy-line" id="buyLine"></p>
-      <p class="buy-note">Matte paper print, made to order. Plus $5 shipping, US only.</p>
+      <div class="buy-finish" id="buyFinish" role="group" aria-label="Print or framed"></div>
+      <p class="buy-note" id="buyNote">Matte paper print, made to order. Plus $5 shipping, US only.</p>
       <div class="buy-sizes" id="buySizes" role="group" aria-label="Print size"></div>
       <a class="btn buy-go" id="buyGo" target="_blank" rel="noopener">Checkout</a>
       <p class="buy-soon" id="buySoon" hidden>Checkout opens soon. To reserve this print now, message <a href="https://www.instagram.com/21galleries__/" target="_blank" rel="noopener">@21galleries__</a> on Instagram or email <a href="mailto:21galleriescontact@gmail.com">21galleriescontact@gmail.com</a>.</p>
@@ -670,9 +678,13 @@ if (location.hash === "#gallery" || /[?&]room=/.test(location.search)) document.
    e.g. print: { links: { "8x10": "https://buy.stripe.com/...", "12x18": "https://buy.stripe.com/..." } } */
 const PRINT_TEST = false;  // set true only while the links below are Stripe practice links: the panel then says no real payment is taken
 const PRINT_SIZES = [
-  { id: "8x10", label: "8 × 10 in", price: 30 },
-  { id: "12x18", label: "12 × 18 in", price: 45 }
+  { id: "8x10", label: "8 × 10 in", price: 30, framed: 65 },
+  { id: "12x18", label: "12 × 18 in", price: 45, framed: 95 }
 ];
+const PRINT_FINISH = {
+  print:  { label: "Print", note: "Matte paper print, made to order. Plus $5 shipping, US only." },
+  framed: { label: "Framed", note: "Framed and ready to hang. Pick black, white or oak at checkout. Plus $10 shipping, US only." }
+};
 
 /* ===== The wall. Add new work by adding an entry. =====
    size: "lg" (wide, good for videos), "md" (landscape photo), "sm" (square), "pt" (portrait photo)
@@ -1074,31 +1086,50 @@ const track = (e, d, once) => { if (window.g21track) window.g21track(e, d, once)
 
 /* ---------- print purchase panel ---------- */
 const buy = $("buy"), buyGo = $("buyGo"), buySoon = $("buySoon"), buySizes = $("buySizes");
-let buyWork = null;
+let buyWork = null, buyFinish = "print", buySize = null;
+const linkFor = (w, s, f) => ((w.print && w.print.links) || {})[f === "framed" ? s.id + "-framed" : s.id];
+const priceFor = (s, f) => f === "framed" ? s.framed : s.price;
+function drawFinish(){
+  const box = $("buyFinish"); box.replaceChildren();
+  const hasFramed = PRINT_SIZES.some(s => linkFor(buyWork, s, "framed"));
+  box.hidden = !hasFramed; if (!hasFramed) buyFinish = "print";
+  Object.entries(PRINT_FINISH).forEach(([id, f]) => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = f.label;
+    b.setAttribute("aria-pressed", String(id === buyFinish));
+    b.addEventListener("click", () => { buyFinish = id; drawFinish(); drawSizes(); });
+    box.appendChild(b);
+  });
+  $("buyNote").textContent = PRINT_FINISH[buyFinish].note;
+}
+function drawSizes(){
+  buySizes.replaceChildren();
+  PRINT_SIZES.forEach(s => {
+    const b = document.createElement("button"); b.type = "button"; b.dataset.id = s.id;
+    const p = document.createElement("b"); p.textContent = "$" + priceFor(s, buyFinish);
+    b.append(p, document.createTextNode(s.label));
+    b.addEventListener("click", () => pickSize(s));
+    buySizes.appendChild(b);
+  });
+  pickSize(buySize || PRINT_SIZES[0]);
+}
 function pickSize(s){
+  buySize = s;
   [...buySizes.children].forEach(b => b.setAttribute("aria-pressed", String(b.dataset.id === s.id)));
-  const href = ((buyWork.print && buyWork.print.links) || {})[s.id];
+  const href = linkFor(buyWork, s, buyFinish);
   buyGo.hidden = !href; buySoon.hidden = !!href; $("buyTest").hidden = !(href && PRINT_TEST);
   if (href) buyGo.href = href; else buyGo.removeAttribute("href");
-  buyGo.textContent = "Checkout · " + s.label + " · $" + s.price;
+  buyGo.textContent = "Checkout · " + (buyFinish === "framed" ? "Framed " : "") + s.label + " · $" + priceFor(s, buyFinish);
 }
 function openPurchase(w){
   buyWork = w; track("buy", "opened: " + w.title);
   $("buyImg").src = w.src; $("buyImg").alt = w.alt || w.title;
   $("buyTitle").textContent = w.title; $("buyLine").textContent = w.line || "";
-  buySizes.replaceChildren();
-  PRINT_SIZES.forEach(s => {
-    const b = document.createElement("button"); b.type = "button"; b.dataset.id = s.id;
-    const p = document.createElement("b"); p.textContent = "$" + s.price;
-    b.append(p, document.createTextNode(s.label));
-    b.addEventListener("click", () => pickSize(s));
-    buySizes.appendChild(b);
-  });
-  pickSize(PRINT_SIZES[0]);
+  buyFinish = "print"; buySize = null;
+  drawFinish(); drawSizes();
   if (!buy.open) buy.showModal();
 }
 $("buyClose").addEventListener("click", () => buy.close());
-buyGo.addEventListener("click", () => { const p = buySizes.querySelector('[aria-pressed="true"]'); track("buy", "checkout: " + buyWork.title + " · " + (p ? p.dataset.id : "")); });
+buyGo.addEventListener("click", () => { const p = buySizes.querySelector('[aria-pressed="true"]'); track("buy", "checkout: " + buyWork.title + " · " + (p ? p.dataset.id : "") + (buyFinish === "framed" ? " framed" : "")); });
 buy.addEventListener("click", e => { if (e.target === buy) buy.close(); });
 window.openPurchase = openPurchase;
 
