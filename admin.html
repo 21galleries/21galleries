@@ -54,6 +54,12 @@ dialog::backdrop{background:rgba(20,22,26,.85)}
 .range{display:flex;gap:.4rem;margin:-.4rem 0 1rem}
 .range .b{min-height:36px;padding:.3rem .8rem;font-size:.85rem}
 .range .b[aria-pressed="true"]{background:var(--fg);color:#fff;border-color:var(--fg)}
+.form{display:flex;flex-wrap:wrap;gap:.6rem;align-items:flex-end;margin:.4rem 0 1rem}
+.form label{display:flex;flex-direction:column;gap:.2rem;font-size:.85rem;color:var(--soft)}
+.form input,.form select{min-height:44px;width:auto;min-width:12rem;font:inherit;padding:.5rem .7rem;border:1px solid rgba(30,32,36,.3);border-radius:2px;background:#fff}
+.form input[type=file]{min-width:16rem;padding:.4rem}
+.list li.off span{color:var(--dim);text-decoration:line-through}
+.list li .b{min-height:34px;padding:.2rem .7rem;font-size:.82rem}
 </style>
 </head>
 <body>
@@ -66,6 +72,12 @@ dialog::backdrop{background:rgba(20,22,26,.85)}
     <button class="b ok" type="submit">Open</button>
   </form>
   <p class="msg" id="msg" role="status" aria-live="polite"></p>
+  <section id="club" hidden><h2>Print Club</h2><div id="clubBody"></div></section>
+  <section id="coll" hidden><h2>Collectors wall</h2>
+    <p class="meta">Names here hang on the Collectors wall in the 3D gallery. Buyers can add theirs at checkout; you can add one by hand (ask first), or hide any name.</p>
+    <form class="form" id="collForm"><label>Name <input id="collName" maxlength="40" required placeholder="e.g. Nicole T."></label><label>Place (optional) <input id="collPlace" maxlength="30" placeholder="e.g. Texas"></label><button class="b ok" type="submit">Add to the wall</button></form>
+    <ul class="list" id="collList"></ul>
+  </section>
   <section id="orders" hidden><h2>Print orders</h2><div id="orderList"></div></section>
   <section id="stats" hidden><h2>Visitors</h2>
     <div class="range" role="group" aria-label="Time range"><button class="b" type="button" data-days="7">7 days</button><button class="b" type="button" data-days="30" aria-pressed="true">30 days</button><button class="b" type="button" data-days="90">90 days</button></div>
@@ -136,8 +148,89 @@ async function load(){
     [btn("Take down", "no", { action: "remove", photo_id: p.id }, "Take this photo down?")])));
   if (!live.children.length) live.appendChild(el("p", "empty", "Nothing live yet."));
   $("pending").hidden = false; $("live").hidden = false;
+  loadClub().catch(e => { $("clubBody").replaceChildren(el("p", "empty", "Print Club didn't load: " + e.message)); $("club").hidden = false; });
+  loadCollectors().catch(e => { $("msg").textContent = e.message; });
   loadOrders().catch(e => { $("orderList").replaceChildren(el("p", "empty", "Orders didn't load: " + e.message)); $("orders").hidden = false; });
   loadStats().catch(e => { $("statBody").replaceChildren(el("p", "empty", "Stats didn't load: " + e.message)); });
+}
+
+/* ---------- collectors wall ---------- */
+async function loadCollectors(){
+  const { collectors } = await call({ action: "collectors" });
+  const ul = $("collList"); ul.replaceChildren();
+  if (!collectors.length) ul.appendChild(el("li", "empty", "No names yet. The wall says “Be the first.”"));
+  collectors.forEach(c => {
+    const li = el("li", c.show ? "" : "off");
+    li.append(el("span", "", c.name + (c.place ? " · " + c.place : "") + (c.show ? "" : " (hidden)")));
+    const b = el("button", "b" + (c.show ? " no" : ""), c.show ? "Hide" : "Show"); b.type = "button";
+    b.addEventListener("click", async () => { b.disabled = true; try { await call({ action: "collector_show", id: c.id, show: !c.show }); await loadCollectors(); } catch (e){ $("msg").textContent = e.message; b.disabled = false; } });
+    li.appendChild(b); ul.appendChild(li);
+  });
+  $("coll").hidden = false;
+}
+$("collForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  try { await call({ action: "collector_add", name: $("collName").value, place: $("collPlace").value }); $("collForm").reset(); await loadCollectors(); $("msg").textContent = "Added to the Collectors wall."; }
+  catch (err){ $("msg").textContent = err.message; }
+});
+
+/* ---------- print club ---------- */
+async function loadClub(){
+  const d = await call({ action: "club" });
+  const body = $("clubBody"); body.replaceChildren();
+  const active = (d.members || []).filter(m => m.status === "active"), season = (d.seasons || [])[0];
+  const owed = active.reduce((a, m) => a + (m.credits || 0), 0);
+  const tiles = el("div", "tiles");
+  tiles.append(tile(active.length, "members"), tile("$" + (active.length * 100).toLocaleString(), "a year from members"), tile(owed, "prints owed (waiting for a new season)"));
+  body.appendChild(tiles);
+  body.appendChild(el("p", "meta", season ? "This season: " + season.name + " · " + season.title + " (started " + when(season.started_at) + ")" : "No season yet."));
+  // start a new season
+  const f = el("form", "form");
+  const nm = el("input"); nm.required = true; nm.placeholder = "e.g. Spring 2027"; nm.maxLength = 40;
+  const tt = el("input"); tt.required = true; tt.placeholder = "Print title"; tt.maxLength = 80;
+  const ph = el("select"); (d.files || []).forEach(n => { const o = el("option", "", n); o.value = n; ph.appendChild(o); });
+  const l1 = el("label", "", "Season name "); l1.appendChild(nm);
+  const l2 = el("label", "", "Title "); l2.appendChild(tt);
+  const l3 = el("label", "", "Photo "); l3.appendChild(ph);
+  const go = el("button", "b ok", "Start season"); go.type = "submit";
+  f.append(l1, l2, l3, go);
+  f.addEventListener("submit", async e => {
+    e.preventDefault();
+    if (!confirm("Start " + nm.value + " with " + tt.value + "? Members who are owed a print get it shipped right away.")) return;
+    go.disabled = true;
+    try { const r = await call({ action: "club_season", name: nm.value, title: tt.value, photo: ph.value }); $("msg").textContent = "Season started. Shipped " + r.shipped + (r.problems ? ", " + r.problems + " need you (check email)." : "."); await loadClub(); }
+    catch (err){ $("msg").textContent = err.message; go.disabled = false; }
+  });
+  body.append(el("h3", "", "Start a new season"), f);
+  // upload a new photo for the club
+  const u = el("form", "form");
+  const file = el("input"); file.type = "file"; file.accept = "image/jpeg,image/png"; file.required = true;
+  const slug = el("input"); slug.required = true; slug.placeholder = "e.g. venice-pier"; slug.pattern = "[a-z0-9-]{2,60}";
+  const l4 = el("label", "", "Full-size photo "); l4.appendChild(file);
+  const l5 = el("label", "", "Short name "); l5.appendChild(slug);
+  const up = el("button", "b", "Upload"); up.type = "submit";
+  u.append(l4, l5, up);
+  u.addEventListener("submit", async e => {
+    e.preventDefault(); up.disabled = true; $("msg").textContent = "Preparing the print file…";
+    try {
+      const img = await createImageBitmap(file.files[0]);
+      if (Math.min(img.width, img.height) < 1600) throw new Error("That photo is small for an 8×10 print (" + img.width + "×" + img.height + "). Use the original, at least 1600 px on the short side.");
+      const r = 0.8; let w = img.width, h = img.height, x = 0, y = 0;            // centre crop to 8×10 (portrait)
+      if (w / h > r){ const nw = Math.round(h * r); x = Math.round((w - nw) / 2); w = nw; } else { const nh = Math.round(w / r); y = Math.round((h - nh) / 2); h = nh; }
+      const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(img, x, y, w, h, 0, 0, w, h);
+      const blob = await new Promise(res => c.toBlob(res, "image/jpeg", 0.95));
+      const { url } = await call({ action: "printfile_url", photo: slug.value });
+      const put = await fetch(url, { method: "PUT", headers: { "content-type": "image/jpeg", "x-upsert": "true" }, body: blob });
+      if (!put.ok) throw new Error("Upload failed (" + put.status + ").");
+      $("msg").textContent = "Uploaded " + slug.value + ". It's now in the photo list for new seasons."; await loadClub();
+    } catch (err){ $("msg").textContent = err.message; up.disabled = false; }
+  });
+  body.append(el("h3", "", "Add a photo for the club"), el("p", "meta", "It's cropped to 8×10 from the middle. Club prints should be new photos members haven't seen on the site."), u);
+  const ul = el("ul", "list");
+  (d.members || []).forEach(m => { const li = el("li", m.status === "active" ? "" : "off"); li.append(el("span", "", m.name + " · " + m.email + (m.status === "active" ? "" : " (left)")), el("em", "", "joined " + when(m.joined_at))); ul.appendChild(li); });
+  if (!(d.members || []).length) ul.appendChild(el("li", "empty", "No members yet."));
+  body.append(el("h3", "", "Members"), ul);
+  $("club").hidden = false;
 }
 
 /* ---------- print orders ---------- */
@@ -165,7 +258,7 @@ let statDays = 30;
 const EVENT_NAMES = { view: "Visits to the site", gallery: "Walked into the 3D gallery", theater: "Went into the theater", film: "Films played",
   piece: "Stopped at a piece", buy: "Opened a print / went to checkout", signup: "Drop sign-ups", inquiry: "Project inquiries",
   room_made: "Rooms made", wall: "Opened “see it on your wall”", wall_ar: "Put a print on their wall (camera)", room_open: "Visitor rooms opened", share: "Room links copied", tab: "Tabs opened" };
-const nice = n => Number(n || 0).toLocaleString();
+const nice = n => typeof n === "string" ? n : Number(n || 0).toLocaleString();
 function tile(n, label){ const t = el("div", "tile"); t.append(el("b", "", nice(n)), el("span", "", label)); return t; }
 function list(title, rows){
   const box = el("div"); box.appendChild(el("h3", "", title));

@@ -803,6 +803,7 @@ window.g21track = function(e, d, once){
 };
 if (!/[?&]nostats/.test(location.search)) setTimeout(() => window.g21track("view", new URLSearchParams(location.search).get("room") ? "room" : "home"), 400);
 window.G21 = {
+  collectors: sbGet("collectors?select=name,place&show=eq.true&order=since.asc&limit=150").catch(() => []),
   wall: sbGet("photos?select=title,caption,owner,path&on_wall=eq.true&order=approved_at.desc&limit=24").then(list => list.map(asWork)).catch(() => []),
   room: (() => {
     const slug = new URLSearchParams(location.search).get("room");
@@ -1686,6 +1687,7 @@ function videoFrame(dt, dialogOpen){
 const FILMS = WORKS.filter(w => w.type === "video");
 const thPrompt = $("thPrompt"), thMenu = $("thMenu"), thCtrl = $("thCtrl"), thEnd = $("thEnd");
 let tState = "none", tDismissed = false, tPick = 0, tGlide = null, tVid = null, tWait = 0, ctrlTimer = 0, seatAspect = 0;
+let collTex = null, COLLECTORS = [];
 let screenTex = null, signTex = null, vSignTex = null, vNoteTex = null, theaterTex = null, scrMode = "menu", filmReady = false;
 const filmUv = [1, 1];
 let lightLvl = 1, lightGoal = 1, glowAmt = 0.08, glowGoal = 0.08, glowCol = [0.6, 0.6, 0.6];
@@ -1712,7 +1714,33 @@ function sampleGlow(src){            // the screen's average colour, for the lig
     const n = d.length/4*255; glowCol = [r/n, g/n, b/n];
   } catch (e){}
 }
+function drawCollectors(){            // the Collectors wall: everyone who owns a print and said yes to their name here
+  if (!collTex) return;
+  const W = 2048, Hh = 1024, c = document.createElement("canvas"); c.width = W; c.height = Hh; const x = c.getContext("2d");
+  x.textAlign = "center"; x.textBaseline = "middle";
+  x.fillStyle = "#0c0c0c"; x.font = "italic 400 170px " + SERIF; x.fillText("Collectors", W/2, 140);
+  x.fillStyle = "#4a4a4a"; x.font = "400 62px " + SERIF; x.fillText("The people who own a 21 Galleries print", W/2, 255);
+  x.fillStyle = "#bdbdbd"; x.fillRect(W/2 - 130, 318, 260, 4);
+  const names = COLLECTORS.map(p => p.name + (p.place ? "  ·  " + p.place : ""));
+  if (!names.length){
+    x.fillStyle = "#1a1a1a"; x.font = "italic 400 96px " + SERIF; x.fillText("Be the first.", W/2, 560);
+    x.fillStyle = "#4a4a4a"; x.font = "400 66px " + SERIF; x.fillText("Buy a print and your name can hang here.", W/2, 690);
+  } else {
+    const cols = names.length <= 7 ? 1 : names.length <= 18 ? 2 : 3;
+    const rows = Math.ceil(names.length / cols), size = Math.max(34, Math.min(92, Math.floor(620 / rows / 1.35)));
+    const lh = size * 1.35, top = 380 + Math.max(0, (620 - rows*lh) / 2) + lh/2, cw = W / (cols + 0.6);
+    x.fillStyle = "#111"; x.font = "500 " + size + "px " + SERIF;
+    names.forEach((n, i) => {
+      const col = Math.floor(i / rows), row = i % rows;
+      const cx = W/2 + (col - (cols-1)/2) * cw;
+      let t = n; while (x.measureText(t).width > cw - 40 && t.length > 4) t = t.slice(0, -2);
+      x.fillText(t === n ? n : t + "…", cx, top + row*lh);
+    });
+  }
+  upload(collTex, c);
+}
 function drawSign(){
+  drawCollectors();
   const c = document.createElement("canvas"); c.width = 1024; c.height = 205; const x = c.getContext("2d");
   x.clearRect(0, 0, 1024, 205); x.fillStyle = "#0c0c0c"; x.textAlign = "center"; x.textBaseline = "middle";
   x.font = "italic 400 128px " + SERIF; x.fillText("Theater", 512, 104);
@@ -1950,6 +1978,7 @@ function buildScene(){
   skirt(wall, HX, -HZ, HX, -DW, -1, 0); skirt(wall, HX, DW, HX, HZ, -1, 0);
   skirt(vw, VX1, -VZ, VX0, -VZ, 0, 1); skirt(vw, VX0, VZ, VX1, VZ, 0, -1);
   skirt(vw, VX1, -VZ, VX1, VZ, 1, 0); skirt(vw, VX0, -VZ, VX0, -DW, -1, 0); skirt(vw, VX0, DW, VX0, VZ, -1, 0);
+  const coll = []; wquad(coll, frameOf({ x:0, z:HZ, nx:0, nz:-1 }), -2.2, 2.2, 0.95, 3.15, 0.006);   // Collectors, middle of the south wall
   const vsign = []; wquad(vsign, frameOf({ x:-HX, z:0, nx:1, nz:0 }), -1.25, 1.25, DH0+DW+0.18, DH0+DW+0.68, 0.006);
   const vnote = []; wquad(vnote, frameOf({ x:VX1, z:0, nx:1, nz:0 }), -2.4, 2.4, 2.45, 3.35, 0.006);
   // the theater: white walls, a big screen on the far wall, rows of seats
@@ -2022,7 +2051,7 @@ function buildScene(){
   });
   meshes = { wall: buffer(wall), floor: buffer(floor), ceil: buffer(ceil), mats: buffer(mats), dark: buffer(dark), pale: buffer(pale),
              tWall: buffer(tw), tFloor: buffer(tf), tCeil: buffer(tc), tDark: buffer(td), screen: buffer(scr), sign: buffer(sign),
-             vWall: buffer(vw), vFloor: buffer(vf), vCeil: buffer(vc), vSign: buffer(vsign), vNote: buffer(vnote) };
+             vWall: buffer(vw), vFloor: buffer(vf), vCeil: buffer(vc), vSign: buffer(vsign), vNote: buffer(vnote), coll: buffer(coll) };
 }
 function skirt(m, x0, z0, x1, z1, nx, nz){   // 9 cm board, 1.4 cm proud of the wall
   const t = 0.014, h = 0.09, ox = nx*t, oz = nz*t;
@@ -2168,7 +2197,7 @@ function setupGL(){
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   videoStop();
-  screenTex = blankTex(); signTex = blankTex(); vSignTex = blankTex(); vNoteTex = blankTex(); theaterTex = blankTex();
+  screenTex = blankTex(); signTex = blankTex(); vSignTex = blankTex(); collTex = blankTex(); vNoteTex = blankTex(); theaterTex = blankTex();
   drawSign();
   buildScene(); buildLegs();
   prog = gl.createProgram();
@@ -2292,7 +2321,7 @@ function render(){
   }
   for (const p of pieces){ gl.uniform4fv(U.uShadow, p.shadowU); draw(p.shadow, 5); }
   drawBlob();
-  gl.uniform1f(U.uAlpha, 1); draw(meshes.sign, 6, signTex); draw(meshes.vSign, 6, vSignTex);
+  gl.uniform1f(U.uAlpha, 1); draw(meshes.sign, 6, signTex); draw(meshes.vSign, 6, vSignTex); draw(meshes.coll, 6, collTex);
   if (VISIT.length < VSLOTS.length) draw(meshes.vNote, 6, vNoteTex);
   if (act !== -1 && textAlpha > 0){ gl.uniform1f(U.uAlpha, textAlpha); draw(pieces[act].text, 6, textTex); }
 }
@@ -2572,9 +2601,10 @@ async function init(){
     const load = src => new Promise(res => { const im = new Image(); if (/^https?:/.test(src)) im.crossOrigin = "anonymous"; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
     const G = window.G21 || {};
     const extra = await Promise.race([
-      Promise.all([G.room || null, G.wall || []]).catch(() => [null, []]),
-      new Promise(r => setTimeout(() => r([null, []]), 6000))
+      Promise.all([G.room || null, G.wall || [], G.collectors || []]).catch(() => [null, [], []]),
+      new Promise(r => setTimeout(() => r([null, [], []]), 6000))
     ]);
+    COLLECTORS = extra[2] || [];
     ROOM = extra[0] || null; VISIT = (extra[1] || []).slice(0, VSLOTS.length);
     if (ROOM){
       const nm = root.querySelector(".g3d-name"); if (nm) nm.textContent = ROOM.title + "  ·  " + ROOM.owner;
