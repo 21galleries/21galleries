@@ -804,7 +804,7 @@ window.g21track = function(e, d, once){
 if (!/[?&]nostats/.test(location.search)) setTimeout(() => window.g21track("view", new URLSearchParams(location.search).get("room") ? "room" : "home"), 400);
 window.G21 = {
   collectors: sbGet("collectors?select=name,place&show=eq.true&order=since.asc&limit=150").catch(() => []),
-  wall: sbGet("photos?select=title,caption,owner,path&on_wall=eq.true&order=approved_at.desc&limit=24").then(list => list.map(asWork)).catch(() => []),
+  wall: sbGet("photos?select=title,caption,owner,path&on_wall=eq.true&order=approved_at.asc&limit=60").then(list => list.map(asWork)).catch(() => []),
   room: (() => {
     const slug = new URLSearchParams(location.search).get("room");
     if (!slug || !/^[a-z0-9-]{3,48}$/.test(slug)) return Promise.resolve(null);
@@ -1275,14 +1275,19 @@ SEAT_ROWS.forEach(x => { SEATS.push([x, -3.45, 0.36, 2.3], [x, 3.45, 0.36, 2.3])
 const SEAT_EYE = 1.15;
 
 // The visitor wall: a hall through a second archway, in the west wall
-const VX0 = -(HX + WT), VL = 16, VX1 = VX0 - VL, VZ = 3.4, VH = 4.4;
-const VSLOTS = [
-  { x:VX0-2.0, z:-VZ, nx:0, nz:1, small:true }, { x:VX0-2.0, z:VZ, nx:0, nz:-1, small:true },
-  { x:VX0-5.4, z:-VZ, nx:0, nz:1, small:true }, { x:VX0-5.4, z:VZ, nx:0, nz:-1, small:true },
-  { x:VX0-8.8, z:-VZ, nx:0, nz:1, small:true }, { x:VX0-8.8, z:VZ, nx:0, nz:-1, small:true },
-  { x:VX0-12.2, z:-VZ, nx:0, nz:1, small:true }, { x:VX0-12.2, z:VZ, nx:0, nz:-1, small:true },
-  { x:VX1, z:0, nx:1, nz:0, small:true }
-];
+const VX0 = -(HX + WT), VZ = 3.4, VH = 4.4, VMAX = 60;
+let VL = 16, VX1 = VX0 - VL, VSLOTS = [];
+// Every approved photo gets its own spot, oldest first, so a new one never moves or replaces an earlier one.
+// Pairs face each other across the hall every 3.4 m; the hall grows longer to fit them all.
+function layoutHall(n){
+  const pairs = Math.max(4, Math.ceil(n / 2));
+  VL = Math.max(16, 2.0 + (pairs - 1) * 3.4 + 3.4); VX1 = VX0 - VL; VSLOTS = [];
+  for (let i = 0; i < pairs; i++){
+    const x = VX0 - 2.0 - i * 3.4;
+    VSLOTS.push({ x, z:-VZ, nx:0, nz:1, small:true }, { x, z:VZ, nx:0, nz:-1, small:true });
+  }
+}
+layoutHall(0);
 // someone's own room (?room=...) and the photos on the visitor wall, loaded by the page before the room opens
 let ROOM = null, VISIT = [], roomImgs = [], wallImgs = [];
 const ROOM_MODE = !!new URLSearchParams(location.search).get("room");
@@ -2322,7 +2327,7 @@ function render(){
   for (const p of pieces){ gl.uniform4fv(U.uShadow, p.shadowU); draw(p.shadow, 5); }
   drawBlob();
   gl.uniform1f(U.uAlpha, 1); draw(meshes.sign, 6, signTex); draw(meshes.vSign, 6, vSignTex); draw(meshes.coll, 6, collTex);
-  if (VISIT.length < VSLOTS.length) draw(meshes.vNote, 6, vNoteTex);
+  draw(meshes.vNote, 6, vNoteTex);                                          // the end wall always invites the next photo
   if (act !== -1 && textAlpha > 0){ gl.uniform1f(U.uAlpha, textAlpha); draw(pieces[act].text, 6, textTex); }
 }
 
@@ -2605,7 +2610,7 @@ async function init(){
       new Promise(r => setTimeout(() => r([null, [], []]), 6000))
     ]);
     COLLECTORS = extra[2] || [];
-    ROOM = extra[0] || null; VISIT = (extra[1] || []).slice(0, VSLOTS.length);
+    ROOM = extra[0] || null; VISIT = (extra[1] || []).slice(0, VMAX); layoutHall(VISIT.length);
     if (ROOM){
       const nm = root.querySelector(".g3d-name"); if (nm) nm.textContent = ROOM.title + "  ·  " + ROOM.owner;
       roomImgs = await Promise.all(ROOM.works.map(w => load(w.src)));
