@@ -2004,16 +2004,40 @@ function readText(i){             // stand in front of a piece's wall text
 }
 function glideTo(p, u, dist){
   const t = WP(p.f, u, 0, dist);
-  const tx = Math.max(-HX+0.5, Math.min(HX-0.5, t[0])), tz = Math.max(-HZ+0.5, Math.min(HZ-0.5, t[2]));
+  const inHall = x => x < -HX - 0.1;
+  const toHall = inHall(t[0] + p.f.n[0]*0.01) || inHall(WP(p.f, p.uc, 0, 0)[0]);
+  const tx = toHall ? Math.max(VX1+0.5, Math.min(VX0-0.5, t[0])) : Math.max(-HX+0.5, Math.min(HX-0.5, t[0]));
+  const tz = toHall ? Math.max(-VZ+0.5, Math.min(VZ-0.5, t[2])) : Math.max(-HZ+0.5, Math.min(HZ-0.5, t[2]));
   const yaw = Math.atan2(-p.f.n[0], p.f.n[2]);
   if (REDUCED){ cam.x = tx; cam.z = tz; cam.yaw = yaw; cam.pitch = 0; route = null; return; }
-  const pts = [], m = 0.8, sa = cam.z >= 0 ? 1 : -1, sb = tz >= 0 ? 1 : -1;
-  if (sa !== sb){
-    const xc = cam.x + (tx-cam.x)*(0-cam.z)/((tz-cam.z) || 1e-6);
-    if (Math.abs(xc) < PHX+m){
-      const e = PHX+m+0.1, s = (Math.abs(cam.x-e)+Math.abs(tx-e)) < (Math.abs(cam.x+e)+Math.abs(tx+e)) ? 1 : -1;
-      pts.push([s*e, sa*(PHZ+m+0.1)], [s*e, sb*(PHZ+m+0.1)]);
+  const pts = [], m = 0.8;
+  const DOOR_G = [-HX+0.9, 0], DOOR_H = [VX0-0.9, 0];
+  // around the freestanding wall, from (ax,az) to (bx,bz) inside the gallery
+  function around(ax, az, bx, bz){
+    const sa = az >= 0 ? 1 : -1, sb = bz >= 0 ? 1 : -1;
+    if (Math.abs(az) < PHZ+0.9 && ax > -PHX-0.9 && ax < PHX+0.9) return;   // not reachable this way; just go
+    if (sa !== sb || Math.abs(bz) < PHZ+0.9){
+      const xc = ax + (bx-ax)*(0-az)/((bz-az) || 1e-6);
+      if (Math.abs(xc) < PHX+m){
+        const e = PHX+m+0.1, sx = (Math.abs(ax-e)+Math.abs(bx-e)) < (Math.abs(ax+e)+Math.abs(bx+e)) ? 1 : -1;
+        pts.push([sx*e, sa*(PHZ+m+0.1)]);
+        if (Math.abs(bz) >= PHZ+0.9) pts.push([sx*e, sb*(PHZ+m+0.1)]);
+      }
     }
+  }
+  const camHall = inHall(cam.x);
+  if (toHall && !camHall){
+    if (Math.abs(cam.z) < PHZ+0.9 && cam.x > -PHX-0.9){             // standing beside the freestanding wall: step round its end first
+      const zs = cam.z >= 0 ? 1.4 : -1.4;
+      if (cam.x > PHX) pts.push([PHX+1.0, zs]);
+      pts.push([-PHX-1.0, zs]);
+    } else around(cam.x, cam.z, DOOR_G[0], DOOR_G[1]);
+    pts.push(DOOR_G, DOOR_H);
+  } else if (!toHall && camHall){
+    pts.push(DOOR_H, DOOR_G);
+    around(DOOR_G[0], DOOR_G[1], tx, tz);
+  } else if (!toHall){
+    around(cam.x, cam.z, tx, tz);
   }
   pts.push([tx, tz]);
   route = { pts, yaw, stuck: 0, side: 0 };
