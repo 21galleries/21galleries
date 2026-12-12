@@ -1195,10 +1195,11 @@ function abox(m, x0, x1, y0, y1, z0, z1){
 /* --- shaders --- */
 const VS = `
 attribute vec3 aP; attribute vec2 aUv; attribute vec3 aN;
-uniform mat4 uVP;
+uniform mat4 uVP; uniform mat4 uM;
 varying vec3 vP; varying vec2 vUv; varying vec3 vN;
-void main(){ vP=aP; vUv=aUv; vN=aN; gl_Position=uVP*vec4(aP,1.0); }`;
+void main(){ vec4 w = uM*vec4(aP,1.0); vP=w.xyz; vUv=aUv; vN=(uM*vec4(aN,0.0)).xyz; gl_Position=uVP*w; }`;
 const FS = n => `#define NL ${Math.max(1, Math.min(24, n))}
+${window.matchMedia("(pointer: coarse)").matches ? "" : "#define HQ"}
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -1209,7 +1210,24 @@ uniform int uMode; uniform sampler2D uTex; uniform vec3 uColor; uniform float uA
 uniform vec3 uCam; uniform vec3 uRoom; uniform vec3 uPart;
 uniform vec2 uRC; uniform float uPan; uniform float uLight; uniform vec3 uGlow; uniform vec3 uScreen;
 uniform vec4 uLp[24]; uniform vec3 uLd[24]; uniform vec4 uBench[2]; uniform vec4 uShadow;
-const float AMB = 0.82;
+uniform float uTime; uniform vec2 uRes;
+const float AMB = 0.76;
+const vec3 WARM = vec3(1.0, 0.93, 0.83);     // halogen-warm gallery spots
+const vec3 COOL = vec3(0.975, 0.985, 1.0);   // daylight-cool fill from the skylights
+float hash(vec3 p){ p = fract(p*0.3183099 + vec3(0.1,0.2,0.3)); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float vnoise(vec3 x){
+  vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
+  return mix(mix(mix(hash(i), hash(i+vec3(1.0,0.0,0.0)), f.x), mix(hash(i+vec3(0.0,1.0,0.0)), hash(i+vec3(1.0,1.0,0.0)), f.x), f.y),
+             mix(mix(hash(i+vec3(0.0,0.0,1.0)), hash(i+vec3(1.0,0.0,1.0)), f.x), mix(hash(i+vec3(0.0,1.0,1.0)), hash(i+vec3(1.0,1.0,1.0)), f.x), f.y), f.z);
+}
+float shine(vec3 P, vec3 N, vec3 V, float k){     // highlights of the spotlights on glossy things
+  float s = 0.0;
+  for (int i = 0; i < NL; i++){
+    vec3 L = uLp[i].xyz - P; float d2 = dot(L,L);
+    if (d2 < 30.0){ vec3 h = normalize(normalize(L) + V); s += uLp[i].w*pow(max(dot(N,h),0.0), k)*(6.0/(d2+3.0)); }
+  }
+  return s;
+}
 float spots(vec3 P, vec3 N){
   float s = 0.0;
   for (int i = 0; i < NL; i++){
@@ -1239,8 +1257,9 @@ void main(){
     vec2 rp = vP.xz - uRC;
     float dx = uRoom.x-abs(rp.x), dz = uRoom.y-abs(rp.y);
     float aoC = 1.0 - 0.15*exp(-dx/0.5)*abs(vN.z) - 0.15*exp(-dz/0.5)*abs(vN.x);
-    float light = AMB*aoY*aoC*(0.95+0.05*vN.y) + spots(vP,vN);
-    col = (uColor*light + vec3(0.035,0.022,0.008)*exp(-vP.y/1.1))*uLight + uColor*glow(vP,vN);
+    float plaster = 1.0 + 0.026*(vnoise(vP*7.0)-0.5) + 0.03*(vnoise(vP*0.7)-0.5);
+    vec3 light = COOL*AMB*aoY*aoC*(0.95+0.05*vN.y) + WARM*spots(vP,vN)*1.3;
+    col = (uColor*plaster*light + vec3(0.04,0.024,0.008)*exp(-vP.y/0.9))*uLight + uColor*glow(vP,vN);
   } else if (uMode == 1){               // floor
     vec3 wood = texture2D(uTex, vP.xz/2.4).rgb;
     vec2 rp = vP.xz - uRC;
@@ -1256,8 +1275,14 @@ void main(){
     float t = uRoom.z/max(R.y,0.02); vec2 q = rp + R.xz*t;
     float inside = step(abs(q.x),uRoom.x)*step(abs(q.y),uRoom.y);
     vec3 env = mix(vec3(0.80), mix(vec3(0.84), vec3(0.72,0.81,0.77), uPan*panel(q,0.55,4.6,0.25+0.03*t)), inside);
-    float fres = 0.04 + 0.5*pow(1.0-clamp(R.y,0.0,1.0), 5.0);
-    col = (wood*light*(1.0-fres*0.6) + env*fres*0.55)*uLight + wood*glow(vP, vec3(0.0,1.0,0.0))*1.3;
+    float fres = (0.04 + 0.5*pow(1.0-clamp(R.y,0.0,1.0), 5.0))*(0.75 + 0.5*vnoise(vec3(vP.xz*vec2(0.8,6.0), 1.0)));
+    vec3 V = normalize(uCam - vP);
+#ifdef HQ
+    float hi = shine(vP, vec3(0.0,1.0,0.0), V, 70.0);   // computers only: phones keep their speed
+#else
+    float hi = 0.0;
+#endif
+    col = (wood*light*COOL*(1.0-fres*0.6) + env*fres*0.55 + WARM*hi*0.35)*uLight + wood*glow(vP, vec3(0.0,1.0,0.0))*1.3;
   } else if (uMode == 2){               // ceiling with glass panels
     float dW = min(uRoom.x-abs(vP.x), uRoom.y-abs(vP.z));
     vec3 base = vec3(0.86,0.86,0.84)*(1.0-0.10*exp(-dW/0.6));
@@ -1267,15 +1292,23 @@ void main(){
     col = mix(col, mix(vec3(0.70,0.79,0.75), vec3(0.58,0.64,0.61), rib), pg)*uLight;
   } else if (uMode == 3){               // artwork
     vec3 tex = texture2D(uTex, (vUv-0.5)*uUvS+0.5).rgb;
-    col = tex*min(0.84 + spots(vP,vN)*0.9, 1.06)*uLight; alpha = uAlpha;
+    vec3 V = normalize(uCam - vP);
+    float fr = pow(1.0 - max(dot(V, vN), 0.0), 4.0);
+    col = tex*min(0.84 + spots(vP,vN)*0.9, 1.06)*uLight;
+    col += (vec3(0.05)*fr + WARM*shine(vP, vN, V, 160.0)*0.18)*uLight; alpha = uAlpha;
   } else if (uMode == 4){               // frames, bench, fittings
     float l = 0.45 + 0.35*max(vN.y,0.0) + 0.2*abs(vN.x) + spots(vP,vN)*0.6;
-    col = uColor*l*uLight + uColor*glow(vP,vN)*2.0;
+    vec3 V = normalize(uCam - vP);
+    col = uColor*l*uLight + WARM*shine(vP, normalize(vN), V, 40.0)*0.22*uLight + uColor*glow(vP,vN)*2.0;
   } else if (uMode == 5){               // soft shadow behind a frame
-    vec2 p = (vUv-0.5)*2.0*uShadow.zw - vec2(0.0,-0.045);
+    vec2 p = (vUv-0.5)*2.0*uShadow.zw - vec2(0.0,-0.09);
     vec2 d = abs(p)-uShadow.xy;
     float sd = length(max(d,0.0)) + min(max(d.x,d.y),0.0);
-    col = vec3(0.0); alpha = 0.34*exp(-max(sd,0.0)/0.075)*(1.0-smoothstep(0.12,0.28,sd));
+    col = vec3(0.02,0.015,0.01); alpha = 0.42*exp(-max(sd,0.0)/0.09)*(1.0-smoothstep(0.14,0.3,sd));
+  } else if (uMode == 8){               // the viewer's legs and shoes
+    vec3 N = normalize(vN);
+    float l = 0.5 + 0.3*(N.y*0.5+0.5) + spots(vP,N)*0.5;
+    col = uColor*l*COOL*uLight + WARM*shine(vP, N, normalize(uCam - vP), 18.0)*0.05*uLight + uColor*glow(vP,N)*2.0;
   } else if (uMode == 7){               // the theater screen: lit from within, letterboxed
     vec2 uv = (vUv-0.5)*uUvS + 0.5;
     float inside = step(0.0,uv.x)*step(uv.x,1.0)*step(0.0,uv.y)*step(uv.y,1.0);
@@ -1283,6 +1316,14 @@ void main(){
   } else {                              // wall text
     vec4 t = texture2D(uTex, vUv); col = t.rgb*uLight; alpha = t.a*uAlpha;
   }
+  if (uMode != 7){
+    vec2 sc = gl_FragCoord.xy/uRes;
+    float vg = length((sc-0.5)*vec2(uRes.x/uRes.y, 1.0)*0.9);
+    col *= 1.0 - 0.16*smoothstep(0.35, 1.05, vg);
+    float lum = dot(col, vec3(0.299,0.587,0.114));
+    col *= mix(vec3(0.985,0.995,1.018), vec3(1.012,1.0,0.985), smoothstep(0.25, 0.9, lum));
+  }
+  col += (hash(vec3(gl_FragCoord.xy, floor(uTime*24.0))) - 0.5)*0.026;
   gl_FragColor = vec4(col, alpha);
 }`;
 
@@ -1756,6 +1797,11 @@ function buildScene(){
   wquad(vw, frameOf({ x:(VX0+VX1)/2, z:VZ, nx:0, nz:-1 }), -VL/2, VL/2, 0, VH, 0);
   wquad(vw, frameOf({ x:VX1, z:0, nx:1, nz:0 }), -VZ, VZ, 0, VH, 0);
   archWall(vw, VX0, -1, VH, VZ);
+  skirt(wall, -HX, -HZ, HX, -HZ, 0, 1); skirt(wall, HX, HZ, -HX, HZ, 0, -1);
+  skirt(wall, -HX, -HZ, -HX, -DW, 1, 0); skirt(wall, -HX, DW, -HX, HZ, 1, 0);
+  skirt(wall, HX, -HZ, HX, -DW, -1, 0); skirt(wall, HX, DW, HX, HZ, -1, 0);
+  skirt(vw, VX1, -VZ, VX0, -VZ, 0, 1); skirt(vw, VX0, VZ, VX1, VZ, 0, -1);
+  skirt(vw, VX1, -VZ, VX1, VZ, 1, 0); skirt(vw, VX0, -VZ, VX0, -DW, -1, 0); skirt(vw, VX0, DW, VX0, VZ, -1, 0);
   const vsign = []; wquad(vsign, frameOf({ x:-HX, z:0, nx:1, nz:0 }), -1.25, 1.25, DH0+DW+0.18, DH0+DW+0.68, 0.006);
   const vnote = []; wquad(vnote, frameOf({ x:VX1, z:0, nx:1, nz:0 }), -2.4, 2.4, 2.45, 3.35, 0.006);
   // the theater: white walls, a big screen on the far wall, rows of seats
@@ -1808,8 +1854,9 @@ function buildScene(){
     if (li < 24){
       const top = s.small ? VH : H;
       const c = WP(f, uc+0.3, ART_Y, 0), L = [c[0]+f.n[0]*2.1, top-0.35, c[2]+f.n[2]*2.1];
-      lightPos.set([L[0], L[1], L[2], 0.17], li*4); lightDir.set(c, li*3);
-      abox(pale, L[0]-0.045, L[0]+0.045, L[1]-0.08, L[1]+0.1, L[2]-0.045, L[2]+0.045);
+      lightPos.set([L[0], L[1], L[2], 0.2], li*4); lightDir.set(c, li*3);
+      cylY(pale, L[0], L[2], L[1]-0.11, L[1]+0.09, 0.05, 0.042, 12);      // the lamp head
+      abox(pale, L[0]-0.03, L[0]+0.03, L[1]+0.09, L[1]+0.13, L[2]-0.03, L[2]+0.03);
       abox(pale, L[0]-0.01, L[0]+0.01, L[1]+0.1, top, L[2]-0.012, L[2]+0.012);
       li++; lightCount = li;
     }
@@ -1829,6 +1876,32 @@ function buildScene(){
              tWall: buffer(tw), tFloor: buffer(tf), tCeil: buffer(tc), tDark: buffer(td), screen: buffer(scr), sign: buffer(sign),
              vWall: buffer(vw), vFloor: buffer(vf), vCeil: buffer(vc), vSign: buffer(vsign), vNote: buffer(vnote) };
 }
+function skirt(m, x0, z0, x1, z1, nx, nz){   // 9 cm board, 1.4 cm proud of the wall
+  const t = 0.014, h = 0.09, ox = nx*t, oz = nz*t;
+  const ax = Math.min(x0, x1), bx = Math.max(x0, x1), az = Math.min(z0, z1), bz = Math.max(z0, z1);
+  abox(m, ax + Math.min(0, ox), bx + Math.max(0, ox), 0, h, az + Math.min(0, oz), bz + Math.max(0, oz));
+}
+function ellipsoid(m, cx, cy, cz, a, b, c, nu, nv, cut){   // a rounded shape; points below cut (-1..1, in y) are skipped
+  const P = (u, v) => { const th = u/nu*Math.PI*2, ph = -Math.PI/2 + v/nv*Math.PI;
+    const x = Math.cos(ph)*Math.cos(th), y = Math.sin(ph), z = Math.cos(ph)*Math.sin(th);
+    const yy = Math.max(y, cut);
+    const nn = [x/a, yy/b, z/c], l = Math.hypot(nn[0], nn[1], nn[2]) || 1;
+    return { p: [cx + x*a, cy + yy*b, cz + z*c], n: [nn[0]/l, nn[1]/l, nn[2]/l] }; };
+  for (let u = 0; u < nu; u++) for (let v = 0; v < nv; v++){
+    const A = P(u, v), B = P(u+1, v), C = P(u+1, v+1), D = P(u, v+1);
+    const n = [(A.n[0]+C.n[0])/2, (A.n[1]+C.n[1])/2, (A.n[2]+C.n[2])/2];
+    q4(m, A.p, D.p, C.p, B.p, n);
+  }
+}
+function cylY(m, cx, cz, y0, y1, r0, r1, n){    // an upright cylinder, tapered from r0 at the bottom to r1 at the top
+  for (let i = 0; i < n; i++){
+    const a0 = i/n*Math.PI*2, a1 = (i+1)/n*Math.PI*2, am = (a0+a1)/2;
+    const P = (a, r, y) => [cx + Math.cos(a)*r, y, cz + Math.sin(a)*r];
+    q4(m, P(a0, r0, y0), P(a1, r0, y0), P(a1, r1, y1), P(a0, r1, y1), [Math.cos(am), 0, Math.sin(am)]);
+    q4(m, [cx, y1, cz], P(a1, r1, y1), P(a0, r1, y1), [cx, y1, cz], [0, 1, 0]);
+    q4(m, [cx, y0, cz], P(a0, r0, y0), P(a1, r0, y0), [cx, y0, cz], [0, -1, 0]);
+  }
+}
 function archWall(m, x, nx, top, half){      // a wall across the room at x, with the archway cut out of its middle
   const f = frameOf({ x, z:0, nx, nz:0 }), sgn = nx < 0 ? 1 : -1;   // sgn maps wall-u to z
   quad(m, [x,0,-half], [0,0,half-DW], [0,top,0], [nx,0,0]);
@@ -1842,6 +1915,77 @@ function archWall(m, x, nx, top, half){      // a wall across the room at x, wit
   void f; void sgn;
 }
 
+const IDENT = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+let legMesh = null, stride = 0, strideAmp = 0, lastPos = null;
+function buildLegs(){
+  // one tapered limb pointing down from y=0 (local), a shoe, a soft shadow; all posed with matrices
+  const thigh = [], shin = [], upper = [], sole = [], blob = [];
+  cylY(thigh, 0, 0, -0.43, 0, 0.062, 0.085, 14);
+  cylY(shin, 0, 0, -0.42, 0, 0.048, 0.06, 14);
+  // rounded sneakers: toes point along -z, the way the viewer faces
+  ellipsoid(upper, 0, -0.05, -0.065, 0.052, 0.048, 0.145, 16, 10, -0.2);
+  cylY(upper, 0, 0.005, -0.06, 0.03, 0.048, 0.05, 12);             // the collar round the ankle
+  ellipsoid(sole, 0, -0.088, -0.065, 0.058, 0.016, 0.152, 16, 8, -1);
+  quad(blob, [-0.4, 0.004, 0.4], [0.8, 0, 0], [0, 0, -0.8], [0, 1, 0]);
+  const pelvis = [], torso = [];
+  cylY(pelvis, 0, 0, -0.12, 0.1, 1.0, 1.0, 18);             // unit radius; scaled into an oval when drawn
+  cylY(torso, 0, 0, 0.08, 0.3, 1.0, 0.97, 18);            // the bottom of a hoodie, below the chest
+  legMesh = { thigh: buffer(thigh), shin: buffer(shin), upper: buffer(upper), sole: buffer(sole), blob: buffer(blob),
+              pelvis: buffer(pelvis), torso: buffer(torso) };
+}
+function m4mul(a, b){ const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++){ let s = 0; for (let k = 0; k < 4; k++) s += a[k*4+r]*b[c*4+k]; o[c*4+r] = s; } return o; }
+const m4T = (x, y, z) => new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1]);
+const m4Rx = a => { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1]); };
+const m4S = (x, y, z) => new Float32Array([x,0,0,0, 0,y,0,0, 0,0,z,0, 0,0,0,1]);
+const m4Ry = a => { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]); };
+function poseLegs(dt){
+  // walking: the stride follows the distance actually walked, so feet never skate
+  if (lastPos){ const d = Math.hypot(cam.x - lastPos[0], cam.z - lastPos[1]); stride += d/0.72*Math.PI; strideAmp += (Math.min(1, d/Math.max(dt, 1e-3)/2.2) - strideAmp)*Math.min(1, dt*6); }
+  lastPos = [cam.x, cam.z];
+}
+function drawLegs(){
+  if (!legMesh) return;
+  const seated = typeof theaterLocked === "function" && theaterLocked() && eyeY < 1.4;
+  const fwd = [Math.sin(cam.yaw), -Math.cos(cam.yaw)];
+  const look = Math.min(1, Math.max(0, (-cam.pitch - 0.45)/0.8));
+  const back = seated ? 0.2 : 0.08 + 0.2*look*look*(3 - 2*look);        // looking down, the head tips forward over the hips                                     // a body stands a little behind its eyes
+  const bx = cam.x - fwd[0]*back, bz = cam.z - fwd[1]*back;
+  const hipY = seated ? 0.52 : 0.98;                                   // hip joints sit 4 cm lower; ankles 10 cm up, so soles rest on the floor
+  const body = m4mul(m4T(bx, hipY, bz), m4Ry(-cam.yaw));
+  gl.uniform1i(U.uMode, 8);
+  // hips and a dark hoodie: what you see first when you look down
+  gl.uniform3f(U.uColor, 0.17, 0.18, 0.21);
+  gl.uniformMatrix4fv(U.uM, false, m4mul(m4mul(body, m4T(0, -0.02, 0.015)), m4S(0.17, 0.8, 0.095))); draw(legMesh.pelvis, 8);
+  for (const side of [-1, 1]){
+    let a, k, ank;
+    if (seated){ a = 1.5; k = 1.45; ank = -0.05; }
+    else {
+      const ph = stride + (side > 0 ? Math.PI : 0), amp = strideAmp;
+      a = 0.05 + 0.42*Math.sin(ph)*amp;                            // thigh swing, from a relaxed stance
+      k = (0.06 + 0.75*Math.max(0, Math.sin(ph + 1.3))*amp);         // knee folds while the leg swings through
+      ank = -0.25*Math.max(0, -Math.sin(ph))*amp;                   // toe-off
+    }
+    const hip = m4mul(body, m4T(side*0.095, -0.04, 0));
+    const T = m4mul(hip, m4Rx(a));
+    const S = m4mul(m4mul(T, m4T(0, -0.43, 0)), m4Rx(-k));
+    const F = m4mul(m4mul(S, m4T(0, -0.42, 0)), m4Rx(ank + k - a));  // keep the foot roughly level
+    gl.uniform3f(U.uColor, 0.17, 0.18, 0.21);                         // washed black denim
+    gl.uniformMatrix4fv(U.uM, false, T); draw(legMesh.thigh, 8);
+    gl.uniformMatrix4fv(U.uM, false, S); draw(legMesh.shin, 8);
+    gl.uniform3f(U.uColor, 0.09, 0.09, 0.1);                          // black sneakers
+    gl.uniformMatrix4fv(U.uM, false, F); draw(legMesh.upper, 8);
+    gl.uniform3f(U.uColor, 0.86, 0.85, 0.82);                         // white soles
+    draw(legMesh.sole, 8);
+  }
+  gl.uniformMatrix4fv(U.uM, false, IDENT);
+}
+function drawBlob(){                         // the soft shadow the body casts on the floor
+  if (!legMesh || (typeof theaterLocked === "function" && theaterLocked())) return;
+  gl.uniformMatrix4fv(U.uM, false, m4mul(m4T(cam.x, 0, cam.z + 0.0), m4Ry(-cam.yaw)));
+  gl.uniform4f(U.uShadow, 0.13, 0.16 - 0.09, 0.4, 0.4);
+  draw(legMesh.blob, 5);
+  gl.uniformMatrix4fv(U.uM, false, IDENT);
+}
 function setupGL(){
   isGL2 = (typeof WebGL2RenderingContext !== "undefined") && gl instanceof WebGL2RenderingContext;
   aniso = gl.getExtension("EXT_texture_filter_anisotropic");
@@ -1860,14 +2004,14 @@ function setupGL(){
   videoStop();
   screenTex = blankTex(); signTex = blankTex(); vSignTex = blankTex(); vNoteTex = blankTex(); theaterTex = blankTex();
   drawSign();
-  buildScene();
+  buildScene(); buildLegs();
   prog = gl.createProgram();
   gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS(lightCount)));
   gl.bindAttribLocation(prog, 0, "aP"); gl.bindAttribLocation(prog, 1, "aUv"); gl.bindAttribLocation(prog, 2, "aN");
   gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) || "link");
   gl.useProgram(prog);
-  for (const n of ["uVP","uMode","uTex","uColor","uAlpha","uUvS","uCam","uRoom","uPart","uLp","uLd","uBench","uShadow","uRC","uPan","uLight","uGlow","uScreen"]) U[n] = gl.getUniformLocation(prog, n);
+  for (const n of ["uM","uTime","uRes","uVP","uMode","uTex","uColor","uAlpha","uUvS","uCam","uRoom","uPart","uLp","uLd","uBench","uShadow","uRC","uPan","uLight","uGlow","uScreen"]) U[n] = gl.getUniformLocation(prog, n);
   gl.uniform1i(U.uTex, 0);
   gl.uniform3f(U.uRoom, HX, HZ, H); gl.uniform3f(U.uPart, PHX, PHZ, PH);
   gl.uniform4fv(U.uLp, lightPos); gl.uniform3fv(U.uLd, lightDir);
@@ -1901,7 +2045,8 @@ function basis(){
   return { f, r, u };
 }
 function viewProj(){
-  const { f, r, u } = basis(), p = [cam.x, eyeY + bob, cam.z];
+  const tb = performance.now()/1000;
+  const { f, r, u } = basis(), p = [cam.x, eyeY + bob + (filmed ? 0 : Math.sin(tb*1.4)*0.0025), cam.z];
   const near = 0.08, far = 60, t = 1/Math.tan(fov/2);
   const dot3 = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
   const V = [r[0],u[0],-f[0],0, r[1],u[1],-f[1],0, r[2],u[2],-f[2],0, -dot3(r,p),-dot3(u,p),dot3(f,p),1];
@@ -1929,6 +2074,8 @@ function render(){
   gl.viewport(0, 0, canvas.width, canvas.height);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.uniformMatrix4fv(U.uVP, false, viewProj());
+  gl.uniformMatrix4fv(U.uM, false, IDENT);
+  gl.uniform1f(U.uTime, performance.now()/1000 % 1000); gl.uniform2f(U.uRes, canvas.width, canvas.height);
   gl.uniform3f(U.uCam, cam.x, eyeY + bob, cam.z);
   gl.disable(gl.BLEND); gl.depthMask(true); gl.disable(gl.POLYGON_OFFSET_FILL);
   gl.uniform1f(U.uAlpha, 1); gl.uniform2f(U.uUvS, 1, 1);
@@ -1954,8 +2101,9 @@ function render(){
   gl.uniform2f(U.uRC, 0, 0); gl.uniform3f(U.uRoom, HX, HZ, H); gl.uniform1f(U.uPan, 1);
   gl.uniform3f(U.uColor, 0.985, 0.985, 0.97); draw(meshes.mats, 0);
   gl.uniform3f(U.uColor, 0.07, 0.07, 0.07); draw(meshes.dark, 4);
-  gl.uniform3f(U.uColor, 0.9, 0.9, 0.88); draw(meshes.pale, 4);
+  gl.uniform3f(U.uColor, 0.13, 0.13, 0.135); draw(meshes.pale, 4);
   for (const p of pieces) draw(p.art, 3, p.tex);
+  drawLegs();
   gl.enable(gl.BLEND); gl.depthMask(false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -1);
   if (vidReady && vidFor === act && act !== -1 && vidAlpha > 0){     // the film, faded in over its still
     gl.uniform1f(U.uAlpha, Math.min(vidAlpha, textAlpha)); gl.uniform2f(U.uUvS, vidUv[0], vidUv[1]);
@@ -1963,6 +2111,7 @@ function render(){
     gl.uniform2f(U.uUvS, 1, 1);
   }
   for (const p of pieces){ gl.uniform4fv(U.uShadow, p.shadowU); draw(p.shadow, 5); }
+  drawBlob();
   gl.uniform1f(U.uAlpha, 1); draw(meshes.sign, 6, signTex); draw(meshes.vSign, 6, vSignTex);
   if (VISIT.length < VSLOTS.length) draw(meshes.vNote, 6, vNoteTex);
   if (act !== -1 && textAlpha > 0){ gl.uniform1f(U.uAlpha, textAlpha); draw(pieces[act].text, 6, textTex); }
@@ -2122,7 +2271,7 @@ function frame(t){
     if (slowFor > 0.03 && quality > 0.6){ quality = Math.max(0.6, quality*0.88); slowFor = 0.022; }
     else if (slowFor < 0.019 && quality < 1){ quality = Math.min(1, quality/0.88); }
   }
-  step(dt); render(); updateChip();
+  step(dt); poseLegs(dt); render(); updateChip();
   requestAnimationFrame(frame);
 }
 function start(){ if (running || !ready) return; running = true; last = performance.now(); requestAnimationFrame(frame); }
@@ -2189,7 +2338,7 @@ canvas.addEventListener("pointermove", e => {
     const dx = e.clientX-drag.x, dy = e.clientY-drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.dist += Math.abs(dx)+Math.abs(dy);
     if (drag.dist > 6){
       const k = fov/Math.max(1, canvas.clientHeight)*1.15;
-      cam.yaw -= dx*k; cam.pitch = Math.max(-0.7, Math.min(0.7, cam.pitch + dy*k)); route = null;
+      cam.yaw -= dx*k; cam.pitch = Math.max(-1.4, Math.min(0.7, cam.pitch + dy*k)); route = null;
       if (theaterLocked()){ cam.yaw = Math.max(Math.PI/2-1.1, Math.min(Math.PI/2+1.1, cam.yaw)); cam.pitch = Math.max(-0.35, Math.min(0.65, cam.pitch)); }
       if (!moved){ moved = true; hintEl.classList.add("gone"); }
     }
