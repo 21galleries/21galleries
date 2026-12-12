@@ -1257,7 +1257,8 @@ void main(){
     vec2 rp = vP.xz - uRC;
     float dx = uRoom.x-abs(rp.x), dz = uRoom.y-abs(rp.y);
     float aoC = 1.0 - 0.15*exp(-dx/0.5)*abs(vN.z) - 0.15*exp(-dz/0.5)*abs(vN.x);
-    float plaster = 1.0 + 0.026*(vnoise(vP*7.0)-0.5) + 0.03*(vnoise(vP*0.7)-0.5);
+    vec2 wuv = abs(vN.x) > 0.5 ? vP.zy : vP.xy;
+    float plaster = 0.983 + 0.034*texture2D(uTex, wuv*0.31).r;
     vec3 light = COOL*AMB*aoY*aoC*(0.95+0.05*vN.y) + WARM*spots(vP,vN)*1.3;
     col = (uColor*plaster*light + vec3(0.04,0.024,0.008)*exp(-vP.y/0.9))*uLight + uColor*glow(vP,vN);
   } else if (uMode == 1){               // floor
@@ -1275,13 +1276,9 @@ void main(){
     float t = uRoom.z/max(R.y,0.02); vec2 q = rp + R.xz*t;
     float inside = step(abs(q.x),uRoom.x)*step(abs(q.y),uRoom.y);
     vec3 env = mix(vec3(0.80), mix(vec3(0.84), vec3(0.72,0.81,0.77), uPan*panel(q,0.55,4.6,0.25+0.03*t)), inside);
-    float fres = (0.04 + 0.5*pow(1.0-clamp(R.y,0.0,1.0), 5.0))*(0.75 + 0.5*vnoise(vec3(vP.xz*vec2(0.8,6.0), 1.0)));
+    float fres = (0.04 + 0.5*pow(1.0-clamp(R.y,0.0,1.0), 5.0))*(0.6 + 0.9*wood.g);
     vec3 V = normalize(uCam - vP);
-#ifdef HQ
-    float hi = shine(vP, vec3(0.0,1.0,0.0), V, 70.0);   // computers only: phones keep their speed
-#else
-    float hi = 0.0;
-#endif
+    float hi = spots(vP, vec3(0.0,1.0,0.0))*fres*1.6;     // the lamps' glow in the varnish, from the light already worked out
     col = (wood*light*COOL*(1.0-fres*0.6) + env*fres*0.55 + WARM*hi*0.35)*uLight + wood*glow(vP, vec3(0.0,1.0,0.0))*1.3;
   } else if (uMode == 2){               // ceiling with glass panels
     float dW = min(uRoom.x-abs(vP.x), uRoom.y-abs(vP.z));
@@ -1294,12 +1291,13 @@ void main(){
     vec3 tex = texture2D(uTex, (vUv-0.5)*uUvS+0.5).rgb;
     vec3 V = normalize(uCam - vP);
     float fr = pow(1.0 - max(dot(V, vN), 0.0), 4.0);
-    col = tex*min(0.84 + spots(vP,vN)*0.9, 1.06)*uLight;
-    col += (vec3(0.05)*fr + WARM*shine(vP, vN, V, 160.0)*0.18)*uLight; alpha = uAlpha;
+    float sp = spots(vP,vN);
+    col = tex*min(0.84 + sp*0.9, 1.06)*uLight;
+    col += (vec3(0.05)*fr + WARM*sp*sp*0.06*(0.4 + fr*3.0))*uLight; alpha = uAlpha;
   } else if (uMode == 4){               // frames, bench, fittings
-    float l = 0.45 + 0.35*max(vN.y,0.0) + 0.2*abs(vN.x) + spots(vP,vN)*0.6;
-    vec3 V = normalize(uCam - vP);
-    col = uColor*l*uLight + WARM*shine(vP, normalize(vN), V, 40.0)*0.22*uLight + uColor*glow(vP,vN)*2.0;
+    float sp = spots(vP,vN);
+    float l = 0.45 + 0.35*max(vN.y,0.0) + 0.2*abs(vN.x) + sp*0.6;
+    col = uColor*l*uLight + WARM*sp*sp*0.12*uLight + uColor*glow(vP,vN)*2.0;
   } else if (uMode == 5){               // soft shadow behind a frame
     vec2 p = (vUv-0.5)*2.0*uShadow.zw - vec2(0.0,-0.09);
     vec2 d = abs(p)-uShadow.xy;
@@ -1308,7 +1306,7 @@ void main(){
   } else if (uMode == 8){               // the viewer's legs and shoes
     vec3 N = normalize(vN);
     float l = 0.5 + 0.3*(N.y*0.5+0.5) + spots(vP,N)*0.5;
-    col = uColor*l*COOL*uLight + WARM*shine(vP, N, normalize(uCam - vP), 18.0)*0.05*uLight + uColor*glow(vP,N)*2.0;
+    col = uColor*l*COOL*uLight + uColor*glow(vP,N)*2.0;
   } else if (uMode == 7){               // the theater screen: lit from within, letterboxed
     vec2 uv = (vUv-0.5)*uUvS + 0.5;
     float inside = step(0.0,uv.x)*step(uv.x,1.0)*step(0.0,uv.y)*step(uv.y,1.0);
@@ -1323,7 +1321,7 @@ void main(){
     float lum = dot(col, vec3(0.299,0.587,0.114));
     col *= mix(vec3(0.985,0.995,1.018), vec3(1.012,1.0,0.985), smoothstep(0.25, 0.9, lum));
   }
-  col += (hash(vec3(gl_FragCoord.xy, floor(uTime*24.0))) - 0.5)*0.026;
+  col += (fract(sin(dot(gl_FragCoord.xy + floor(uTime*24.0)*17.0, vec2(12.9898, 78.233)))*43758.5453) - 0.5)*0.026;
   gl_FragColor = vec4(col, alpha);
 }`;
 
@@ -1986,11 +1984,29 @@ function drawBlob(){                         // the soft shadow the body casts o
   draw(legMesh.blob, 5);
   gl.uniformMatrix4fv(U.uM, false, IDENT);
 }
+function plasterCanvas(){            // soft, tileable mottling for the walls
+  const S = 256, c = document.createElement("canvas"); c.width = c.height = S;
+  const x = c.getContext("2d"), img = x.createImageData(S, S); let seed = 7;
+  const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
+  const grid = (n) => { const g = []; for (let i = 0; i < n*n; i++) g.push(rnd()); return (u, v) => {
+    const fu = u*n, fv = v*n, i0 = Math.floor(fu), j0 = Math.floor(fv), tu = fu - i0, tv = fv - j0;
+    const at = (i, j) => g[((j % n + n) % n)*n + ((i % n + n) % n)];
+    const su = tu*tu*(3-2*tu), sv = tv*tv*(3-2*tv);
+    return (at(i0,j0)*(1-su) + at(i0+1,j0)*su)*(1-sv) + (at(i0,j0+1)*(1-su) + at(i0+1,j0+1)*su)*sv; }; };
+  const a = grid(8), b = grid(32), d = grid(128);
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++){
+    const u = i/S, v = j/S, val = a(u,v)*0.5 + b(u,v)*0.3 + d(u,v)*0.2;
+    const k = (j*S + i)*4; img.data[k] = img.data[k+1] = img.data[k+2] = Math.round(val*255); img.data[k+3] = 255;
+  }
+  x.putImageData(img, 0, 0); return c;
+}
+let plasterTex = null;
 function setupGL(){
   isGL2 = (typeof WebGL2RenderingContext !== "undefined") && gl instanceof WebGL2RenderingContext;
   aniso = gl.getExtension("EXT_texture_filter_anisotropic");
   maxAniso = aniso ? gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT) : 1;
   woodTex = makeTexture(woodCanvas(), { repeat: true });
+  plasterTex = makeTexture(plasterCanvas(), { repeat: true });
   textTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, textTex);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
@@ -2027,12 +2043,12 @@ function setupGL(){
 
 /* --- camera --- */
 const COARSE = window.matchMedia("(pointer: coarse)").matches;
-let quality = 1, slowFor = 0.016, frames = 0;      // quality steps down if frames keep arriving late
+let quality = 1, slowFor = 0.016, frames = 0, holdUp = 0;      // quality steps down if frames keep arriving late
 function resize(){
   const coarse = window.matchMedia("(pointer: coarse)").matches;
   const cw = Math.max(1, canvas.clientWidth), ch = Math.max(1, canvas.clientHeight);
   const cap = Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 2);
-  const fit = Math.sqrt((coarse ? 1.2e6 : 2.3e6)/(cw*ch));          // a pixel budget, so huge or very sharp screens stay smooth
+  const fit = Math.sqrt((coarse ? 1.2e6 : 1.9e6)/(cw*ch));          // a pixel budget, so huge or very sharp screens stay smooth
   const dpr = Math.max(0.5, Math.min(cap, fit)*quality);
   const w = Math.max(1, Math.round(cw*dpr)), h = Math.max(1, Math.round(ch*dpr));
   if (canvas.width !== w || canvas.height !== h){ canvas.width = w; canvas.height = h; }
@@ -2082,24 +2098,24 @@ function render(){
   gl.uniform1f(U.uLight, lightLvl); gl.uniform3f(U.uGlow, glowCol[0]*glowAmt, glowCol[1]*glowAmt, glowCol[2]*glowAmt);
   // the gallery
   gl.uniform2f(U.uRC, 0, 0); gl.uniform3f(U.uRoom, HX, HZ, H); gl.uniform1f(U.uPan, 1);
-  gl.uniform3f(U.uColor, 0.955, 0.955, 0.94); draw(meshes.wall, 0);
+  gl.uniform3f(U.uColor, 0.955, 0.955, 0.94); draw(meshes.wall, 0, plasterTex);
   draw(meshes.floor, 1, woodTex);
   draw(meshes.ceil, 2);
   // the theater
   gl.uniform2f(U.uRC, (TX0+TX1)/2, 0); gl.uniform3f(U.uRoom, TL/2, TZ, TH); gl.uniform1f(U.uPan, 0);
-  gl.uniform3f(U.uColor, 0.955, 0.955, 0.94); draw(meshes.tWall, 0);
-  gl.uniform3f(U.uColor, 0.93, 0.93, 0.92); draw(meshes.tCeil, 0);
+  gl.uniform3f(U.uColor, 0.955, 0.955, 0.94); draw(meshes.tWall, 0, plasterTex);
+  gl.uniform3f(U.uColor, 0.93, 0.93, 0.92); draw(meshes.tCeil, 0, plasterTex);
   draw(meshes.tFloor, 1, woodTex);
   gl.uniform3f(U.uColor, 0.10, 0.10, 0.10); draw(meshes.tDark, 4);
   if (scrMode === "film" && filmReady){ gl.uniform2f(U.uUvS, filmUv[0], filmUv[1]); draw(meshes.screen, 7, theaterTex); gl.uniform2f(U.uUvS, 1, 1); }
   else draw(meshes.screen, 7, screenTex);
   // the visitor hall
   gl.uniform2f(U.uRC, (VX0+VX1)/2, 0); gl.uniform3f(U.uRoom, VL/2, VZ, VH); gl.uniform1f(U.uPan, 0);
-  gl.uniform3f(U.uColor, 0.955, 0.955, 0.94); draw(meshes.vWall, 0);
-  gl.uniform3f(U.uColor, 0.99, 0.99, 0.98); draw(meshes.vCeil, 0);
+  gl.uniform3f(U.uColor, 0.955, 0.955, 0.94); draw(meshes.vWall, 0, plasterTex);
+  gl.uniform3f(U.uColor, 0.99, 0.99, 0.98); draw(meshes.vCeil, 0, plasterTex);
   draw(meshes.vFloor, 1, woodTex);
   gl.uniform2f(U.uRC, 0, 0); gl.uniform3f(U.uRoom, HX, HZ, H); gl.uniform1f(U.uPan, 1);
-  gl.uniform3f(U.uColor, 0.985, 0.985, 0.97); draw(meshes.mats, 0);
+  gl.uniform3f(U.uColor, 0.985, 0.985, 0.97); draw(meshes.mats, 0, plasterTex);
   gl.uniform3f(U.uColor, 0.07, 0.07, 0.07); draw(meshes.dark, 4);
   gl.uniform3f(U.uColor, 0.13, 0.13, 0.135); draw(meshes.pale, 4);
   for (const p of pieces) draw(p.art, 3, p.tex);
@@ -2267,9 +2283,9 @@ function frame(t){
   // sharpness follows the computer: it steps down only if frames stay slow, and climbs back once they're quick again.
   // The first few seconds are skipped, because loading the films and photos always makes them slow.
   frames++;
-  if (!COARSE && frames > 240 && frames % 45 === 0){      // phones were always smooth, so they keep full sharpness
-    if (slowFor > 0.03 && quality > 0.6){ quality = Math.max(0.6, quality*0.88); slowFor = 0.022; }
-    else if (slowFor < 0.019 && quality < 1){ quality = Math.min(1, quality/0.88); }
+  if (!COARSE && frames > 90 && frames % 30 === 0){       // phones were always smooth, so they keep full sharpness
+    if (slowFor > 0.021 && quality > 0.55){ quality = Math.max(0.55, quality*0.88); slowFor = 0.0185; holdUp = frames + 360; }
+    else if (slowFor < 0.0175 && quality < 1 && frames > holdUp){ quality = Math.min(1, quality/0.88); }   // no back-and-forth: a pause after each step down
   }
   step(dt); poseLegs(dt); render(); updateChip();
   requestAnimationFrame(frame);
