@@ -47,6 +47,8 @@ PAGE = """<!doctype html>
 """
 
 keep = set()
+OUT.mkdir(exist_ok=True)
+(OUT / ".gitkeep").touch()
 for r in rooms:
     slug = r["slug"] or ""
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,80}", slug):
