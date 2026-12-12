@@ -337,6 +337,8 @@ dialog#buy{background:#E4E6E8;color:var(--fg);box-shadow:0 0 0 1px var(--rule),0
 .btn:hover{background:#000}
 .buy-close{font-family:var(--ui)!important;background:none!important;color:var(--fg)!important;border:1px solid var(--rule2)!important;border-radius:2px;font-weight:300!important}
 /* the room's buttons */
+.g3d-fov{border:0;cursor:pointer}
+@media (max-width:520px){.g3d-top .g3d-out[href="#drops"]{display:none}.g3d-name{max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 .g3d-exit,.g3d-alert{font-family:var(--ui)!important;font-weight:400!important;border-radius:2px;box-shadow:none!important}
 .g3d-exit{background:#1D1F22!important;color:#fff!important}
 .g3d-exit:hover{background:#000!important}
@@ -421,7 +423,7 @@ dialog#buy{background:#E4E6E8;color:var(--fg);box-shadow:0 0 0 1px var(--rule),0
 <div class="g3d" id="g3d" role="application" aria-label="Walkable gallery. Arrow keys walk and turn. Enter opens the piece you are standing at. Escape steps outside to the rest of the site.">
   <canvas id="g3dCanvas" tabindex="0"></canvas>
   <div class="g3d-load" id="g3dLoad"><p>Hanging the work…</p></div>
-  <div class="g3d-top"><span class="g3d-name">21 Galleries</span><span class="g3d-acts"><a class="g3d-alert g3d-out" href="#drops">Drop alerts</a><a class="g3d-exit" href="#top">Step outside</a></span></div>
+  <div class="g3d-top"><span class="g3d-name">21 Galleries</span><span class="g3d-acts"><button type="button" class="g3d-alert g3d-fov" id="g3dFov" title="Change how wide you see">View: Normal</button><a class="g3d-alert g3d-out" href="#drops">Drop alerts</a><a class="g3d-exit" href="#top">Step outside</a></span></div>
   <div class="g3d-hint" id="g3dHint">Push the stick to walk. Drag to look around. Tap a piece to walk up to it.</div>
   <div class="g3d-stick" id="g3dStick" aria-hidden="true"><div class="g3d-knob" id="g3dKnob"></div></div>
   <button type="button" class="g3d-chip right" id="g3dChip" hidden></button>
@@ -2044,6 +2046,20 @@ function setupGL(){
 /* --- camera --- */
 const COARSE = window.matchMedia("(pointer: coarse)").matches;
 let quality = 1, slowFor = 0.016, frames = 0, holdUp = 0;      // quality steps down if frames keep arriving late
+/* how wide the view is. Portrait phones are set by how much you see across, landscape screens by how much you see top to bottom */
+const FOV_NAMES = ["Normal", "Wide", "Ultra wide"];
+const FOV_ACROSS = [0.85, 1.05, 1.25];          // radians across a portrait screen: about 49°, 60°, 72°
+const FOV_TALL = [1.08, 1.24, 1.42];            // radians top to bottom on a landscape screen: about 62°, 71°, 81°
+let fovMode = (() => { try { const v = +localStorage.getItem("21g-fov"); if (v >= 0 && v <= 2 && localStorage.getItem("21g-fov") !== null) return v; } catch (_){} return COARSE ? 1 : 0; })();
+function fovFor(a){
+  if (a >= 1) return FOV_TALL[fovMode];
+  const v = 2*Math.atan(Math.tan(FOV_ACROSS[fovMode]/2)/a);
+  return Math.min(2.15, Math.max(FOV_TALL[fovMode], v));
+}
+function setFov(m){
+  fovMode = (m + 3) % 3; try { localStorage.setItem("21g-fov", String(fovMode)); } catch (_){}
+  const b = document.getElementById("g3dFov"); if (b) b.textContent = "View: " + FOV_NAMES[fovMode];
+}
 function resize(){
   const coarse = window.matchMedia("(pointer: coarse)").matches;
   const cw = Math.max(1, canvas.clientWidth), ch = Math.max(1, canvas.clientHeight);
@@ -2052,7 +2068,7 @@ function resize(){
   const dpr = Math.max(0.5, Math.min(cap, fit)*quality);
   const w = Math.max(1, Math.round(cw*dpr)), h = Math.max(1, Math.round(ch*dpr));
   if (canvas.width !== w || canvas.height !== h){ canvas.width = w; canvas.height = h; }
-  aspect = w/h; fov = aspect < 1 ? 1.2 : 1.08;
+  aspect = w/h; fov = fovFor(aspect);
 }
 function basis(){
   const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
@@ -2431,6 +2447,10 @@ async function init(){
     if (isOpen) start();
   } catch (err){ console.error(err); fail(); }
 }
+(function(){ const b = document.getElementById("g3dFov"); if (!b) return;
+  b.textContent = "View: " + FOV_NAMES[fovMode];
+  b.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); setFov(fovMode + 1); });
+})();
 canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); running = false; ready = false; });
 canvas.addEventListener("webglcontextrestored", () => { try { setupGL(); ready = true; if (isOpen) start(); } catch (e){ fail(); } });
 
@@ -2479,6 +2499,7 @@ window.gallery21 = {
   tick(dt, paint){ step(dt); if (paint) render(); },
   theater(){ return { state: tState, pick: tPick, light: lightLvl, eye: eyeY, filmReady, time: tVid ? tVid.currentTime : 0, paused: tVid ? tVid.paused : true, films: FILMS.length }; },
   endFilm(){ if (tVid && tState === "playing"){ try { tVid.currentTime = Math.max(0, tVid.duration - 0.4); } catch (e){} } },
+  fov(m){ if (m !== undefined) setFov(m); return { mode: FOV_NAMES[fovMode], degrees: Math.round(fov*180/Math.PI) }; },
   state(){ return { ready, act, quality, film: vidFor, filmPlaying: vidReady, filmTime: vid ? vid.currentTime : 0, filmGaveUp: vidDead, typed: Math.floor(typed), total: lay ? lay.total : 0, btnAlpha, x: cam.x, z: cam.z, yaw: cam.yaw, pieces: pieces.length }; }
 };
 })();
