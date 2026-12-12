@@ -440,6 +440,27 @@ dialog#buy{background:#E4E6E8;color:var(--fg);box-shadow:0 0 0 1px var(--rule),0
 .buy-finish{border-color:var(--rule2)!important}
 .buy-finish button{font-family:var(--ui)!important;color:var(--fg)!important;background:rgba(255,255,255,.4)!important}
 .buy-finish button[aria-pressed="true"]{background:var(--fg)!important;color:#fff!important}
+/* stills */
+.still-set + .still-set{margin-top:2.6rem}
+.still-head{display:flex;align-items:baseline;gap:.9rem;flex-wrap:wrap;margin:0 0 1rem}
+.still-head h3{margin:0;font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:1.6rem;color:var(--fg)}
+.still-head span{font-size:.85rem;font-weight:300;color:var(--soft)}
+.still-watch{margin-left:auto;font-size:.88rem;color:var(--fg);text-underline-offset:3px}
+.stills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(.9rem,2vw,1.4rem)}
+.still{display:flex;flex-direction:column;gap:.45rem;padding:0;border:0;background:none;text-align:left;cursor:pointer;color:inherit;font:inherit}
+.still img{display:block;width:100%;height:auto;aspect-ratio:1280/536;object-fit:cover;background:#cfd1d4;transition:opacity .2s}
+.still:hover img,.still:focus-visible img{opacity:.86}
+.still-cap{display:flex;justify-content:space-between;font-size:.82rem;font-weight:300;letter-spacing:.08em;color:var(--soft)}
+@media (min-width:1100px){.stills{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:700px){
+  .stills{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:var(--pad);margin:0 calc(-1 * var(--pad));padding:0 var(--pad) .6rem;gap:.8rem;scrollbar-width:none}
+  .stills::-webkit-scrollbar{display:none}
+  .still{flex:0 0 86%;scroll-snap-align:start}
+  .still-watch{margin-left:0;width:100%;text-align:left}
+  .tabs{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}
+  .tabs.end{-webkit-mask-image:none;mask-image:none}
+}
+button.still-watch{background:none;border:0;padding:0;font:inherit;font-size:.88rem;text-decoration:underline;cursor:pointer;min-height:40px}
 
 </style>
 </head>
@@ -487,6 +508,7 @@ if (location.hash === "#gallery" || /[?&]room=/.test(location.search)) document.
     <div class="tabs" role="tablist" aria-label="Sections">
       <button type="button" role="tab" id="tab-work" aria-controls="work" aria-selected="true">Work</button>
       <button type="button" role="tab" id="tab-prints" aria-controls="prints" aria-selected="false" tabindex="-1">Prints</button>
+      <button type="button" role="tab" id="tab-stills" aria-controls="stills" aria-selected="false" tabindex="-1">Stills</button>
       <button type="button" role="tab" id="tab-make" aria-controls="make" aria-selected="false" tabindex="-1">Make a room</button>
       <button type="button" role="tab" id="tab-hire" aria-controls="hire" aria-selected="false" tabindex="-1">Work with me</button>
       <button type="button" role="tab" id="tab-about" aria-controls="about" aria-selected="false" tabindex="-1">About</button>
@@ -548,6 +570,13 @@ if (location.hash === "#gallery" || /[?&]room=/.test(location.search)) document.
     </div>
   </section>
 
+  <section class="panel p-stills" id="stills" role="tabpanel" aria-labelledby="tab-stills" tabindex="-1" hidden>
+    <div class="p-head">
+      <h2>Stills</h2>
+      <p>Frames from my films, printed 14 × 11 in on matte paper with the moment they come from. $35, plus $5 shipping in the US.</p>
+    </div>
+    <div id="stillSets"></div>
+  </section>
   <section class="panel p-make" id="make" role="tabpanel" aria-labelledby="tab-make" tabindex="-1" hidden>
     <div class="p-head">
       <h2>Make a room</h2>
@@ -900,7 +929,52 @@ WORKS.filter(w => w.print).forEach(w => {
   shop.appendChild(item);
 });
 
+/* film stills: each film is its own collection */
+const STILL_SIZE = [{ id: "11x14", label: "14 × 11 in", price: 35 }];
+const STILL_NOTE = "Printed 14 × 11 in on matte paper, with the film's name and the moment it's from. Plus $5 shipping, US only.";
+const FILMS_STILLS = [
+  { film: "While We’re Here", year: "2026", watch: "While We", tag: "wwh",
+    frames: [["01","00:00:01","Baker Beach under the storm, the Golden Gate in the distance"],["02","00:00:06","Her, the bridge, and the hill"],["03","00:00:08","The city from Twin Peaks"],["04","00:00:11","The road down into the city"],
+             ["05","00:00:38","Alamo Square, the Painted Ladies behind them"],["06","00:01:21","Alone at the water's edge"],["07","00:01:31","The two of them, the Golden Gate behind"],["08","00:01:36","Grey water, nothing else"],
+             ["09","00:01:38","The empty beach"],["10","00:01:46","Pointing out to sea"]] }
+];
+window.STILLS = [];
+FILMS_STILLS.forEach(f => f.frames.forEach(([n, tc, alt]) => window.STILLS.push({
+  type: "photo", still: true, film: f.film, tc, title: f.film + ", " + tc, line: alt,
+  src: "media/stills/" + f.tag + "-" + n + "_print.jpg", thumb: "media/stills/" + f.tag + "-" + n + ".jpg", alt,
+  print: { slug: f.tag + "-" + n, sizes: STILL_SIZE, note: STILL_NOTE, links: {} }
+})));
+(function(){
+  const box = $("stillSets"); if (!box) return;
+  FILMS_STILLS.forEach(f => {
+    const set = document.createElement("div"); set.className = "still-set";
+    const head = document.createElement("div"); head.className = "still-head";
+    const h = document.createElement("h3"); h.textContent = f.film;
+    const meta = document.createElement("span"); meta.textContent = f.year + " · " + f.frames.length + " stills";
+    const film = WORKS.find(w => w.type === "video" && w.title.indexOf(f.watch) === 0);
+    const watch = document.createElement(film ? "button" : "a"); watch.className = "still-watch"; watch.textContent = "Watch the film";
+    if (film){ watch.type = "button"; watch.addEventListener("click", () => openWork(film)); } else watch.href = "#gallery";
+    head.append(h, meta, watch);
+    const row = document.createElement("div"); row.className = "stills"; row.setAttribute("role", "list"); row.setAttribute("aria-label", f.film + " stills for sale");
+    window.STILLS.filter(s => s.film === f.film).forEach(s => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "still"; b.setAttribute("role", "listitem");
+      b.setAttribute("aria-label", "Buy a print of " + s.title);
+      const img = document.createElement("img"); img.src = s.thumb; img.alt = s.alt; img.loading = "lazy"; img.width = 1280; img.height = 536;
+      const cap = document.createElement("span"); cap.className = "still-cap";
+      const tc = document.createElement("span"); tc.textContent = s.tc;
+      const pr = document.createElement("span"); pr.textContent = "$" + STILL_SIZE[0].price;
+      cap.append(tc, pr); b.append(img, cap);
+      b.addEventListener("click", () => window.openPurchase(s));
+      row.appendChild(b);
+    });
+    set.append(head, row); box.appendChild(set);
+  });
+})();
+
 /* tabs */
+(function(){ const t = document.querySelector(".tabs"); if (!t) return;
+  const f = () => t.classList.toggle("end", t.scrollLeft + t.clientWidth >= t.scrollWidth - 4);
+  t.addEventListener("scroll", f, { passive: true }); addEventListener("resize", f); f(); })();
 const tabs = [...document.querySelectorAll('[role="tab"]')];
 const PANELS = tabs.map(t => t.getAttribute("aria-controls"));
 function select(id, opts){
@@ -1127,9 +1201,10 @@ const buy = $("buy"), buyGo = $("buyGo"), buySoon = $("buySoon"), buySizes = $("
 let buyWork = null, buyFinish = "print", buySize = null;
 const linkFor = (w, s, f) => ((w.print && w.print.links) || {})[f === "framed" ? s.id + "-framed" : s.id];
 const priceFor = (s, f) => f === "framed" ? s.framed : s.price;
+const SZ = () => (buyWork && buyWork.print && buyWork.print.sizes) || PRINT_SIZES;      // stills have their own size
 function drawFinish(){
   const box = $("buyFinish"); box.replaceChildren();
-  const hasFramed = PRINT_SIZES.some(s => linkFor(buyWork, s, "framed"));
+  const hasFramed = SZ().some(s => s.framed && linkFor(buyWork, s, "framed"));
   box.hidden = !hasFramed; if (!hasFramed) buyFinish = "print";
   Object.entries(PRINT_FINISH).forEach(([id, f]) => {
     const b = document.createElement("button"); b.type = "button"; b.textContent = f.label;
@@ -1137,18 +1212,18 @@ function drawFinish(){
     b.addEventListener("click", () => { buyFinish = id; drawFinish(); drawSizes(); });
     box.appendChild(b);
   });
-  $("buyNote").textContent = PRINT_FINISH[buyFinish].note;
+  $("buyNote").textContent = (buyWork.print && buyWork.print.note) || PRINT_FINISH[buyFinish].note;
 }
 function drawSizes(){
   buySizes.replaceChildren();
-  PRINT_SIZES.forEach(s => {
+  SZ().forEach(s => {
     const b = document.createElement("button"); b.type = "button"; b.dataset.id = s.id;
     const p = document.createElement("b"); p.textContent = "$" + priceFor(s, buyFinish);
     b.append(p, document.createTextNode(s.label));
     b.addEventListener("click", () => pickSize(s));
     buySizes.appendChild(b);
   });
-  pickSize(buySize || PRINT_SIZES[0]);
+  pickSize(SZ().find(x => buySize && x.id === buySize.id) || SZ()[0]);
 }
 function pickSize(s){
   buySize = s;
@@ -1180,11 +1255,11 @@ const QR = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
 const isPhone = matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 820;
 async function openWall(){
   if (!buyWork || !buyWork.print || !buyWork.print.slug) return;
-  const slug = buyWork.print.slug, size = (buySize || PRINT_SIZES[0]).id, framed = buyFinish === "framed";
+  const slug = buyWork.print.slug, size = (buySize || SZ()[0]).id, framed = buyFinish === "framed";
   const base = location.pathname.replace(/[^/]*$/, "");
   const src = base + "media/wall/" + slug + "_" + size + (framed ? "_framed" : "") + ".glb";
   const link = location.origin + base + "?wall=" + slug + "&size=" + size + (framed ? "&frame=1" : "");
-  $("wallSub").textContent = buyWork.title + " · " + (buySize || PRINT_SIZES[0]).label + (framed ? " · framed" : "");
+  $("wallSub").textContent = buyWork.title + " · " + (buySize || SZ()[0]).label + (framed ? " · framed" : "");
   ["wallAR", "wallTip", "wallQR", "wallNoAR", "wallCopy"].forEach(id => $(id).hidden = true); $("wallCopy").textContent = "Copy link";
   const stage = $("wallStage"); stage.querySelectorAll("model-viewer").forEach(m => m.remove()); $("wallLoad").hidden = false;
   track("wall", buyWork.title + " · " + size + (framed ? " framed" : ""));
@@ -1221,11 +1296,11 @@ window.openWall = openWall;
 /* a link like ?wall=julys-swell&size=8x10&frame=1 (from the QR code) opens that print straight on the wall view */
 (function(){
   const q = new URLSearchParams(location.search), slug = q.get("wall"); if (!slug) return;
-  const w = WORKS.find(x => x.print && x.print.slug === slug); if (!w) return;
+  const w = WORKS.concat(window.STILLS || []).find(x => x.print && x.print.slug === slug); if (!w) return;
   setTimeout(() => {
     openPurchase(w);
     if (q.get("frame") && PRINT_SIZES.some(s => linkFor(w, s, "framed"))){ buyFinish = "framed"; drawFinish(); }
-    const s = PRINT_SIZES.find(x => x.id === q.get("size")); buySize = s || PRINT_SIZES[0]; drawSizes();
+    const s = SZ().find(x => x.id === q.get("size")); buySize = s || SZ()[0]; drawSizes();
     openWall();
   }, 300);
 })();
