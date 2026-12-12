@@ -996,7 +996,7 @@ mk.form.addEventListener("submit", async e => {
     const r = await fetch(SB_URL + "/functions/v1/submit", { method: "POST", headers: { apikey: SB_KEY }, body: fd });
     const out = await r.json().catch(() => ({}));
     if (!r.ok || !out.ok) throw new Error(out.error || "That didn't go through. Try again.");
-    const link = location.origin + location.pathname + "?room=" + (out.slug || "");
+    const link = location.origin + location.pathname.replace(/[^/]*$/, "") + "r/" + (out.slug || "") + "/";   // share page: shows a preview, then opens the room
     // let Ben know there's something to approve
     const n = new FormData();
     n.append("_subject", "New room to approve: " + title); n.append("type", "Visitor room");

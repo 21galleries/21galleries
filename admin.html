@@ -128,7 +128,7 @@ async function load(){
     [btn("Approve", "ok", { action: "approve", photo_id: p.id }), btn("Reject", "no", { action: "reject", photo_id: p.id }, "Reject this photo? It will be deleted.")])));
   if (!pend.children.length) pend.appendChild(el("p", "empty", "Nothing waiting. You're all caught up."));
   rooms.filter(r => r.status === "approved").forEach(r => {
-    const a = el("a", "b", "Open room"); a.href = SITE + "?room=" + r.slug; a.target = "_blank"; a.rel = "noopener";
+    const a = el("a", "b", "Open room"); a.href = SITE + "r/" + r.slug + "/"; a.target = "_blank"; a.rel = "noopener";
     live.appendChild(card(r.title, "by " + r.owner + " · " + when(r.created_at), byRoom(r.id),
       [a, btn("Take down", "no", { action: "remove", room_id: r.id }, "Take this room down? The photos will be deleted.")]));
   });
