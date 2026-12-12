@@ -198,7 +198,7 @@ h1,h2,h3{margin:0;font-weight:400}
 
 .hero-in{position:relative;z-index:2;width:100%;max-width:1440px;margin:0 auto;padding:0 var(--pad) clamp(1.2rem,3.5vh,2.2rem)}
 .hero h1{font-family:var(--ui);font-weight:350;font-size:clamp(1rem,1.45vw,1.2rem);line-height:1.4;color:var(--soft);max-width:42ch;margin-bottom:clamp(1rem,2.6vh,1.6rem)}
-.hero-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--rule2)}
+.hero-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--rule2)}
 .hero-nav a{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:56px;padding:.9rem 1.1rem .9rem 0;text-decoration:none;font-weight:400;font-size:clamp(.95rem,1.25vw,1.08rem);color:var(--fg);transition:color .25s,padding .3s}
 .hero-nav a + a{padding-left:1.1rem;border-left:1px solid var(--rule)}
 .hero-nav i{font-style:normal;color:var(--dim);transition:transform .3s,color .25s}
@@ -351,6 +351,33 @@ dialog#buy{background:#E4E6E8;color:var(--fg);box-shadow:0 0 0 1px var(--rule),0
 .th-arrow{color:#E7E8EA!important;border:1px solid rgba(255,255,255,.3)!important;border-radius:2px;font-family:var(--ui)!important}
 .th-link{color:#E7E8EA!important}
 
+/* make a room */
+.f-make[hidden],.mk-done[hidden]{display:none!important}
+.make-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.9fr);gap:clamp(2rem,5vw,4rem);align-items:start}
+.f-make,.mk-done{background:rgba(255,255,255,.45);border:1px solid var(--rule);border-radius:2px;padding:clamp(1.2rem,3vw,2rem);display:grid;gap:1.1rem}
+.mk-done h3{font-family:var(--film);font-size:2rem;line-height:1}
+.mk-done p{margin:0}
+.drop-zone{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;padding:1.2rem;border:1px dashed var(--rule2);border-radius:2px;background:rgba(255,255,255,.25)}
+.drop-zone.over{border-color:var(--fg);background:rgba(255,255,255,.55)}
+.drop-zone input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.drop-zone input[type=file]:focus-visible + label{outline:1.5px solid var(--fg);outline-offset:3px}
+.dz-note{font-size:.85rem;font-weight:300;color:var(--dim)}
+.mk-list{list-style:none;margin:0;padding:0;display:grid;gap:.8rem}
+.mk-item{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:.8rem;align-items:start;padding:.7rem;border:1px solid var(--rule);border-radius:2px;background:rgba(255,255,255,.35)}
+.mk-item img{width:96px;height:96px;object-fit:cover;border-radius:2px;background:var(--bg3)}
+.mk-item .mk-fields{display:grid;gap:.45rem}
+.mk-item .f-in{min-height:40px;padding:.5rem .7rem;font-size:.92rem}
+.mk-item .mk-wall{display:inline-flex;align-items:center;gap:.45rem;font-size:.85rem;font-weight:300;color:var(--soft);cursor:pointer}
+.mk-item .mk-x{background:none;border:1px solid var(--rule2);border-radius:2px;min-width:40px;min-height:40px;cursor:pointer;color:var(--soft)}
+.mk-item .mk-x:hover{border-color:var(--fg);color:var(--fg)}
+.f-check{display:flex;gap:.6rem;align-items:flex-start;font-size:.92rem;font-weight:300;color:var(--soft);cursor:pointer}
+.f-check input{margin:.25rem 0 0;width:1rem;height:1rem;accent-color:var(--fg);flex:none}
+.wall2d h3{font-family:var(--film);font-size:1.7rem;line-height:1;margin-bottom:1rem}
+.wall2d-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;margin-bottom:1rem}
+.wall2d-grid figure{margin:0}
+.wall2d-grid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:2px;background:var(--bg3)}
+.wall2d-grid figcaption{font-size:.75rem;font-weight:300;color:var(--dim);margin-top:.25rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
 /* ---------- smaller screens ---------- */
 @media (max-width:1100px){
   .wall{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -362,11 +389,12 @@ dialog#buy{background:#E4E6E8;color:var(--fg);box-shadow:0 0 0 1px var(--rule),0
   .tabs{order:3;width:100%;margin:0 -.6rem;overflow-x:auto;scrollbar-width:none}
   .tabs::-webkit-scrollbar{display:none}
   .walk-btn{margin-left:auto}
-  .hire-grid,.about-grid,.drops{grid-template-columns:1fr}
+  .hire-grid,.about-grid,.drops,.make-grid{grid-template-columns:1fr}
   .about-pic{order:-1}
   .hero-nav{grid-template-columns:1fr 1fr}
-  .hero-nav a:nth-child(3){padding-left:0;border-left:0}
+  .hero-nav a:nth-child(odd){padding-left:0;border-left:0}
   .hero-nav a:nth-child(n+3){border-top:1px solid var(--rule)}
+  .hero-nav a:last-child{grid-column:1 / -1}
 }
 @media (max-width:640px){
   .logo{font-size:.8rem;letter-spacing:.28em}
@@ -422,7 +450,7 @@ dialog#buy{background:#E4E6E8;color:var(--fg);box-shadow:0 0 0 1px var(--rule),0
   <div class="g3d-toast" id="g3dToast" hidden><a id="g3dToastLink" target="_blank" rel="noopener"></a></div>
 </div>
 <script>/* the page comes first; a link to #gallery opens the room straight away */
-if (location.hash === "#gallery") document.documentElement.style.overflow = "hidden"; else document.getElementById("g3d").hidden = true;</script>
+if (location.hash === "#gallery" || /[?&]room=/.test(location.search)) document.documentElement.style.overflow = "hidden"; else document.getElementById("g3d").hidden = true;</script>
 
 <a class="skip" href="#panels">Skip to the work</a>
 
@@ -432,6 +460,7 @@ if (location.hash === "#gallery") document.documentElement.style.overflow = "hid
     <div class="tabs" role="tablist" aria-label="Sections">
       <button type="button" role="tab" id="tab-work" aria-controls="work" aria-selected="true">Work</button>
       <button type="button" role="tab" id="tab-prints" aria-controls="prints" aria-selected="false" tabindex="-1">Prints</button>
+      <button type="button" role="tab" id="tab-make" aria-controls="make" aria-selected="false" tabindex="-1">Make a room</button>
       <button type="button" role="tab" id="tab-hire" aria-controls="hire" aria-selected="false" tabindex="-1">Work with me</button>
       <button type="button" role="tab" id="tab-about" aria-controls="about" aria-selected="false" tabindex="-1">About</button>
     </div>
@@ -448,6 +477,7 @@ if (location.hash === "#gallery") document.documentElement.style.overflow = "hid
       <a href="#work" data-tab="work"><span>Films and photos</span><i aria-hidden="true">→</i></a>
       <a href="#prints" data-tab="prints"><span>Prints</span><i aria-hidden="true">→</i></a>
       <a href="#hire" data-tab="hire"><span>Work with me</span><i aria-hidden="true">→</i></a>
+      <a href="#make" data-tab="make"><span>Make your own room</span><i aria-hidden="true">→</i></a>
       <a href="#gallery"><span>Walk the 3D gallery</span><i aria-hidden="true">→</i></a>
     </nav>
   </div>
@@ -488,6 +518,46 @@ if (location.hash === "#gallery") document.documentElement.style.overflow = "hid
         <p class="f-fine">Only emails about new drops. Reply "unsubscribe" any time to stop them.</p>
         <p class="f-msg" id="dropMsg" role="status" aria-live="polite"></p>
       </form>
+    </div>
+  </section>
+
+  <section class="panel p-make" id="make" role="tabpanel" aria-labelledby="tab-make" tabindex="-1" hidden>
+    <div class="p-head">
+      <h2>Make a room</h2>
+      <p>Hang up to 6 of your best photos in your own room in the 3D gallery, and get a link to share it. Pick one to hang on the visitor wall too.</p>
+    </div>
+    <div class="make-grid">
+      <form class="f-make" id="makeForm" novalidate>
+        <p class="trap" hidden><label>Leave this empty <input name="_gotcha" tabindex="-1" autocomplete="off"></label></p>
+        <div class="f-two">
+          <div><label class="f-label" for="mkOwner">Your name or @handle</label>
+          <input class="f-in" id="mkOwner" maxlength="40" required autocomplete="nickname" placeholder="@yourname"></div>
+          <div><label class="f-label" for="mkTitle">Name your room</label>
+          <input class="f-in" id="mkTitle" maxlength="60" required placeholder="Summer in Oakland"></div>
+        </div>
+        <div class="drop-zone" id="mkDrop">
+          <input type="file" id="mkFiles" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/*" multiple>
+          <label for="mkFiles" class="b b-line">Choose photos</label>
+          <span class="dz-note" id="mkCount">Up to 6 photos. Location data is removed before upload.</span>
+        </div>
+        <ol class="mk-list" id="mkList" aria-label="Your photos"></ol>
+        <label class="f-check"><input type="checkbox" id="mkRights" required> These are my photos, and 21 Galleries can show them on this site.</label>
+        <button class="b b-solid f-send" type="submit" id="mkSend">Send my room</button>
+        <p class="f-fine">Every room is checked before it goes up, usually within a day.</p>
+        <p class="f-msg" id="mkMsg" role="status" aria-live="polite"></p>
+      </form>
+      <div class="mk-done" id="mkDone" hidden tabindex="-1">
+        <h3>Your room is in.</h3>
+        <p>It goes live once it's approved. This will be your link:</p>
+        <div class="f-row"><input class="f-in" id="mkLink" readonly><button class="b b-line" type="button" id="mkCopy">Copy link</button></div>
+        <p class="f-fine">Save it now. It opens your room in the 3D gallery as soon as it's approved.</p>
+        <button class="b b-line" type="button" id="mkAgain">Make another room</button>
+      </div>
+      <aside class="wall2d">
+        <h3>On the visitor wall</h3>
+        <div class="wall2d-grid" id="wall2d"><p class="f-fine">No photos yet. Yours could be the first.</p></div>
+        <a class="b b-line b-small" href="#gallery">Walk to the visitor wall</a>
+      </aside>
     </div>
   </section>
 
@@ -663,6 +733,25 @@ const WORKS = [
 </script>
 <script>
 /* ===== The page: tabs, the framed work, the print shop, the reel ===== */
+/* ===== Visitors' rooms and the visitor wall: stored in Supabase, only approved items are readable ===== */
+const SB_URL = "https://pkdktfsqtlunuskpdnov.supabase.co";
+const SB_KEY = "sb_publishable_90vBwmQVAi1EyeSLVaafBg_zE7qmJwp";
+const sbGet = path => fetch(SB_URL + "/rest/v1/" + path, { headers: { apikey: SB_KEY } })
+  .then(r => r.ok ? r.json() : Promise.reject(r.status));
+const photoUrl = p => SB_URL + "/storage/v1/object/public/gallery/" + encodeURIComponent(p.path);
+const asWork = p => ({ type: "photo", visitor: true, title: p.title || "Untitled", line: p.owner, desc: p.caption || "", src: photoUrl(p) });
+window.G21 = {
+  wall: sbGet("photos?select=title,caption,owner,path&on_wall=eq.true&order=approved_at.desc&limit=24").then(list => list.map(asWork)).catch(() => []),
+  room: (() => {
+    const slug = new URLSearchParams(location.search).get("room");
+    if (!slug || !/^[a-z0-9-]{3,48}$/.test(slug)) return Promise.resolve(null);
+    return sbGet("rooms?select=id,title,owner&slug=eq." + slug).then(rs => {
+      if (!rs.length) return null;
+      return sbGet("photos?select=title,caption,owner,path&room_id=eq." + rs[0].id + "&order=position").then(ps => ps.length ? { title: rs[0].title, owner: rs[0].owner, works: ps.map(asWork) } : null);
+    }).catch(() => null);
+  })()
+};
+
 (function(){
 "use strict";
 const $ = id => document.getElementById(id);
@@ -802,6 +891,119 @@ function fromHash(){
 window.addEventListener("hashchange", fromHash);
 if (location.hash && location.hash !== "#gallery") setTimeout(fromHash, 60);
 
+
+/* ===== Make a room ===== */
+const mk = { form: $("makeForm"), files: $("mkFiles"), list: $("mkList"), drop: $("mkDrop"), msg: $("mkMsg"), send: $("mkSend") };
+let picks = [];    // { file, url, title, caption }
+let wallPick = 0;
+function renderPicks(){
+  mk.list.replaceChildren();
+  picks.forEach((p, i) => {
+    const li = document.createElement("li"); li.className = "mk-item";
+    const img = document.createElement("img"); img.src = p.url; img.alt = "";
+    const box = document.createElement("div"); box.className = "mk-fields";
+    const t = document.createElement("input"); t.className = "f-in"; t.maxLength = 60; t.placeholder = "Title"; t.value = p.title; t.setAttribute("aria-label", "Title for photo " + (i + 1));
+    t.addEventListener("input", () => { p.title = t.value; });
+    const c = document.createElement("input"); c.className = "f-in"; c.maxLength = 200; c.placeholder = "A line about it (optional)"; c.value = p.caption; c.setAttribute("aria-label", "Caption for photo " + (i + 1));
+    c.addEventListener("input", () => { p.caption = c.value; });
+    const w = document.createElement("label"); w.className = "mk-wall";
+    const r = document.createElement("input"); r.type = "radio"; r.name = "mkWall"; r.checked = i === wallPick; r.addEventListener("change", () => { wallPick = i; });
+    w.append(r, document.createTextNode(" Hang this one on the visitor wall"));
+    box.append(t, c, w);
+    const x = document.createElement("button"); x.type = "button"; x.className = "mk-x"; x.textContent = "✕"; x.setAttribute("aria-label", "Remove photo " + (i + 1));
+    x.addEventListener("click", () => { URL.revokeObjectURL(p.url); picks.splice(i, 1); if (wallPick >= picks.length) wallPick = 0; renderPicks(); });
+    li.append(img, box, x); mk.list.appendChild(li);
+  });
+  $("mkCount").textContent = picks.length ? picks.length + " of 6 photos" : "Up to 6 photos. Location data is removed before upload.";
+}
+function addFiles(list){
+  const room = 6 - picks.length; let skipped = 0;
+  [...list].forEach(f => {
+    if (!/^image\//.test(f.type) && !/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name)) { skipped++; return; }
+    if (picks.length >= 6) { skipped++; return; }
+    picks.push({ file: f, url: URL.createObjectURL(f), title: f.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").slice(0, 60), caption: "" });
+  });
+  mk.msg.textContent = skipped ? (room <= 0 || picks.length >= 6 ? "A room holds 6 photos." : "Some of those weren't photos.") : "";
+  renderPicks();
+}
+mk.files.addEventListener("change", () => { addFiles(mk.files.files); mk.files.value = ""; });
+["dragenter", "dragover"].forEach(ev => mk.drop.addEventListener(ev, e => { e.preventDefault(); mk.drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => mk.drop.addEventListener(ev, e => { e.preventDefault(); mk.drop.classList.remove("over"); }));
+mk.drop.addEventListener("drop", e => { if (e.dataTransfer) addFiles(e.dataTransfer.files); });
+
+/* shrink each photo on the visitor's own device: long side 1600 px, JPEG. Re-drawing it also drops GPS and other metadata. */
+async function shrink(file){
+  let src;
+  try { src = await createImageBitmap(file, { imageOrientation: "from-image" }); }
+  catch (_){
+    src = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(file); });
+  }
+  const w0 = src.width || src.naturalWidth, h0 = src.height || src.naturalHeight, k = Math.min(1, 1600 / Math.max(w0, h0));
+  const w = Math.round(w0 * k), h = Math.round(h0 * k);
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  c.getContext("2d").drawImage(src, 0, 0, w, h);
+  const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.86));
+  if (!blob) throw new Error("encode");
+  return { blob, w, h };
+}
+mk.form.addEventListener("submit", async e => {
+  e.preventDefault();
+  const owner = $("mkOwner").value.trim(), title = $("mkTitle").value.trim();
+  if (!owner){ mk.msg.textContent = "Add your name or @handle."; $("mkOwner").focus(); return; }
+  if (!title){ mk.msg.textContent = "Give your room a name."; $("mkTitle").focus(); return; }
+  if (!picks.length){ mk.msg.textContent = "Add at least one photo."; return; }
+  if (!$("mkRights").checked){ mk.msg.textContent = "Please confirm the photos are yours."; $("mkRights").focus(); return; }
+  mk.send.disabled = true; mk.msg.textContent = "Preparing your photos…";
+  try {
+    const fd = new FormData(); const meta = [];
+    fd.append("kind", "room"); fd.append("owner", owner); fd.append("title", title); fd.append("rights", "yes");
+    fd.append("_gotcha", mk.form.querySelector('[name="_gotcha"]').value);
+    for (let i = 0; i < picks.length; i++){
+      let out;
+      try { out = await shrink(picks[i].file); }
+      catch (_){ throw new Error("Photo " + (i + 1) + " couldn't be read. Try saving it as a JPG first."); }
+      fd.append("f" + i, out.blob, "photo" + i + ".jpg");
+      meta.push({ title: picks[i].title, caption: picks[i].caption, w: out.w, h: out.h, wall: i === wallPick });
+    }
+    fd.append("meta", JSON.stringify(meta));
+    mk.msg.textContent = "Uploading…";
+    const r = await fetch(SB_URL + "/functions/v1/submit", { method: "POST", headers: { apikey: SB_KEY }, body: fd });
+    const out = await r.json().catch(() => ({}));
+    if (!r.ok || !out.ok) throw new Error(out.error || "That didn't go through. Try again.");
+    const link = location.origin + location.pathname + "?room=" + (out.slug || "");
+    // let Ben know there's something to approve
+    const n = new FormData();
+    n.append("_subject", "New room to approve: " + title); n.append("type", "Visitor room");
+    n.append("room", title); n.append("by", owner); n.append("photos", String(picks.length));
+    n.append("approve here", location.origin + location.pathname + "admin.html");
+    fetch("https://formspree.io/f/maeoovzq", { method: "POST", headers: { Accept: "application/json" }, body: n }).catch(() => {});
+    try { const mine = JSON.parse(localStorage.getItem("21g-rooms") || "[]"); mine.push({ title, link, at: Date.now() }); localStorage.setItem("21g-rooms", JSON.stringify(mine.slice(-10))); } catch (_){}
+    picks.forEach(p => URL.revokeObjectURL(p.url)); picks = []; wallPick = 0; renderPicks();
+    mk.form.reset(); mk.msg.textContent = "";
+    $("mkLink").value = link; mk.form.hidden = true; $("mkDone").hidden = false; $("mkDone").focus();
+  } catch (err){
+    mk.msg.textContent = err.message || "That didn't go through. Try again.";
+  } finally { mk.send.disabled = false; }
+});
+$("mkCopy").addEventListener("click", async () => {
+  const v = $("mkLink").value;
+  try { await navigator.clipboard.writeText(v); $("mkCopy").textContent = "Copied"; } catch (_){ $("mkLink").select(); }
+  setTimeout(() => { $("mkCopy").textContent = "Copy link"; }, 2000);
+});
+$("mkAgain").addEventListener("click", () => { $("mkDone").hidden = true; mk.form.hidden = false; $("mkOwner").focus(); });
+
+/* the visitor wall, flat, for people who don't walk the gallery */
+window.G21.wall.then(list => {
+  if (!list.length) return;
+  const g = $("wall2d"); g.replaceChildren();
+  list.slice(0, 12).forEach(w => {
+    const f = document.createElement("figure");
+    const im = document.createElement("img"); im.src = w.src; im.alt = w.title + " by " + w.line; im.loading = "lazy";
+    const cap = document.createElement("figcaption"); cap.textContent = w.line;
+    f.append(im, cap); g.appendChild(f);
+  });
+});
+
 /* the reel behind the top of the page */
 const reel = $("reel"), toggle = $("reelToggle"), room = $("g3d");
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches || (navigator.connection && navigator.connection.saveData);
@@ -922,12 +1124,24 @@ const SEATS = [];                              // cx, cz, half x, half z: two bl
 SEAT_ROWS.forEach(x => { SEATS.push([x, -3.45, 0.36, 2.3], [x, 3.45, 0.36, 2.3]); });
 const SEAT_EYE = 1.15;
 
+// The visitor wall: a hall through a second archway, in the west wall
+const VX0 = -(HX + WT), VL = 16, VX1 = VX0 - VL, VZ = 3.4, VH = 4.4;
+const VSLOTS = [
+  { x:VX0-2.0, z:-VZ, nx:0, nz:1, small:true }, { x:VX0-2.0, z:VZ, nx:0, nz:-1, small:true },
+  { x:VX0-5.4, z:-VZ, nx:0, nz:1, small:true }, { x:VX0-5.4, z:VZ, nx:0, nz:-1, small:true },
+  { x:VX0-8.8, z:-VZ, nx:0, nz:1, small:true }, { x:VX0-8.8, z:VZ, nx:0, nz:-1, small:true },
+  { x:VX0-12.2, z:-VZ, nx:0, nz:1, small:true }, { x:VX0-12.2, z:VZ, nx:0, nz:-1, small:true },
+  { x:VX1, z:0, nx:1, nz:0, small:true }
+];
+// someone's own room (?room=...) and the photos on the visitor wall, loaded by the page before the room opens
+let ROOM = null, VISIT = [], roomImgs = [], wallImgs = [];
+const ROOM_MODE = !!new URLSearchParams(location.search).get("room");
+
 // Where pieces hang, in WORKS order. x,z = point on the wall, n = direction the wall faces.
 // Photos only: the films have their own theater now. The middle of the east wall is the archway.
 const SLOTS = [
   { x:2.5, z:-PHZ, nx:0, nz:-1, part:true }, { x:-2.5, z:-PHZ, nx:0, nz:-1, part:true },
   { x:-2.5, z:PHZ, nx:0, nz:1, part:true }, { x:2.5, z:PHZ, nx:0, nz:1, part:true },
-  { x:-HX, z:0, nx:1, nz:0 },
   { x:-5.5, z:-HZ, nx:0, nz:1 }, { x:5.5, z:-HZ, nx:0, nz:1 },
   { x:5.5, z:HZ, nx:0, nz:-1 }, { x:-5.5, z:HZ, nx:0, nz:-1 },
   { x:HX, z:-4.2, nx:-1, nz:0 }, { x:HX, z:4.2, nx:-1, nz:0 },
@@ -936,7 +1150,7 @@ const SLOTS = [
 
 let gl = null, isGL2 = false, prog = null, U = {}, aniso = null, maxAniso = 1;
 let meshes = {}, pieces = [], images = [], woodTex = null, textTex = null;
-let lightPos = new Float32Array(64), lightDir = new Float32Array(48), lightCount = 0;
+let lightPos = new Float32Array(96), lightDir = new Float32Array(72), lightCount = 0;
 let inited = false, ready = false, isOpen = false, running = false, last = 0;
 const cam = { x:-7.5, z:2.8, yaw:0.80, pitch:-0.02 };
 let vel = { f:0, s:0 }, fov = 1.08, aspect = 1.6, bob = 0, simT = 0, filmed = false, eyeY = EYE;
@@ -984,7 +1198,7 @@ attribute vec3 aP; attribute vec2 aUv; attribute vec3 aN;
 uniform mat4 uVP;
 varying vec3 vP; varying vec2 vUv; varying vec3 vN;
 void main(){ vP=aP; vUv=aUv; vN=aN; gl_Position=uVP*vec4(aP,1.0); }`;
-const FS = n => `#define NL ${Math.max(1, Math.min(16, n))}
+const FS = n => `#define NL ${Math.max(1, Math.min(24, n))}
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -994,7 +1208,7 @@ varying vec3 vP; varying vec2 vUv; varying vec3 vN;
 uniform int uMode; uniform sampler2D uTex; uniform vec3 uColor; uniform float uAlpha; uniform vec2 uUvS;
 uniform vec3 uCam; uniform vec3 uRoom; uniform vec3 uPart;
 uniform vec2 uRC; uniform float uPan; uniform float uLight; uniform vec3 uGlow; uniform vec3 uScreen;
-uniform vec4 uLp[16]; uniform vec3 uLd[16]; uniform vec4 uBench[2]; uniform vec4 uShadow;
+uniform vec4 uLp[24]; uniform vec3 uLd[24]; uniform vec4 uBench[2]; uniform vec4 uShadow;
 const float AMB = 0.82;
 float spots(vec3 P, vec3 N){
   float s = 0.0;
@@ -1284,7 +1498,7 @@ function videoFrame(dt, dialogOpen){
 const FILMS = WORKS.filter(w => w.type === "video");
 const thPrompt = $("thPrompt"), thMenu = $("thMenu"), thCtrl = $("thCtrl"), thEnd = $("thEnd");
 let tState = "none", tDismissed = false, tPick = 0, tGlide = null, tVid = null, tWait = 0, ctrlTimer = 0, seatAspect = 0;
-let screenTex = null, signTex = null, theaterTex = null, scrMode = "menu", filmReady = false;
+let screenTex = null, signTex = null, vSignTex = null, vNoteTex = null, theaterTex = null, scrMode = "menu", filmReady = false;
 const filmUv = [1, 1];
 let lightLvl = 1, lightGoal = 1, glowAmt = 0.08, glowGoal = 0.08, glowCol = [0.6, 0.6, 0.6];
 const sc = document.createElement("canvas"); sc.width = 1600; sc.height = 900;
@@ -1315,6 +1529,15 @@ function drawSign(){
   x.clearRect(0, 0, 1024, 205); x.fillStyle = "#0c0c0c"; x.textAlign = "center"; x.textBaseline = "middle";
   x.font = "italic 400 128px " + SERIF; x.fillText("Theater", 512, 104);
   upload(signTex, c);
+  const v = document.createElement("canvas"); v.width = 1024; v.height = 205; const y = v.getContext("2d");
+  y.fillStyle = "#0c0c0c"; y.textAlign = "center"; y.textBaseline = "middle";
+  y.font = "italic 400 112px " + SERIF; y.fillText("Visitor wall", 512, 104);
+  upload(vSignTex, v);
+  const n = document.createElement("canvas"); n.width = 1600; n.height = 300; const z = n.getContext("2d");
+  z.fillStyle = "#1a1a1a"; z.textAlign = "center"; z.textBaseline = "middle";
+  z.font = "italic 400 96px " + SERIF; z.fillText("Hang your photo here", 800, 110);
+  z.font = "400 54px " + SERIF; z.fillStyle = "#555"; z.fillText("Make a room on the site and pick one for this wall", 800, 220);
+  upload(vNoteTex, n);
 }
 function filmPoster(i){ const k = WORKS.indexOf(FILMS[i]); return images[k]; }
 function drawMenu(){                 // what the screen shows while you choose
@@ -1504,7 +1727,7 @@ function buildScene(){
   quad(ceil, [-HX,H,-HZ], [2*HX,0,0], [0,0,2*HZ], [0,-1,0]);
   wquad(wall, frameOf({ x:0, z:-HZ, nx:0, nz:1 }), -HX, HX, 0, H, 0);
   wquad(wall, frameOf({ x:0, z:HZ, nx:0, nz:-1 }), -HX, HX, 0, H, 0);
-  wquad(wall, frameOf({ x:-HX, z:0, nx:1, nz:0 }), -HZ, HZ, 0, H, 0);
+  archWall(wall, -HX, 1, H, HZ);                     // west wall, with the archway to the visitor wall
   archWall(wall, HX, -1, H, HZ);                     // east wall, with the archway to the theater
   abox(wall, -PHX, PHX, 0, PH, -PHZ, PHZ);
   // the archway's own surfaces: the curved underside, the straight sides, and the floor through it
@@ -1517,6 +1740,24 @@ function buildScene(){
   q4(wall, [HX,0,DW], [TX0,0,DW], [TX0,DH0,DW], [HX,DH0,DW], [0,0,-1]);
   q4(wall, [HX,0,-DW], [TX0,0,-DW], [TX0,DH0,-DW], [HX,DH0,-DW], [0,0,1]);
   quad(floor, [HX,0,DW], [WT,0,0], [0,0,-2*DW], [0,1,0]);
+  for (let i = 0; i < N; i++){                       // the west archway's passage
+    const a0 = Math.PI*i/N, a1 = Math.PI*(i+1)/N;
+    const z0 = DW*Math.cos(a0), y0 = DH0 + DW*Math.sin(a0), z1 = DW*Math.cos(a1), y1 = DH0 + DW*Math.sin(a1), am = (a0+a1)/2;
+    q4(wall, [VX0,y0,z0], [-HX,y0,z0], [-HX,y1,z1], [VX0,y1,z1], [0, -Math.sin(am), -Math.cos(am)]);
+  }
+  q4(wall, [VX0,0,DW], [-HX,0,DW], [-HX,DH0,DW], [VX0,DH0,DW], [0,0,-1]);
+  q4(wall, [VX0,0,-DW], [-HX,0,-DW], [-HX,DH0,-DW], [VX0,DH0,-DW], [0,0,1]);
+  quad(floor, [VX0,0,DW], [WT,0,0], [0,0,-2*DW], [0,1,0]);
+  // the visitor hall: long white walls for visitors' photos
+  const vw = [], vf = [], vc = [];
+  quad(vf, [VX1,0,VZ], [VL,0,0], [0,0,-2*VZ], [0,1,0]);
+  quad(vc, [VX1,VH,-VZ], [VL,0,0], [0,0,2*VZ], [0,-1,0]);
+  wquad(vw, frameOf({ x:(VX0+VX1)/2, z:-VZ, nx:0, nz:1 }), -VL/2, VL/2, 0, VH, 0);
+  wquad(vw, frameOf({ x:(VX0+VX1)/2, z:VZ, nx:0, nz:-1 }), -VL/2, VL/2, 0, VH, 0);
+  wquad(vw, frameOf({ x:VX1, z:0, nx:1, nz:0 }), -VZ, VZ, 0, VH, 0);
+  archWall(vw, VX0, -1, VH, VZ);
+  const vsign = []; wquad(vsign, frameOf({ x:-HX, z:0, nx:1, nz:0 }), -1.25, 1.25, DH0+DW+0.18, DH0+DW+0.68, 0.006);
+  const vnote = []; wquad(vnote, frameOf({ x:VX1, z:0, nx:1, nz:0 }), -2.4, 2.4, 2.45, 3.35, 0.006);
   // the theater: white walls, a big screen on the far wall, rows of seats
   quad(tf, [TX0,0,TZ], [TL,0,0], [0,0,-2*TZ], [0,1,0]);
   const tc = []; quad(tc, [TX0,TH,-TZ], [TL,0,0], [0,0,2*TZ], [0,-1,0]);
@@ -1544,13 +1785,16 @@ function buildScene(){
   pieces = []; lightPos.fill(0); lightDir.fill(0);
   let li = 0;
   lightCount = 0;
-  WORKS.forEach((w, i) => {
-    if (w.type === "video") return;                   // films play in the theater
-    const img = images[i], s = SLOTS[pieces.length];
-    if (!s || !img) return;
+  const main = ROOM ? ROOM.works.map((w, i) => ({ w, img: roomImgs[i] }))
+                    : WORKS.map((w, i) => ({ w, img: images[i] })).filter(e => e.w.type !== "video");
+  const hung = [];
+  main.forEach(e => { if (e.img && hung.length < SLOTS.length) hung.push({ ...e, s: SLOTS[hung.length] }); });
+  VISIT.forEach((w, i) => { const img = wallImgs[i]; if (img && i < VSLOTS.length) hung.push({ w, img, s: VSLOTS[i] }); });
+  hung.forEach(({ w, img, s }) => {
     const f = frameOf(s), asp = img.naturalWidth/img.naturalHeight;
-    let h = asp < 0.9 ? 1.4 : 1.15, wd = h*asp;
-    if (wd > 2.1){ wd = 2.1; h = wd/asp; }
+    let h = s.small ? (asp < 0.9 ? 1.15 : 0.95) : (asp < 0.9 ? 1.4 : 1.15), wd = h*asp;
+    const maxW = s.small ? 1.5 : 2.1;
+    if (wd > maxW){ wd = maxW; h = wd/asp; }
     const ow = wd + 2*(MAT+FW), oh = h + 2*(MAT+FW), total = ow + GAP + PLW;
     const uc = -total/2 + ow/2, ou0 = uc-ow/2, ou1 = uc+ow/2, oy0 = ART_Y-oh/2, oy1 = ART_Y+oh/2;
     wbox(dark, f, ou0, ou1, oy1-FW, oy1, 0, FD); wbox(dark, f, ou0, ou1, oy0, oy0+FW, 0, FD);
@@ -1561,11 +1805,12 @@ function buildScene(){
     const pl0 = ou1 + GAP, pl1 = pl0 + PLW, plTop = oy1;
     const tx = []; wquad(tx, f, pl0, pl1, plTop-PLH, plTop, 0.004);
     // one spotlight per piece, hung from the ceiling 2.3 m out from the wall
-    if (li < 16){
-      const c = WP(f, uc+0.3, ART_Y, 0), L = [c[0]+f.n[0]*2.3, H-0.35, c[2]+f.n[2]*2.3];
+    if (li < 24){
+      const top = s.small ? VH : H;
+      const c = WP(f, uc+0.3, ART_Y, 0), L = [c[0]+f.n[0]*2.1, top-0.35, c[2]+f.n[2]*2.1];
       lightPos.set([L[0], L[1], L[2], 0.17], li*4); lightDir.set(c, li*3);
       abox(pale, L[0]-0.045, L[0]+0.045, L[1]-0.08, L[1]+0.1, L[2]-0.045, L[2]+0.045);
-      abox(pale, L[0]-0.01, L[0]+0.01, L[1]+0.1, H, L[2]-0.012, L[2]+0.012);
+      abox(pale, L[0]-0.01, L[0]+0.01, L[1]+0.1, top, L[2]-0.012, L[2]+0.012);
       li++; lightCount = li;
     }
     const actions = [];
@@ -1581,7 +1826,8 @@ function buildScene(){
     });
   });
   meshes = { wall: buffer(wall), floor: buffer(floor), ceil: buffer(ceil), mats: buffer(mats), dark: buffer(dark), pale: buffer(pale),
-             tWall: buffer(tw), tFloor: buffer(tf), tCeil: buffer(tc), tDark: buffer(td), screen: buffer(scr), sign: buffer(sign) };
+             tWall: buffer(tw), tFloor: buffer(tf), tCeil: buffer(tc), tDark: buffer(td), screen: buffer(scr), sign: buffer(sign),
+             vWall: buffer(vw), vFloor: buffer(vf), vCeil: buffer(vc), vSign: buffer(vsign), vNote: buffer(vnote) };
 }
 function archWall(m, x, nx, top, half){      // a wall across the room at x, with the archway cut out of its middle
   const f = frameOf({ x, z:0, nx, nz:0 }), sgn = nx < 0 ? 1 : -1;   // sgn maps wall-u to z
@@ -1612,7 +1858,7 @@ function setupGL(){
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   videoStop();
-  screenTex = blankTex(); signTex = blankTex(); theaterTex = blankTex();
+  screenTex = blankTex(); signTex = blankTex(); vSignTex = blankTex(); vNoteTex = blankTex(); theaterTex = blankTex();
   drawSign();
   buildScene();
   prog = gl.createProgram();
@@ -1700,6 +1946,11 @@ function render(){
   gl.uniform3f(U.uColor, 0.10, 0.10, 0.10); draw(meshes.tDark, 4);
   if (scrMode === "film" && filmReady){ gl.uniform2f(U.uUvS, filmUv[0], filmUv[1]); draw(meshes.screen, 7, theaterTex); gl.uniform2f(U.uUvS, 1, 1); }
   else draw(meshes.screen, 7, screenTex);
+  // the visitor hall
+  gl.uniform2f(U.uRC, (VX0+VX1)/2, 0); gl.uniform3f(U.uRoom, VL/2, VZ, VH); gl.uniform1f(U.uPan, 0);
+  gl.uniform3f(U.uColor, 0.955, 0.955, 0.94); draw(meshes.vWall, 0);
+  gl.uniform3f(U.uColor, 0.99, 0.99, 0.98); draw(meshes.vCeil, 0);
+  draw(meshes.vFloor, 1, woodTex);
   gl.uniform2f(U.uRC, 0, 0); gl.uniform3f(U.uRoom, HX, HZ, H); gl.uniform1f(U.uPan, 1);
   gl.uniform3f(U.uColor, 0.985, 0.985, 0.97); draw(meshes.mats, 0);
   gl.uniform3f(U.uColor, 0.07, 0.07, 0.07); draw(meshes.dark, 4);
@@ -1712,7 +1963,8 @@ function render(){
     gl.uniform2f(U.uUvS, 1, 1);
   }
   for (const p of pieces){ gl.uniform4fv(U.uShadow, p.shadowU); draw(p.shadow, 5); }
-  gl.uniform1f(U.uAlpha, 1); draw(meshes.sign, 6, signTex);
+  gl.uniform1f(U.uAlpha, 1); draw(meshes.sign, 6, signTex); draw(meshes.vSign, 6, vSignTex);
+  if (VISIT.length < VSLOTS.length) draw(meshes.vNote, 6, vNoteTex);
   if (act !== -1 && textAlpha > 0){ gl.uniform1f(U.uAlpha, textAlpha); draw(pieces[act].text, 6, textTex); }
 }
 
@@ -1726,7 +1978,9 @@ function insideRooms(x, z){
   const g = Math.abs(x) <= HX-0.45 && Math.abs(z) <= HZ-0.45;
   const t = x >= TX0+0.45 && x <= TX1-0.45 && Math.abs(z) <= TZ-0.45;
   const d = x > HX-1.2 && x < TX0+1.2 && Math.abs(z) <= DW-0.35;
-  return g || t || d;
+  const v = x <= VX0-0.45 && x >= VX1+0.45 && Math.abs(z) <= VZ-0.45;
+  const e = x < -HX+1.2 && x > VX0-1.2 && Math.abs(z) <= DW-0.35;
+  return g || t || d || v || e;
 }
 function blocked(x, z){ return !insideRooms(x, z) || !!obstacle(x, z); }
 function moveBy(dx, dz){
@@ -1962,7 +2216,20 @@ async function init(){
        alpha: false, powerPreference: "high-performance" };
     gl = canvas.getContext("webgl2", opts) || canvas.getContext("webgl", opts);
     if (!gl){ fail(); return; }
-    const load = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+    const load = src => new Promise(res => { const im = new Image(); if (/^https?:/.test(src)) im.crossOrigin = "anonymous"; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+    const G = window.G21 || {};
+    const extra = await Promise.race([
+      Promise.all([G.room || null, G.wall || []]).catch(() => [null, []]),
+      new Promise(r => setTimeout(() => r([null, []]), 6000))
+    ]);
+    ROOM = extra[0] || null; VISIT = (extra[1] || []).slice(0, VSLOTS.length);
+    if (ROOM){
+      const nm = root.querySelector(".g3d-name"); if (nm) nm.textContent = ROOM.title + "  ·  " + ROOM.owner;
+      roomImgs = await Promise.all(ROOM.works.map(w => load(w.src)));
+    } else if (ROOM_MODE){
+      toastLink.removeAttribute("href"); toastLink.textContent = "That room isn't open yet. It goes up once it's approved."; toast.hidden = false;
+    }
+    wallImgs = await Promise.all(VISIT.map(w => load(w.src)));
     const fonts = document.fonts ? Promise.race([
       Promise.all(["italic 400 90px", "700 38px", "400 48px"].map(f => document.fonts.load(f + ' "Bodoni Moda"'))),
       new Promise(r => setTimeout(r, 2500))
@@ -1984,7 +2251,8 @@ function enter(){
   if (!inited){ inited = true; init(); } else start();
   try { canvas.focus({ preventScroll: true }); } catch (_){}
 }
-function leave(){
+function leave(to){
+  if (ROOM_MODE){ location.href = location.pathname + (to ? "#" + to : ""); return; }   // a fresh page, back to the gallery's own
   if (!isOpen) return; isOpen = false; running = false;
   root.hidden = true; document.documentElement.style.overflow = ""; toast.hidden = true;
   videoStop(); act = -1; lay = null; textAlpha = 0;
@@ -1997,13 +2265,14 @@ document.querySelectorAll('a[href="#gallery"]').forEach(a => a.addEventListener(
 }));
 root.addEventListener("click", e => {
   const a = e.target.closest && e.target.closest("a.g3d-exit, a.g3d-out"); if (!a) return;
-  e.preventDefault(); leave();
+  e.preventDefault();
   const id = a.getAttribute("href").slice(1);
+  leave(id === "top" ? "" : id);
   if (window.showSection) window.showSection(id);
   else { const to = document.getElementById(id); if (to) to.scrollIntoView(); else window.scrollTo(0, 0); }
 });
 window.addEventListener("hashchange", () => { if (location.hash === "#gallery") enter(); else leave(); });
-if (location.hash === "#gallery") enter();     // a link straight to the room opens it; otherwise the page comes first
+if (location.hash === "#gallery" || ROOM_MODE) enter();     // a link straight to the room opens it; otherwise the page comes first
 
 window.gallery21 = {
   enter, leave, walkTo, readText,

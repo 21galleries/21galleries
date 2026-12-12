@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Approvals | 21 Galleries</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,300..700&family=Instrument+Serif&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#D6D8DB;--fg:#25272A;--soft:#43464B;--dim:#5C6066;--rule:rgba(30,32,36,.12);--ui:"Archivo",system-ui,sans-serif;--film:"Instrument Serif",Georgia,serif;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--ui);font-weight:400;line-height:1.5}
+header{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem clamp(1rem,4vw,2.5rem);border-bottom:1px solid var(--rule)}
+.logo{font-weight:300;font-stretch:118%;letter-spacing:.34em;text-transform:uppercase;font-size:.85rem;text-decoration:none;color:inherit}
+main{max-width:1100px;margin:0 auto;padding:clamp(1.2rem,4vw,2.5rem)}
+h1,h2{font-family:var(--film);font-weight:400;margin:0}
+h1{font-size:clamp(2rem,4vw,2.8rem)} h2{font-size:1.6rem;margin:2.2rem 0 1rem}
+.b{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.55rem 1.1rem;font:inherit;font-size:.92rem;border:1px solid rgba(30,32,36,.3);border-radius:2px;background:rgba(255,255,255,.4);color:var(--fg);cursor:pointer}
+.b:hover{border-color:var(--fg)}
+.b.ok{background:var(--fg);color:#fff;border-color:var(--fg)}
+.b.no{color:#8a1f1f;border-color:rgba(138,31,31,.4)}
+.b:disabled{opacity:.5;cursor:wait}
+input{font:inherit;min-height:46px;padding:.6rem .8rem;border:1px solid rgba(30,32,36,.3);border-radius:2px;background:#fff;width:min(100%,24rem)}
+.card{background:rgba(255,255,255,.45);border:1px solid var(--rule);border-radius:2px;padding:1rem;margin-bottom:1rem}
+.card h3{margin:0;font-family:var(--film);font-weight:400;font-size:1.5rem}
+.meta{color:var(--dim);font-size:.9rem;margin:.2rem 0 .8rem}
+.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.7rem;margin-bottom:.9rem}
+.pics figure{margin:0}
+.pics img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:2px;background:#c9cbcf;cursor:zoom-in}
+.pics figcaption{font-size:.82rem;color:var(--soft);margin-top:.25rem}
+.pics .wall{font-size:.75rem;color:var(--dim)}
+.row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.msg{min-height:1.4em;color:var(--soft)}
+.empty{color:var(--dim)}
+dialog{border:0;padding:0;background:transparent;max-width:94vw}
+dialog img{max-width:94vw;max-height:88vh}
+dialog::backdrop{background:rgba(20,22,26,.85)}
+</style>
+</head>
+<body>
+<header><a class="logo" href="./">21 Galleries</a><span class="row"><button class="b" id="refresh" type="button" hidden>Refresh</button><button class="b" id="out" type="button" hidden>Lock</button></span></header>
+<main>
+  <h1>Approvals</h1>
+  <form id="login" class="row" style="margin-top:1rem">
+    <label for="key" class="meta" style="width:100%;margin:0">Your admin key (the ADMIN_KEY you saved in Supabase)</label>
+    <input id="key" type="password" autocomplete="current-password" required>
+    <button class="b ok" type="submit">Open</button>
+  </form>
+  <p class="msg" id="msg" role="status" aria-live="polite"></p>
+  <section id="pending" hidden><h2>Waiting for you</h2><div id="pendList"></div></section>
+  <section id="live" hidden><h2>Live now</h2><div id="liveList"></div></section>
+</main>
+<dialog id="zoom"><img id="zoomImg" alt=""></dialog>
+<script>
+const FN = "https://pkdktfsqtlunuskpdnov.supabase.co/functions/v1/moderate";
+const SB_KEY = "sb_publishable_90vBwmQVAi1EyeSLVaafBg_zE7qmJwp";
+const SITE = location.origin + location.pathname.replace(/admin\.html$/, "");
+const $ = id => document.getElementById(id);
+let key = "";
+try { key = sessionStorage.getItem("21g-admin") || localStorage.getItem("21g-admin") || ""; } catch (_){}
+
+async function call(body){
+  const r = await fetch(FN, { method: "POST", headers: { "content-type": "application/json", apikey: SB_KEY, "x-admin-key": key }, body: JSON.stringify(body) });
+  const out = await r.json().catch(() => ({}));
+  if (r.status === 401) throw Object.assign(new Error(out.error || "Wrong admin key."), { auth: true });
+  if (!r.ok) throw new Error(out.error || "Something went wrong.");
+  return out;
+}
+function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function when(t){ return new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); }
+function pics(list){
+  const g = el("div", "pics");
+  list.forEach(p => {
+    const f = el("figure"); const im = el("img"); im.src = p.url; im.alt = p.title || "photo"; im.loading = "lazy";
+    im.addEventListener("click", () => { $("zoomImg").src = p.url; $("zoom").showModal(); });
+    f.append(im, el("figcaption", "", (p.title || "Untitled") + (p.caption ? " — " + p.caption : "")));
+    if (p.on_wall) f.append(el("div", "wall", "On the visitor wall"));
+    g.appendChild(f);
+  });
+  return g;
+}
+function card(title, meta, photos, actions){
+  const c = el("div", "card"); c.append(el("h3", "", title), el("p", "meta", meta), pics(photos));
+  const row = el("div", "row"); actions.forEach(a => row.appendChild(a)); c.appendChild(row); return c;
+}
+function btn(label, cls, body, confirmText){
+  const b = el("button", "b " + (cls || ""), label); b.type = "button";
+  b.addEventListener("click", async () => {
+    if (confirmText && !confirm(confirmText)) return;
+    b.disabled = true; $("msg").textContent = "Working…";
+    try { await call(body); $("msg").textContent = "Done."; await load(); } catch (e){ $("msg").textContent = e.message; b.disabled = false; }
+  });
+  return b;
+}
+async function load(){
+  const data = await call({ action: "list" });
+  $("login").hidden = true; $("refresh").hidden = false; $("out").hidden = false;
+  const rooms = data.rooms || [], photos = data.photos || [];
+  const byRoom = id => photos.filter(p => p.room_id === id).sort((a, b) => a.position - b.position);
+  const pend = $("pendList"), live = $("liveList"); pend.replaceChildren(); live.replaceChildren();
+  rooms.filter(r => r.status === "pending").forEach(r => pend.appendChild(card(r.title, "by " + r.owner + " · " + when(r.created_at), byRoom(r.id),
+    [btn("Approve room", "ok", { action: "approve", room_id: r.id }), btn("Reject", "no", { action: "reject", room_id: r.id }, "Reject this room? The photos will be deleted.")])));
+  photos.filter(p => !p.room_id && p.status === "pending").forEach(p => pend.appendChild(card(p.title || "Wall photo", "by " + p.owner + " · " + when(p.created_at), [p],
+    [btn("Approve", "ok", { action: "approve", photo_id: p.id }), btn("Reject", "no", { action: "reject", photo_id: p.id }, "Reject this photo? It will be deleted.")])));
+  if (!pend.children.length) pend.appendChild(el("p", "empty", "Nothing waiting. You're all caught up."));
+  rooms.filter(r => r.status === "approved").forEach(r => {
+    const a = el("a", "b", "Open room"); a.href = SITE + "?room=" + r.slug; a.target = "_blank"; a.rel = "noopener";
+    live.appendChild(card(r.title, "by " + r.owner + " · " + when(r.created_at), byRoom(r.id),
+      [a, btn("Take down", "no", { action: "remove", room_id: r.id }, "Take this room down? The photos will be deleted.")]));
+  });
+  photos.filter(p => !p.room_id && p.status === "approved").forEach(p => live.appendChild(card(p.title || "Wall photo", "by " + p.owner, [p],
+    [btn("Take down", "no", { action: "remove", photo_id: p.id }, "Take this photo down?")])));
+  if (!live.children.length) live.appendChild(el("p", "empty", "Nothing live yet."));
+  $("pending").hidden = false; $("live").hidden = false;
+}
+$("login").addEventListener("submit", async e => {
+  e.preventDefault(); key = $("key").value.trim(); $("msg").textContent = "Checking…";
+  try { await load(); $("msg").textContent = ""; try { localStorage.setItem("21g-admin", key); } catch (_){} }
+  catch (err){ $("msg").textContent = err.message; key = ""; }
+});
+$("refresh").addEventListener("click", () => load().catch(e => { $("msg").textContent = e.message; }));
+$("out").addEventListener("click", () => { try { localStorage.removeItem("21g-admin"); sessionStorage.removeItem("21g-admin"); } catch (_){} location.reload(); });
+$("zoom").addEventListener("click", () => $("zoom").close());
+if (key) load().catch(e => { $("msg").textContent = e.auth ? "Enter your admin key." : e.message; if (e.auth){ key = ""; try { localStorage.removeItem("21g-admin"); } catch (_){} } });
+</script>
+</body>
+</html>
