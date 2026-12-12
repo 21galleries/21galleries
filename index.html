@@ -151,12 +151,12 @@ dialog#buy{width:min(92vw,760px);background:var(--ink);box-shadow:inset 0 0 0 1p
   --ui:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
   --film:"Instrument Serif","Cormorant Garamond",Georgia,serif;
   --serif:"Bodoni Moda","Didot",Georgia,serif;
-  --top-h:64px;--pad:clamp(1.1rem,4vw,3rem);
+  --veil:214,216,219;--top-h:64px;--pad:clamp(1.1rem,4vw,3rem);
   color-scheme:light;box-sizing:border-box;
 }
 *,*::before,*::after{box-sizing:inherit}
 html{background:var(--bg);scroll-padding-top:calc(var(--top-h) + 8px)}
-body{margin:0;background:linear-gradient(to bottom,#DADCDF 0,#D3D5D8 1000px,#CDD0D3 2400px) var(--bg);color:var(--fg);font-family:var(--ui);font-weight:400;font-size:1rem;line-height:1.6;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{margin:0;background:#D6D8DB;color:var(--fg);font-family:var(--ui);font-weight:400;font-size:1rem;line-height:1.6;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 img,video{max-width:100%;display:block}
 a{color:inherit}
 button{font:inherit;color:inherit}
@@ -175,7 +175,7 @@ h1,h2,h3{margin:0;font-weight:400}
 .b:disabled{opacity:.6;cursor:wait}
 
 /* ---------- header ---------- */
-.top{position:sticky;top:0;z-index:40;background:rgba(222,224,227,.55);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);border-bottom:1px solid var(--rule)}
+.top{position:sticky;top:0;z-index:40;background:rgba(var(--veil),.5);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);border-bottom:1px solid var(--rule)}
 .top-in{max-width:1440px;margin:0 auto;display:flex;align-items:center;gap:1.4rem;min-height:var(--top-h);padding:.45rem var(--pad)}
 .logo{flex:none;text-decoration:none;font-family:var(--ui);font-weight:300;font-stretch:118%;font-size:.9rem;letter-spacing:.34em;text-transform:uppercase;white-space:nowrap}
 .tabs{display:flex;gap:.2rem;margin-left:auto}
@@ -186,12 +186,13 @@ h1,h2,h3{margin:0;font-weight:400}
 .walk-btn{flex:none}
 
 /* ---------- the reel: almost the whole first screen ---------- */
-.hero{position:relative;height:calc(100svh - var(--top-h));min-height:460px;overflow:hidden;background:#DADCDF;display:flex;align-items:flex-end}
-.reel{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;max-width:none;filter:saturate(.5) contrast(.8) brightness(1.1)}
-.hero::after{content:"";position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(to top,#D3D5D8 0%,rgba(214,216,219,.84) 17%,rgba(214,216,219,.3) 40%,rgba(214,216,219,.1) 70%,rgba(214,216,219,.3) 100%),
-             radial-gradient(ellipse 80% 70% at 50% 45%,rgba(255,255,255,.18),rgba(255,255,255,0) 70%)}
-.hero::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:rgba(225,228,232,.16);mix-blend-mode:screen}
+.hero{position:relative;z-index:1;height:calc(100svh - var(--top-h));min-height:460px;background:transparent;display:flex;align-items:flex-end}
+.reel{position:fixed;inset:0;z-index:0;width:100vw;height:100lvh;object-fit:cover;max-width:none;filter:saturate(.5) contrast(.8) brightness(1.1)}
+.hero::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(to top,rgba(var(--veil),.78) 0%,rgba(var(--veil),.55) 16%,rgba(var(--veil),.12) 45%,rgba(var(--veil),0) 70%,rgba(var(--veil),.2) 100%)}
+.hero::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;-webkit-backdrop-filter:blur(26px) saturate(.75);backdrop-filter:blur(26px) saturate(.75);-webkit-mask-image:linear-gradient(to top,#000 0%,rgba(0,0,0,.6) 14%,transparent 42%);mask-image:linear-gradient(to top,#000 0%,rgba(0,0,0,.6) 14%,transparent 42%)}
+#panels,.foot-wrap{position:relative;z-index:1;background:rgba(var(--veil),.78);-webkit-backdrop-filter:blur(26px) saturate(.75);backdrop-filter:blur(26px) saturate(.75)}
+@media (pointer:coarse){#panels,.foot-wrap{background:rgba(var(--veil),.84);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}.hero::after{background:linear-gradient(to top,rgba(var(--veil),.84) 0%,rgba(var(--veil),.6) 16%,rgba(var(--veil),.12) 45%,rgba(var(--veil),0) 70%,rgba(var(--veil),.2) 100%)}.hero::before{-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}}
 .hero-in{position:relative;z-index:2;width:100%;max-width:1440px;margin:0 auto;padding:0 var(--pad) clamp(1.2rem,3.5vh,2.2rem)}
 .hero h1{font-family:var(--ui);font-weight:350;font-size:clamp(1rem,1.45vw,1.2rem);line-height:1.4;color:var(--soft);max-width:42ch;margin-bottom:clamp(1rem,2.6vh,1.6rem)}
 .hero-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--rule2)}
@@ -299,7 +300,7 @@ select.f-in option{background:var(--bg2)}
 
 /* full view */
 dialog{border:0;padding:0;background:transparent;width:min(94vw,1400px);max-width:none;max-height:94vh;color:var(--fg);overflow:auto}
-dialog::backdrop{background:rgba(214,216,219,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+dialog::backdrop{background:rgba(var(--veil),.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .stage{display:flex;justify-content:center}
 .stage img,.stage video{max-width:100%;max-height:72vh;width:auto;height:auto;background:#000;border-radius:2px}
 .stage video{width:100%}
@@ -558,10 +559,10 @@ if (location.hash === "#gallery") document.documentElement.style.overflow = "hid
 
 </main>
 
-<footer class="foot">
+<div class="foot-wrap"><footer class="foot">
   <span>© 21 Galleries, Los Angeles</span>
   <span class="foot-links"><a href="#prints" data-tab="prints" data-focus="dropEmail">Drop alerts</a><a href="https://www.instagram.com/21galleries__/" target="_blank" rel="noopener">Instagram</a><a href="mailto:21galleriescontact@gmail.com">Email</a></span>
-</footer>
+</footer></div>
 
 <dialog id="viewer" aria-label="Full view">
   <div class="stage" id="stage"></div>
@@ -802,7 +803,7 @@ const still = matchMedia("(prefers-reduced-motion: reduce)").matches || (navigat
 let paused = !!still;
 reel.src = (Math.max(screen.width, screen.height) * (window.devicePixelRatio || 1) > 1200 && innerWidth > 900) ? "media/reel-1280.mp4" : "media/reel-854.mp4";
 function sync(){
-  const hidden = document.hidden || (room && !room.hidden) || window.scrollY > reel.offsetHeight + 200;
+  const hidden = document.hidden || (room && !room.hidden);   // the reel sits behind the whole page, so it keeps playing as people scroll
   if (paused || hidden){ if (!reel.paused) reel.pause(); }
   else { reel.play().catch(() => {}); }
   toggle.textContent = paused ? "Play reel" : "Pause reel"; toggle.setAttribute("aria-pressed", String(paused));
@@ -813,6 +814,30 @@ window.addEventListener("scroll", () => { requestAnimationFrame(sync); }, { pass
 if (room) new MutationObserver(sync).observe(room, { attributes: true, attributeFilter: ["hidden"] });
 if (still) reel.preload = "none"; else { reel.preload = "auto"; }
 sync();
+
+/* the misty grey takes on the colour of whatever shot is playing, so page and reel stay one */
+const BASE = [214, 216, 219], veil = BASE.slice(), goal = BASE.slice();
+const probe = document.createElement("canvas"); probe.width = probe.height = 6;
+const px = probe.getContext("2d", { willReadFrequently: true });
+let lastSample = 0;
+function sample(){
+  try {
+    px.drawImage(reel, 0, 0, 6, 6);
+    const d = px.getImageData(0, 0, 6, 6).data; let r = 0, g = 0, b = 0;
+    for (let i = 0; i < d.length; i += 4){ r += d[i]; g += d[i+1]; b += d[i+2]; }
+    const n = d.length / 4; r /= n; g /= n; b /= n;
+    const m = (r + g + b) / 3;                       // keep the hue of the shot, never its darkness
+    [r - m, g - m, b - m].forEach((o, i) => { goal[i] = Math.max(170, Math.min(236, BASE[i] + o * 0.75)); });
+  } catch (e){}
+}
+function tint(t){
+  if (!reel.paused && reel.readyState >= 2 && t - lastSample > 250){ lastSample = t; sample(); }
+  let moved = false;
+  for (let i = 0; i < 3; i++){ const s = (goal[i] - veil[i]) * 0.06; if (Math.abs(s) > 0.02){ veil[i] += s; moved = true; } }
+  if (moved) document.documentElement.style.setProperty("--veil", veil.map(v => v.toFixed(1)).join(","));
+  requestAnimationFrame(tint);
+}
+if (!still) requestAnimationFrame(tint);
 })();
 
 </script>
