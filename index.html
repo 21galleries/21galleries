@@ -703,6 +703,7 @@ if (location.hash === "#gallery" || /[?&]room=/.test(location.search)) document.
         <p>Scan with your phone camera to see this print on your wall at real size.</p>
       </div>
       <p class="wall-tip" id="wallNoAR" hidden>This phone can't show it on the wall, but you can turn the print around here.</p>
+      <button type="button" class="btn wall-ar" id="wallCopy" hidden>Copy link</button>
       <button type="button" class="buy-close" id="wallClose">Close</button>
     </div>
   </div>
@@ -1183,7 +1184,7 @@ async function openWall(){
   const src = base + "media/wall/" + slug + "_" + size + (framed ? "_framed" : "") + ".glb";
   const link = location.origin + base + "?wall=" + slug + "&size=" + size + (framed ? "&frame=1" : "");
   $("wallSub").textContent = buyWork.title + " · " + (buySize || PRINT_SIZES[0]).label + (framed ? " · framed" : "");
-  ["wallAR", "wallTip", "wallQR", "wallNoAR"].forEach(id => $(id).hidden = true);
+  ["wallAR", "wallTip", "wallQR", "wallNoAR", "wallCopy"].forEach(id => $(id).hidden = true); $("wallCopy").textContent = "Copy link";
   const stage = $("wallStage"); stage.querySelectorAll("model-viewer").forEach(m => m.remove()); $("wallLoad").hidden = false;
   track("wall", buyWork.title + " · " + size + (framed ? " framed" : ""));
   if (!wallDlg.open) wallDlg.showModal();
@@ -1191,7 +1192,7 @@ async function openWall(){
   catch (_){ $("wallLoad").textContent = "The 3D preview didn't load. Check your connection and try again."; return; }
   const mv = document.createElement("model-viewer");
   Object.entries({ src, alt: buyWork.title + " print, shown at real size", ar: "", "ar-modes": "webxr scene-viewer quick-look",
-    "ar-placement": "wall", "ar-scale": "fixed", "camera-controls": "", "touch-action": "pan-y", "shadow-intensity": "0.7",
+    "ar-placement": "wall", "ar-scale": "fixed", "quick-look-browsers": "safari chrome", "camera-controls": "", "touch-action": "pan-y", "shadow-intensity": "0.7",
     "camera-orbit": "15deg 80deg auto", "interaction-prompt": "none", exposure: "1.05" }).forEach(([k, v]) => mv.setAttribute(k, v));
   const hide = document.createElement("span"); hide.slot = "ar-button"; hide.hidden = true; mv.appendChild(hide);   // we use our own button
   stage.appendChild(mv);
@@ -1201,7 +1202,14 @@ async function openWall(){
     else if (!isPhone){
       $("wallQR").hidden = false;
       loadScript(QR).then(() => { const q = window.qrcode(0, "M"); q.addData(link); q.make(); $("wallQRImg").innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }).catch(() => { $("wallQRImg").textContent = link; });
-    } else $("wallNoAR").hidden = false;
+    } else {
+      const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      const inApp = /Instagram|FBAN|FBAV|TikTok|musical_ly|Snapchat|Line\//i.test(navigator.userAgent);
+      $("wallNoAR").textContent = inApp ? "To put it on your wall, open this page in " + (ios ? "Safari" : "Chrome") + ": tap ··· and choose Open in browser."
+        : ios ? "To put it on your wall, open this page in Safari." : "This phone can't show it on the wall, but you can turn the print around here.";
+      $("wallNoAR").hidden = false;
+      if (inApp || ios){ const c = $("wallCopy"); c.hidden = false; c.onclick = async () => { try { await navigator.clipboard.writeText(link); c.textContent = "Link copied"; } catch (_){ prompt("Copy this link:", link); } }; }
+    }
   }, { once: true });
   mv.addEventListener("error", () => { $("wallLoad").hidden = false; $("wallLoad").textContent = "The 3D preview didn't load."; }, { once: true });
 }
