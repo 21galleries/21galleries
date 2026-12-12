@@ -164,7 +164,7 @@ async function loadOrders(){
 let statDays = 30;
 const EVENT_NAMES = { view: "Visits to the site", gallery: "Walked into the 3D gallery", theater: "Went into the theater", film: "Films played",
   piece: "Stopped at a piece", buy: "Opened a print / went to checkout", signup: "Drop sign-ups", inquiry: "Project inquiries",
-  room_made: "Rooms made", room_open: "Visitor rooms opened", share: "Room links copied", tab: "Tabs opened" };
+  room_made: "Rooms made", wall: "Opened “see it on your wall”", wall_ar: "Put a print on their wall (camera)", room_open: "Visitor rooms opened", share: "Room links copied", tab: "Tabs opened" };
 const nice = n => Number(n || 0).toLocaleString();
 function tile(n, label){ const t = el("div", "tile"); t.append(el("b", "", nice(n)), el("span", "", label)); return t; }
 function list(title, rows){
