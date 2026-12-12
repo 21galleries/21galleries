@@ -165,6 +165,7 @@ dialog#buy{width:min(92vw,760px);background:var(--ink);box-shadow:inset 0 0 0 1p
 .wall-side .buy-close{margin-top:auto;align-self:flex-start}
 .wall-side [hidden]{display:none!important}
 @media (max-width:700px){.wall-in{grid-template-columns:1fr}.wall-stage{min-height:52vh}.wall-side{padding:1.1rem}}
+.buy-wall[hidden]{display:none}
 
 /* ========== 21 Galleries: clean, cinematic ========== */
 :root{
@@ -546,7 +547,7 @@ if (location.hash === "#gallery" || /[?&]room=/.test(location.search)) document.
   <section class="panel p-prints" id="prints" role="tabpanel" aria-labelledby="tab-prints" tabindex="-1" hidden>
     <div class="p-head">
       <h2>Prints</h2>
-      <p>Matte prints, made to order. 8 × 10 in for $30 or 12 × 18 in for $45, plus $5 shipping in the US.</p>
+      <p>Matte prints, made to order. 8 × 10 in for $30 or 12 × 18 in for $45, plus $5 shipping in the US. Every photo also comes as a jigsaw puzzle.</p>
     </div>
     <div class="shop" id="shop" role="list" aria-label="Prints for sale"></div>
     <p class="shop-hint" aria-hidden="true">Swipe for more prints.</p>
@@ -713,7 +714,7 @@ if (location.hash === "#gallery" || /[?&]room=/.test(location.search)) document.
       <div class="buy-sizes" id="buySizes" role="group" aria-label="Print size"></div>
       <a class="btn buy-go" id="buyGo" target="_blank" rel="noopener">Checkout</a>
       <button type="button" class="buy-wall" id="buyWall">See it on your wall</button>
-      <p class="buy-soon" id="buySoon" hidden>Checkout opens soon. To reserve this print now, message <a href="https://www.instagram.com/21galleries__/" target="_blank" rel="noopener">@21galleries__</a> on Instagram or email <a href="mailto:21galleriescontact@gmail.com">21galleriescontact@gmail.com</a>.</p>
+      <p class="buy-soon" id="buySoon" hidden>Checkout opens soon. To reserve one now, message <a href="https://www.instagram.com/21galleries__/" target="_blank" rel="noopener">@21galleries__</a> on Instagram or email <a href="mailto:21galleriescontact@gmail.com">21galleriescontact@gmail.com</a>.</p>
       <p class="buy-test" id="buyTest" hidden>Practice checkout. No real payment is taken.</p>
       <button type="button" class="buy-close" id="buyClose">Close</button>
     </div>
@@ -749,8 +750,13 @@ const PRINT_SIZES = [
 ];
 const PRINT_FINISH = {
   print:  { label: "Print", note: "Matte paper print, made to order. Plus $5 shipping, US only." },
-  framed: { label: "Framed", note: "Framed and ready to hang. Pick black, white or oak at checkout. Plus $10 shipping, US only." }
+  framed: { label: "Framed", note: "Framed and ready to hang. Pick black, white or oak at checkout. Plus $10 shipping, US only." },
+  puzzle: { label: "Puzzle", note: "A jigsaw puzzle of the photo, semi-gloss, made to order. A good gift. Plus $5 shipping, US only." }
 };
+const PUZZLE_SIZES = [
+  { id: "252", label: "252 pieces · 11 × 14 in", price: 35 },
+  { id: "520", label: "520 pieces · 16 × 20 in", price: 45 }
+];
 
 /* ===== The wall. Add new work by adding an entry. =====
    size: "lg" (wide, good for videos), "md" (landscape photo), "sm" (square), "pt" (portrait photo)
@@ -1199,17 +1205,19 @@ const track = (e, d, once) => { if (window.g21track) window.g21track(e, d, once)
 /* ---------- print purchase panel ---------- */
 const buy = $("buy"), buyGo = $("buyGo"), buySoon = $("buySoon"), buySizes = $("buySizes");
 let buyWork = null, buyFinish = "print", buySize = null;
-const linkFor = (w, s, f) => ((w.print && w.print.links) || {})[f === "framed" ? s.id + "-framed" : s.id];
+const linkFor = (w, s, f) => ((w.print && w.print.links) || {})[!f || f === "print" ? s.id : s.id + "-" + f];
 const priceFor = (s, f) => f === "framed" ? s.framed : s.price;
-const SZ = () => (buyWork && buyWork.print && buyWork.print.sizes) || PRINT_SIZES;      // stills have their own size
+const SZ = () => (buyWork && buyWork.print && buyWork.print.sizes) || (buyFinish === "puzzle" ? PUZZLE_SIZES : PRINT_SIZES);   // stills have their own size
 function drawFinish(){
   const box = $("buyFinish"); box.replaceChildren();
-  const hasFramed = SZ().some(s => s.framed && linkFor(buyWork, s, "framed"));
-  box.hidden = !hasFramed; if (!hasFramed) buyFinish = "print";
-  Object.entries(PRINT_FINISH).forEach(([id, f]) => {
+  const own = !!(buyWork.print && buyWork.print.sizes);                 // stills: one finish only
+  const hasFramed = PRINT_SIZES.some(s => s.framed && linkFor(buyWork, s, "framed"));
+  const show = own ? [] : ["print"].concat(hasFramed ? ["framed"] : [], ["puzzle"]);
+  box.hidden = show.length < 2; if (!show.includes(buyFinish)) buyFinish = "print";
+  Object.entries(PRINT_FINISH).filter(([id]) => show.includes(id)).forEach(([id, f]) => {
     const b = document.createElement("button"); b.type = "button"; b.textContent = f.label;
     b.setAttribute("aria-pressed", String(id === buyFinish));
-    b.addEventListener("click", () => { buyFinish = id; drawFinish(); drawSizes(); });
+    b.addEventListener("click", () => { if (buyFinish !== id) buySize = null; buyFinish = id; drawFinish(); drawSizes(); });
     box.appendChild(b);
   });
   $("buyNote").textContent = (buyWork.print && buyWork.print.note) || PRINT_FINISH[buyFinish].note;
@@ -1231,7 +1239,8 @@ function pickSize(s){
   const href = linkFor(buyWork, s, buyFinish);
   buyGo.hidden = !href; buySoon.hidden = !!href; $("buyTest").hidden = !(href && PRINT_TEST);
   if (href) buyGo.href = href; else buyGo.removeAttribute("href");
-  buyGo.textContent = "Checkout · " + (buyFinish === "framed" ? "Framed " : "") + s.label + " · $" + priceFor(s, buyFinish);
+  buyGo.textContent = "Checkout · " + (buyFinish === "framed" ? "Framed " : buyFinish === "puzzle" ? "Puzzle, " : "") + s.label + " · $" + priceFor(s, buyFinish);
+  $("buyWall").hidden = buyFinish === "puzzle";
 }
 function openPurchase(w){
   buyWork = w; track("buy", "opened: " + w.title);
