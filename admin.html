@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Approvals | 21 Galleries</title>
+<title>Dashboard | 21 Galleries</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,300..700&family=Instrument+Serif&display=swap" rel="stylesheet">
@@ -37,18 +37,39 @@ input{font:inherit;min-height:46px;padding:.6rem .8rem;border:1px solid rgba(30,
 dialog{border:0;padding:0;background:transparent;max-width:94vw}
 dialog img{max-width:94vw;max-height:88vh}
 dialog::backdrop{background:rgba(20,22,26,.85)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.7rem}
+.tile{background:rgba(255,255,255,.45);border:1px solid var(--rule);border-radius:2px;padding:.8rem 1rem}
+.tile b{display:block;font-family:var(--film);font-weight:400;font-size:2.2rem;line-height:1.1}
+.tile span{color:var(--dim);font-size:.85rem}
+.chart{display:flex;align-items:flex-end;gap:2px;height:130px;margin:1.2rem 0 .3rem;padding:0 0 1px;border-bottom:1px solid var(--rule)}
+.chart i{flex:1;min-width:3px;background:#3B3F46;border-radius:4px 4px 0 0;position:relative;cursor:default}
+.chart i:hover{background:#111317}
+.chart i[data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);white-space:nowrap;background:#25272A;color:#fff;font-size:.78rem;font-style:normal;padding:.25rem .5rem;border-radius:2px;z-index:2}
+.axis{display:flex;justify-content:space-between;color:var(--dim);font-size:.78rem}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;margin-top:1.2rem}
+.cols h3{font-family:var(--ui);font-size:.8rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin:0 0 .5rem}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:grid;grid-template-columns:1fr auto;gap:.6rem;padding:.35rem 0;border-bottom:1px solid var(--rule);font-size:.92rem}
+.list li em{font-style:normal;color:var(--dim);font-variant-numeric:tabular-nums}
+.range{display:flex;gap:.4rem;margin:-.4rem 0 1rem}
+.range .b{min-height:36px;padding:.3rem .8rem;font-size:.85rem}
+.range .b[aria-pressed="true"]{background:var(--fg);color:#fff;border-color:var(--fg)}
 </style>
 </head>
 <body>
 <header><a class="logo" href="./">21 Galleries</a><span class="row"><button class="b" id="refresh" type="button" hidden>Refresh</button><button class="b" id="out" type="button" hidden>Lock</button></span></header>
 <main>
-  <h1>Approvals</h1>
+  <h1>Your dashboard</h1>
   <form id="login" class="row" style="margin-top:1rem">
     <label for="key" class="meta" style="width:100%;margin:0">Your admin key (the ADMIN_KEY you saved in Supabase)</label>
     <input id="key" type="password" autocomplete="current-password" required>
     <button class="b ok" type="submit">Open</button>
   </form>
   <p class="msg" id="msg" role="status" aria-live="polite"></p>
+  <section id="stats" hidden><h2>Visitors</h2>
+    <div class="range" role="group" aria-label="Time range"><button class="b" type="button" data-days="7">7 days</button><button class="b" type="button" data-days="30" aria-pressed="true">30 days</button><button class="b" type="button" data-days="90">90 days</button></div>
+    <div id="statBody"><p class="empty">Loading…</p></div>
+  </section>
   <section id="pending" hidden><h2>Waiting for you</h2><div id="pendList"></div></section>
   <section id="live" hidden><h2>Live now</h2><div id="liveList"></div></section>
 </main>
@@ -114,7 +135,69 @@ async function load(){
     [btn("Take down", "no", { action: "remove", photo_id: p.id }, "Take this photo down?")])));
   if (!live.children.length) live.appendChild(el("p", "empty", "Nothing live yet."));
   $("pending").hidden = false; $("live").hidden = false;
+  loadStats().catch(e => { $("statBody").replaceChildren(el("p", "empty", "Stats didn't load: " + e.message)); });
 }
+
+/* ---------- visitor stats ---------- */
+let statDays = 30;
+const EVENT_NAMES = { view: "Visits to the site", gallery: "Walked into the 3D gallery", theater: "Went into the theater", film: "Films played",
+  piece: "Stopped at a piece", buy: "Opened a print / went to checkout", signup: "Drop sign-ups", inquiry: "Project inquiries",
+  room_made: "Rooms made", room_open: "Visitor rooms opened", share: "Room links copied", tab: "Tabs opened" };
+const nice = n => Number(n || 0).toLocaleString();
+function tile(n, label){ const t = el("div", "tile"); t.append(el("b", "", nice(n)), el("span", "", label)); return t; }
+function list(title, rows){
+  const box = el("div"); box.appendChild(el("h3", "", title));
+  const ul = el("ul", "list");
+  if (!rows.length) ul.appendChild(el("li", "empty", "Nothing yet"));
+  rows.forEach(([a, b]) => { const li = el("li"); li.append(el("span", "", a), el("em", "", nice(b))); ul.appendChild(li); });
+  box.appendChild(ul); return box;
+}
+async function loadStats(){
+  const s = await call({ action: "stats", days: statDays });
+  const body = $("statBody"); body.replaceChildren();
+  const ev = s.events || {};
+  const buys = (s.top || []).filter(t => t.event === "buy" && t.detail.startsWith("checkout")).reduce((a, t) => a + t.n, 0);
+  const tiles = el("div", "tiles");
+  tiles.append(tile(s.today_visitors, "people today"), tile(s.visitors, "people, last " + s.days + " days"),
+    tile(ev.gallery || 0, "walked into the gallery"), tile(buys, "went to checkout"));
+  body.appendChild(tiles);
+  // one bar per day, gaps filled with zero
+  const byDay = {}; (s.daily || []).forEach(d => byDay[d.day] = d);
+  const chart = el("div", "chart"); chart.setAttribute("role", "img");
+  const days = [];
+  for (let i = s.days - 1; i >= 0; i--){
+    const d = new Date(Date.now() - i * 864e5).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
+    days.push([d, (byDay[d] || {}).visitors || 0]);
+  }
+  const max = Math.max(1, ...days.map(d => d[1]));
+  days.forEach(([d, n]) => {
+    const b = el("i"); b.style.height = Math.max(n ? 4 : 1, n / max * 100) + "%";
+    if (!n) b.style.background = "rgba(30,32,36,.15)";
+    b.dataset.tip = new Date(d + "T12:00").toLocaleDateString([], { month: "short", day: "numeric" }) + " · " + n + (n === 1 ? " person" : " people");
+    chart.appendChild(b);
+  });
+  chart.setAttribute("aria-label", "People per day, last " + s.days + " days. Busiest day: " + max + ".");
+  const axis = el("div", "axis");
+  const fmt = d => new Date(d + "T12:00").toLocaleDateString([], { month: "short", day: "numeric" });
+  axis.append(el("span", "", fmt(days[0][0])), el("span", "", "busiest day: " + max), el("span", "", "today"));
+  body.append(chart, axis);
+  const top = ev => (s.top || []).filter(t => t.event === ev).map(t => [t.detail.replace(/^checkout: /, ""), t.n]);
+  const cols = el("div", "cols");
+  cols.append(
+    list("Where people came from", (s.sources || []).map(x => [x.source, x.n])),
+    list("What people did", Object.keys(EVENT_NAMES).filter(k => ev[k]).map(k => [EVENT_NAMES[k], ev[k]])),
+    list("Pieces people stopped at", top("piece").slice(0, 10)),
+    list("Films played", top("film").slice(0, 10)),
+    list("Prints opened and checked out", (s.top || []).filter(t => t.event === "buy").map(t => [t.detail.replace(/^opened: /, "Opened · ").replace(/^checkout: /, "Checkout · "), t.n]).slice(0, 12)),
+    list("Phone or computer", Object.entries(s.devices || {}).sort((a, b) => b[1] - a[1])));
+  body.appendChild(cols);
+  $("stats").hidden = false;
+}
+document.querySelectorAll(".range .b").forEach(b => b.addEventListener("click", () => {
+  statDays = Number(b.dataset.days);
+  document.querySelectorAll(".range .b").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  loadStats().catch(e => { $("msg").textContent = e.message; });
+}));
 $("login").addEventListener("submit", async e => {
   e.preventDefault(); key = $("key").value.trim(); $("msg").textContent = "Checking…";
   try { await load(); $("msg").textContent = ""; try { localStorage.setItem("21g-admin", key); } catch (_){} }

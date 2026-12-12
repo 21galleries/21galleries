@@ -742,6 +742,17 @@ const sbGet = path => fetch(SB_URL + "/rest/v1/" + path, { headers: { apikey: SB
   .then(r => r.ok ? r.json() : Promise.reject(r.status));
 const photoUrl = p => SB_URL + "/storage/v1/object/public/gallery/" + encodeURIComponent(p.path);
 const asWork = p => ({ type: "photo", visitor: true, title: p.title || "Untitled", line: p.owner, desc: p.caption || "", src: photoUrl(p) });
+/* visitor stats: no cookies, nothing personal. Fire-and-forget. */
+const STAT_SEEN = new Set();
+window.g21track = function(e, d, once){
+  try {
+    if (once){ const k = e + "|" + (d || ""); if (STAT_SEEN.has(k)) return; STAT_SEEN.add(k); }
+    const q = new URLSearchParams(location.search);
+    const body = JSON.stringify({ e, d: d || "", r: e === "view" ? document.referrer : "", u: e === "view" ? (q.get("utm_source") || q.get("ref") || "") : "" });
+    fetch(SB_URL + "/functions/v1/hit", { method: "POST", headers: { "Content-Type": "text/plain" }, body, keepalive: true }).catch(() => {});
+  } catch (_){}
+};
+if (!/[?&]nostats/.test(location.search)) setTimeout(() => window.g21track("view", new URLSearchParams(location.search).get("room") ? "room" : "home"), 400);
 window.G21 = {
   wall: sbGet("photos?select=title,caption,owner,path&on_wall=eq.true&order=approved_at.desc&limit=24").then(list => list.map(asWork)).catch(() => []),
   room: (() => {
@@ -856,6 +867,7 @@ function select(id, opts){
   }
   if (opts.focus){ const f = $(opts.focus); if (f) setTimeout(() => f.focus({ preventScroll: true }), 350); }
   else if (opts.focusPanel) $(id).focus({ preventScroll: true });
+  window.g21track("tab", id, true);
   if (opts.push !== false && location.hash !== "#" + id){ try { history.replaceState(null, "", "#" + id); } catch (_){} }
   return true;
 }
@@ -982,12 +994,14 @@ mk.form.addEventListener("submit", async e => {
     try { const mine = JSON.parse(localStorage.getItem("21g-rooms") || "[]"); mine.push({ title, link, at: Date.now() }); localStorage.setItem("21g-rooms", JSON.stringify(mine.slice(-10))); } catch (_){}
     picks.forEach(p => URL.revokeObjectURL(p.url)); picks = []; wallPick = 0; renderPicks();
     mk.form.reset(); mk.msg.textContent = "";
+    window.g21track("room_made", title);
     $("mkLink").value = link; mk.form.hidden = true; $("mkDone").hidden = false; $("mkDone").focus();
   } catch (err){
     mk.msg.textContent = err.message || "That didn't go through. Try again.";
   } finally { mk.send.disabled = false; }
 });
 $("mkCopy").addEventListener("click", async () => {
+  window.g21track("share", "room link");
   const v = $("mkLink").value;
   try { await navigator.clipboard.writeText(v); $("mkCopy").textContent = "Copied"; } catch (_){ $("mkLink").select(); }
   setTimeout(() => { $("mkCopy").textContent = "Copy link"; }, 2000);
@@ -1056,6 +1070,7 @@ window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
 (function(){
 "use strict";
 const $ = id => document.getElementById(id);
+const track = (e, d, once) => { if (window.g21track) window.g21track(e, d, once); };
 
 /* ---------- print purchase panel ---------- */
 const buy = $("buy"), buyGo = $("buyGo"), buySoon = $("buySoon"), buySizes = $("buySizes");
@@ -1068,7 +1083,7 @@ function pickSize(s){
   buyGo.textContent = "Checkout · " + s.label + " · $" + s.price;
 }
 function openPurchase(w){
-  buyWork = w;
+  buyWork = w; track("buy", "opened: " + w.title);
   $("buyImg").src = w.src; $("buyImg").alt = w.alt || w.title;
   $("buyTitle").textContent = w.title; $("buyLine").textContent = w.line || "";
   buySizes.replaceChildren();
@@ -1083,6 +1098,7 @@ function openPurchase(w){
   if (!buy.open) buy.showModal();
 }
 $("buyClose").addEventListener("click", () => buy.close());
+buyGo.addEventListener("click", () => { const p = buySizes.querySelector('[aria-pressed="true"]'); track("buy", "checkout: " + buyWork.title + " · " + (p ? p.dataset.id : "")); });
 buy.addEventListener("click", e => { if (e.target === buy) buy.close(); });
 window.openPurchase = openPurchase;
 
@@ -1095,6 +1111,7 @@ function netlifyForm(form, msg, busy, done){
     try {
       const r = await fetch(form.action, { method: "POST", headers: { "Accept": "application/json" }, body: new FormData(form) });
       if (!r.ok) throw new Error(r.status);
+      track(form.id === "dropForm" ? "signup" : "inquiry", "");
       form.reset(); msg.textContent = done;
     } catch (err){
       msg.textContent = "That didn't go through. Try again, or message @21galleries__ on Instagram.";
@@ -1467,7 +1484,7 @@ function updateText(dt){
   if (act !== -1 && dAct < bd + 0.5) best = act;
   if (best !== act){
     if (act === -1){
-      act = best; lay = layout(pieces[act]); typed = REDUCED ? lay.total : 0; btnAlpha = 0; textAlpha = 1; textDirty = true;
+      act = best; track("piece", pieces[best].work.title || "", true); lay = layout(pieces[act]); typed = REDUCED ? lay.total : 0; btnAlpha = 0; textAlpha = 1; textDirty = true;
       videoStart(act);
     } else {
       textAlpha -= dt/0.3;
@@ -1646,6 +1663,7 @@ function playFilm(){
     tVid.addEventListener("ended", () => { if (tState === "playing") filmEnded(); });
     tVid.addEventListener("error", () => { if (tState === "playing"){ filmEnded(true); } });
   }
+  track("film", film.title || "");
   filmReady = false; scrMode = "film";
   tVid.muted = false; tVid.src = film.src;
   try { tVid.currentTime = 0; } catch (e){}
@@ -1712,7 +1730,7 @@ function theaterStep(dt){
   }
   // the prompt to sit, once you're inside
   const inTheater = cam.x > TX0 + 0.8;
-  if (tState === "none" && inTheater && !tDismissed && !document.querySelector("dialog[open]")) setState("prompt");
+  if (tState === "none" && inTheater && !tDismissed && !document.querySelector("dialog[open]")){ setState("prompt"); track("theater", "", true); }
   if (tState === "prompt" && !inTheater) setState("none");
   if (cam.x < TX0 - 0.2) tDismissed = false;
   // seated: keep the whole screen in view if the window changes shape
@@ -2457,6 +2475,7 @@ canvas.addEventListener("webglcontextrestored", () => { try { setupGL(); ready =
 function enter(){
   if (isOpen) return; isOpen = true;
   root.hidden = false; document.documentElement.style.overflow = "hidden";
+  track(ROOM_MODE ? "room_open" : "gallery", ROOM_MODE ? new URLSearchParams(location.search).get("room") : "", true);
   if (!inited){ inited = true; init(); } else start();
   try { canvas.focus({ preventScroll: true }); } catch (_){}
 }
