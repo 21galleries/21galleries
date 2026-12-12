@@ -188,12 +188,12 @@ h1,h2,h3{margin:0;font-weight:400}
 
 /* ---------- the reel: almost the whole first screen ---------- */
 .hero{position:relative;z-index:1;height:100svh;min-height:520px;margin-top:calc(-1 * var(--top-h));padding-top:var(--top-h);background:transparent;display:flex;align-items:flex-end}
-.reel{position:fixed;inset:0;z-index:0;transition:opacity .8s ease;width:100vw;height:100lvh;object-fit:cover;max-width:none;filter:saturate(.5) contrast(.8) brightness(1.1)}
+.reel{position:fixed;inset:0;z-index:0;transition:opacity .8s ease;width:100vw;height:100lvh;object-fit:cover;max-width:none;filter:saturate(.88) contrast(.97) brightness(1.03)}
 .hero::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
-  background:linear-gradient(to top,rgba(218,220,223,.72) 0%,rgba(218,220,223,.5) 16%,rgba(218,220,223,.12) 45%,rgba(218,220,223,0) 68%,rgba(218,220,223,.32) 100%)}
+  background:linear-gradient(to top,rgba(218,220,223,.72) 0%,rgba(218,220,223,.42) 14%,rgba(218,220,223,.06) 36%,rgba(218,220,223,0) 60%,rgba(218,220,223,.14) 100%)}
 
 #panels,.foot-wrap{position:relative;z-index:1;background:rgba(218,220,223,.72)}
-.tint{position:fixed;inset:0;z-index:0;pointer-events:none;background:rgb(214,216,219);opacity:.32;transition:background-color 1.2s linear}
+.tint{position:fixed;inset:0;z-index:0;pointer-events:none;background:rgb(214,216,219);opacity:.1;transition:background-color 1.2s linear}
 
 .hero-in{position:relative;z-index:2;width:100%;max-width:1440px;margin:0 auto;padding:0 var(--pad) clamp(1.2rem,3.5vh,2.2rem)}
 .hero h1{font-family:var(--ui);font-weight:350;font-size:clamp(1rem,1.45vw,1.2rem);line-height:1.4;color:var(--soft);max-width:42ch;margin-bottom:clamp(1rem,2.6vh,1.6rem)}
@@ -207,7 +207,7 @@ h1,h2,h3{margin:0;font-weight:400}
 
 /* ---------- panels ---------- */
 #panels{min-height:calc(100svh - var(--top-h))}
-.reel.soft{opacity:.45}
+.reel.soft{opacity:.6}
 .panel{padding:clamp(2.6rem,6vw,5rem) var(--pad) clamp(3.5rem,7vw,6rem);max-width:1440px;margin:0 auto}
 .panel:focus{outline:none}
 .panel[hidden]{display:none}
@@ -805,7 +805,7 @@ if (location.hash && location.hash !== "#gallery") setTimeout(fromHash, 60);
 const reel = $("reel"), toggle = $("reelToggle"), room = $("g3d");
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches || (navigator.connection && navigator.connection.saveData);
 let paused = !!still;
-reel.src = (Math.max(screen.width, screen.height) * (window.devicePixelRatio || 1) > 1200 && innerWidth > 900) ? "media/reel-1280.mp4" : "media/reel-854.mp4";
+reel.src = innerWidth > 700 ? "media/reel-1280.mp4" : "media/reel-854.mp4";
 function sync(){
   const hidden = document.hidden || (room && !room.hidden);   // the reel sits behind the whole page, so it keeps playing as people scroll
   if (paused || hidden){ if (!reel.paused) reel.pause(); }
@@ -818,25 +818,20 @@ if (room) new MutationObserver(sync).observe(room, { attributes: true, attribute
 if (still) reel.preload = "none"; else { reel.preload = "auto"; }
 sync();
 
-/* a light wash that takes on the colour of the shot playing: one layer, changed four times a second */
+/* a light wash that follows the colour of the shot playing. The colours were measured from the reel
+   ahead of time (four a second), so nothing is read from the video while it plays. */
+const TINTS = [[94,101,115],[94,101,114],[94,100,114],[93,100,113],[93,100,113],[93,100,113],[94,100,113],[93,100,113],[93,100,113],[93,100,113],[93,100,113],[43,96,71],[46,100,74],[45,96,71],[44,96,71],[46,95,71],[44,95,71],[43,93,69],[42,89,67],[85,91,98],[85,91,98],[85,91,98],[85,91,98],[84,91,98],[84,91,98],[84,91,98],[84,91,98],[84,90,98],[84,90,97],[43,89,67],[44,94,70],[44,96,68],[46,98,72],[43,94,67],[52,115,82],[42,88,64],[2,0,3],[76,77,76],[108,111,110],[108,111,111],[109,112,112],[118,122,120],[119,122,121],[108,111,110],[108,111,110],[108,111,110],[14,23,16],[18,32,21],[37,84,50],[46,102,63],[56,125,80],[71,150,101],[84,171,120],[119,124,135],[118,124,135],[118,124,135],[118,124,135],[118,124,135],[118,124,135],[118,124,135],[118,124,135],[118,124,135],[117,123,135],[29,56,35],[18,36,21],[18,35,20],[18,34,19],[18,35,19],[18,34,18],[18,32,18],[21,39,19],[112,115,116],[113,116,116],[113,116,117],[113,116,117],[113,116,117],[113,116,117],[113,116,117],[113,116,117],[112,115,116],[88,90,94],[88,90,94],[88,90,94],[88,89,94],[88,89,93],[96,96,98],[96,96,98],[97,96,99],[45,94,70],[44,94,71],[40,88,65],[42,90,68],[44,93,69],[109,109,109],[95,94,95],[95,95,95],[95,95,95],[95,95,95],[95,95,96],[119,118,117],[119,118,117],[119,118,117],[93,95,99],[93,95,100],[91,93,98],[88,90,94],[87,89,93],[89,91,95],[90,92,96],[88,90,93],[85,86,90],[84,85,88]];
 const tintEl = $("tint"), BASE = [214, 216, 219];
-const probe = document.createElement("canvas"); probe.width = probe.height = 6;
-const px = probe.getContext("2d", { willReadFrequently: true });
 let last = "";
-function sample(){
-  if (reel.paused || reel.readyState < 2 || document.hidden) return;
-  try {
-    px.drawImage(reel, 0, 0, 6, 6);
-    const d = px.getImageData(0, 0, 6, 6).data; let r = 0, g = 0, b = 0;
-    for (let i = 0; i < d.length; i += 4){ r += d[i]; g += d[i+1]; b += d[i+2]; }
-    const n = d.length / 4; r /= n; g /= n; b /= n;
-    const m = (r + g + b) / 3;                       // keep the hue of the shot, never its darkness
-    const c = [r - m, g - m, b - m].map((o, i) => Math.round(Math.max(170, Math.min(236, BASE[i] + o * 0.8))));
-    const css = `rgb(${c.join(",")})`;
-    if (css !== last){ last = css; tintEl.style.backgroundColor = css; }
-  } catch (e){}
+function tintNow(){
+  if (reel.paused || document.hidden || !reel.duration) return;
+  const c0 = TINTS[Math.min(TINTS.length - 1, Math.floor(reel.currentTime * 4))]; if (!c0) return;
+  const m = (c0[0] + c0[1] + c0[2]) / 3;             // keep the hue of the shot, never its darkness
+  const c = c0.map((v, i) => Math.round(Math.max(170, Math.min(236, BASE[i] + (v - m) * 0.8))));
+  const css = `rgb(${c.join(",")})`;
+  if (css !== last){ last = css; tintEl.style.backgroundColor = css; }
 }
-if (!still) setInterval(sample, 250);
+if (!still) setInterval(tintNow, 250);
 
 /* the top bar fills in, and the reel softens, once the page scrolls over it */
 const topBar = document.querySelector(".top");
