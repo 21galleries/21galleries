@@ -467,6 +467,18 @@ button.still-watch{background:none;border:0;padding:0;font:inherit;font-size:.88
 .club-go .b{min-height:48px;padding:.75rem 1.4rem;text-decoration:none;display:inline-flex;align-items:center}
 .club-go span{font-size:.88rem;font-weight:300;color:var(--soft)}
 @media (max-width:700px){.drops.club{grid-template-columns:1fr}}
+/* shop */
+.shop-nav{display:flex;gap:.4rem;flex-wrap:wrap;margin:-.4rem 0 2.2rem}
+.shop-nav a{font-size:.88rem;font-weight:400;color:var(--fg);text-decoration:none;padding:.5rem .95rem;min-height:40px;display:inline-flex;align-items:center;border:1px solid var(--rule2);border-radius:999px;background:rgba(255,255,255,.35);transition:background .2s}
+.shop-nav a:hover,.shop-nav a:focus-visible{background:rgba(255,255,255,.7)}
+.s-block{scroll-margin-top:calc(var(--top-h) + 1rem)}
+.s-block + .s-block{margin-top:clamp(2.8rem,6vw,4.2rem)}
+.s-head{display:flex;align-items:baseline;justify-content:space-between;gap:.4rem 2rem;flex-wrap:wrap;margin:0 0 1.2rem;padding-bottom:.7rem;border-bottom:1px solid var(--rule)}
+.s-head h3{margin:0;font-family:var(--film);font-weight:400;font-size:clamp(1.6rem,2.4vw,2rem);color:var(--fg)}
+.s-head p{margin:0;font-size:.92rem;font-weight:300;color:var(--soft);max-width:52ch}
+#club{scroll-margin-top:calc(var(--top-h) + 1rem)}
+.still-head h4{margin:0;font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:1.35rem;color:var(--fg)}
+@media (max-width:700px){.shop-nav{margin-bottom:1.6rem}.shop-nav a{padding:.45rem .8rem;font-size:.85rem}}
 
 </style>
 </head>
@@ -513,8 +525,7 @@ if (location.hash === "#gallery" || /[?&]room=/.test(location.search)) document.
     <a class="logo" href="#home" aria-label="21 Galleries, back to the start">21 Galleries</a>
     <div class="tabs" role="tablist" aria-label="Sections">
       <button type="button" role="tab" id="tab-work" aria-controls="work" aria-selected="true">Work</button>
-      <button type="button" role="tab" id="tab-prints" aria-controls="prints" aria-selected="false" tabindex="-1">Prints</button>
-      <button type="button" role="tab" id="tab-stills" aria-controls="stills" aria-selected="false" tabindex="-1">Stills</button>
+      <button type="button" role="tab" id="tab-shop" aria-controls="shop" aria-selected="false" tabindex="-1">Shop</button>
       <button type="button" role="tab" id="tab-make" aria-controls="make" aria-selected="false" tabindex="-1">Make a room</button>
       <button type="button" role="tab" id="tab-hire" aria-controls="hire" aria-selected="false" tabindex="-1">Work with me</button>
       <button type="button" role="tab" id="tab-about" aria-controls="about" aria-selected="false" tabindex="-1">About</button>
@@ -530,7 +541,7 @@ if (location.hash === "#gallery" || /[?&]room=/.test(location.search)) document.
     <h1 class="vh">21 Galleries: music videos, short films and photographs, made in Los Angeles</h1>
     <nav class="hero-nav" aria-label="Where to go">
       <a href="#work" data-tab="work"><span>Films and photos</span><i aria-hidden="true">→</i></a>
-      <a href="#prints" data-tab="prints"><span>Prints</span><i aria-hidden="true">→</i></a>
+      <a href="#shop" data-tab="shop"><span>Shop</span><i aria-hidden="true">→</i></a>
       <a href="#hire" data-tab="hire"><span>Work with me</span><i aria-hidden="true">→</i></a>
       <a href="#make" data-tab="make"><span>Make your own room</span><i aria-hidden="true">→</i></a>
       <a href="#gallery"><span>Walk the 3D gallery</span><i aria-hidden="true">→</i></a>
@@ -549,13 +560,30 @@ if (location.hash === "#gallery" || /[?&]room=/.test(location.search)) document.
     <div class="wall" id="wall"></div>
   </section>
 
-  <section class="panel p-prints" id="prints" role="tabpanel" aria-labelledby="tab-prints" tabindex="-1" hidden>
+  <section class="panel p-shop" id="shop" role="tabpanel" aria-labelledby="tab-shop" tabindex="-1" hidden>
     <div class="p-head">
-      <h2>Prints</h2>
-      <p>Matte prints, made to order. 8 × 10 in for $30 or 12 × 18 in for $45, plus $5 shipping in the US. Every photo also comes as a jigsaw puzzle.</p>
+      <h2>Shop</h2>
+      <p>Everything is made to order and ships in the US. Shipping is $5, or $10 for framed prints.</p>
     </div>
-    <div class="shop" id="shop" role="list" aria-label="Prints for sale"></div>
-    <p class="shop-hint" aria-hidden="true">Swipe for more prints.</p>
+    <nav class="shop-nav" aria-label="In the shop"><a href="#s-prints" data-jump="s-prints">Prints</a><a href="#s-puzzles" data-jump="s-puzzles">Puzzles</a><a href="#s-stills" data-jump="s-stills">Film stills</a><a href="#club" data-jump="club">Print Club</a></nav>
+
+    <section class="s-block" id="s-prints" aria-labelledby="h-prints">
+      <div class="s-head"><h3 id="h-prints">Prints</h3><p>Matte prints. 8 × 10 in for $30, 12 × 18 in for $45. Framed from $65.</p></div>
+      <div class="shop" id="shopGrid" role="list" aria-label="Prints for sale"></div>
+      <p class="shop-hint" aria-hidden="true">Swipe for more prints.</p>
+    </section>
+
+    <section class="s-block" id="s-puzzles" aria-labelledby="h-puzzles">
+      <div class="s-head"><h3 id="h-puzzles">Puzzles</h3><p>Every photo as a jigsaw puzzle. 252 pieces for $35, 520 pieces for $45.</p></div>
+      <div class="shop puzzles" id="puzzleGrid" role="list" aria-label="Puzzles for sale"></div>
+      <p class="shop-hint" aria-hidden="true">Swipe for more puzzles.</p>
+    </section>
+
+    <section class="s-block" id="s-stills" aria-labelledby="h-stills">
+      <div class="s-head"><h3 id="h-stills">Film stills</h3><p>Frames from my films, printed 14 × 11 in with the moment they come from. $35.</p></div>
+      <div id="stillSets"></div>
+    </section>
+
     <div class="drops club" id="club">
       <div class="drops-text">
         <h3>Print Club</h3>
@@ -583,13 +611,6 @@ if (location.hash === "#gallery" || /[?&]room=/.test(location.search)) document.
     </div>
   </section>
 
-  <section class="panel p-stills" id="stills" role="tabpanel" aria-labelledby="tab-stills" tabindex="-1" hidden>
-    <div class="p-head">
-      <h2>Stills</h2>
-      <p>Frames from my films, printed 14 × 11 in on matte paper with the moment they come from. $35, plus $5 shipping in the US.</p>
-    </div>
-    <div id="stillSets"></div>
-  </section>
   <section class="panel p-make" id="make" role="tabpanel" aria-labelledby="tab-make" tabindex="-1" hidden>
     <div class="p-head">
       <h2>Make a room</h2>
@@ -705,7 +726,7 @@ if (location.hash === "#gallery" || /[?&]room=/.test(location.search)) document.
 
 <div class="foot-wrap"><footer class="foot">
   <span>© 21 Galleries, Los Angeles</span>
-  <span class="foot-links"><a href="#prints" data-tab="prints" data-focus="dropEmail">Drop alerts</a><a href="https://www.instagram.com/21galleries__/" target="_blank" rel="noopener">Instagram</a><a href="mailto:21galleriescontact@gmail.com">Email</a></span>
+  <span class="foot-links"><a href="#shop" data-tab="shop" data-focus="dropEmail">Drop alerts</a><a href="https://www.instagram.com/21galleries__/" target="_blank" rel="noopener">Instagram</a><a href="mailto:21galleriescontact@gmail.com">Email</a></span>
 </footer></div>
 
 <dialog id="viewer" aria-label="Full view">
@@ -932,7 +953,7 @@ function framed(w){
   b.addEventListener("click", () => openWork(w));
   return b;
 }
-const wall = $("wall"), shop = $("shop");
+const wall = $("wall"), shop = $("shopGrid");
 WORKS.filter(w => !w.print).forEach(w => { const f = framed(w); if (w.feature) f.classList.add("feature"); wall.appendChild(f); });
 WORKS.filter(w => w.print).forEach(w => {
   const item = document.createElement("div"); item.className = "item"; item.setAttribute("role", "listitem");
@@ -946,6 +967,25 @@ WORKS.filter(w => w.print).forEach(w => {
   item.append(piece, buy);
   shop.appendChild(item);
 });
+
+/* puzzles: every print photo, shown cut into pieces */
+(function(){
+  const grid = $("puzzleGrid"); if (!grid) return;
+  WORKS.filter(w => w.print && w.print.links && w.print.links["252-puzzle"]).forEach(w => {
+    const slug = w.print.slug;
+    const pw = Object.assign({}, w, { src: "media/puzzles/" + slug + "_puzzle.jpg", alt: w.title + ", as a jigsaw puzzle",
+      print: { slug, puzzle: true, sizes: PUZZLE_SIZES, note: PRINT_FINISH.puzzle.note, links: { "252": w.print.links["252-puzzle"], "520": w.print.links["520-puzzle"] } } });
+    const item = document.createElement("div"); item.className = "item"; item.setAttribute("role", "listitem");
+    const piece = framed(pw); piece.setAttribute("aria-label", "Buy " + w.title + " as a puzzle");
+    piece.addEventListener("click", e => { e.preventDefault(); e.stopImmediatePropagation(); window.openPurchase(pw); }, true);
+    const price = document.createElement("span"); price.className = "price"; price.textContent = "From $" + PUZZLE_SIZES[0].price;
+    piece.querySelector(".place").appendChild(price);
+    const buy = document.createElement("button"); buy.type = "button"; buy.className = "b b-line b-small"; buy.textContent = "Buy puzzle";
+    buy.setAttribute("aria-label", "Buy " + w.title + " as a puzzle");
+    buy.addEventListener("click", () => window.openPurchase(pw));
+    item.append(piece, buy); grid.appendChild(item);
+  });
+})();
 
 /* film stills: each film is its own collection */
 const STILL_LINKS = {"wwh-01": "https://buy.stripe.com/3cI9AT0wwctqcsc4yr7bW0A", "wwh-02": "https://buy.stripe.com/5kQ14n0wwctq3VG5Cv7bW0B", "wwh-03": "https://buy.stripe.com/14A14na763WUeAk5Cv7bW0C", "wwh-04": "https://buy.stripe.com/dRm7sLgvu65263Oc0T7bW0D", "wwh-05": "https://buy.stripe.com/fZu00jdji796bo8e917bW0E", "wwh-06": "https://buy.stripe.com/fZu6oHdjifFCdwg0ib7bW0F", "wwh-07": "https://buy.stripe.com/00w5kD1AA0KIak4fd57bW0G", "wwh-08": "https://buy.stripe.com/28E5kD9321OMcsc4yr7bW0H", "wwh-09": "https://buy.stripe.com/6oUfZhdji0KI8bW8OH7bW0I", "wwh-10": "https://buy.stripe.com/8x28wP932dxu0Ju8OH7bW0J"};
@@ -968,7 +1008,7 @@ FILMS_STILLS.forEach(f => f.frames.forEach(([n, tc, alt]) => window.STILLS.push(
   FILMS_STILLS.forEach(f => {
     const set = document.createElement("div"); set.className = "still-set";
     const head = document.createElement("div"); head.className = "still-head";
-    const h = document.createElement("h3"); h.textContent = f.film;
+    const h = document.createElement("h4"); h.textContent = f.film;
     const meta = document.createElement("span"); meta.textContent = f.year + " · " + f.frames.length + " stills";
     const film = WORKS.find(w => w.type === "video" && w.title.indexOf(f.watch) === 0);
     const watch = document.createElement(film ? "button" : "a"); watch.className = "still-watch"; watch.textContent = "Watch the film";
@@ -1036,14 +1076,26 @@ document.querySelector(".logo").addEventListener("click", e => {
   try { history.replaceState(null, "", location.pathname + location.search); } catch (_){}
 });
 /* the 3D room calls this when someone steps outside to a part of the page */
+const IN_SHOP = { prints: "s-prints", stills: "s-stills", puzzles: "s-puzzles", club: "club", "s-prints": "s-prints", "s-puzzles": "s-puzzles", "s-stills": "s-stills" };
+function jump(id){
+  select("shop", { scroll: false, push: false });
+  try { history.replaceState(null, "", "#shop"); } catch (_){}
+  setTimeout(() => { const el = $(id); if (el) el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); }, 60);
+}
+document.addEventListener("click", e => {
+  const a = e.target.closest && e.target.closest("a[data-jump]"); if (!a) return;
+  e.preventDefault(); jump(a.dataset.jump);
+});
 window.showSection = function(id){
-  if (id === "drops") return select("prints", { focus: "dropEmail" });
+  if (id === "drops") return select("shop", { focus: "dropEmail" });
+  if (IN_SHOP[id]) return jump(IN_SHOP[id]), true;
   if (PANELS.includes(id)) return select(id);
   window.scrollTo(0, 0); return true;
 };
 function fromHash(){
   const id = location.hash.slice(1);
-  if (id === "drops") select("prints", { focus: "dropEmail", push: false });
+  if (id === "drops") select("shop", { focus: "dropEmail", push: false });
+  else if (IN_SHOP[id]) jump(IN_SHOP[id]);
   else if (PANELS.includes(id)) select(id, { push: false });
 }
 window.addEventListener("hashchange", fromHash);
@@ -1226,7 +1278,7 @@ function drawFinish(){
   const box = $("buyFinish"); box.replaceChildren();
   const own = !!(buyWork.print && buyWork.print.sizes);                 // stills: one finish only
   const hasFramed = PRINT_SIZES.some(s => s.framed && linkFor(buyWork, s, "framed"));
-  const show = own ? [] : ["print"].concat(hasFramed ? ["framed"] : [], ["puzzle"]);
+  const show = own ? [] : ["print"].concat(hasFramed ? ["framed"] : []);          // puzzles have their own section
   box.hidden = show.length < 2; if (!show.includes(buyFinish)) buyFinish = "print";
   Object.entries(PRINT_FINISH).filter(([id]) => show.includes(id)).forEach(([id, f]) => {
     const b = document.createElement("button"); b.type = "button"; b.textContent = f.label;
@@ -1254,7 +1306,7 @@ function pickSize(s){
   buyGo.hidden = !href; buySoon.hidden = !!href; $("buyTest").hidden = !(href && PRINT_TEST);
   if (href) buyGo.href = href; else buyGo.removeAttribute("href");
   buyGo.textContent = "Checkout · " + (buyFinish === "framed" ? "Framed " : buyFinish === "puzzle" ? "Puzzle, " : "") + s.label + " · $" + priceFor(s, buyFinish);
-  $("buyWall").hidden = buyFinish === "puzzle";
+  $("buyWall").hidden = !!(buyWork.print && buyWork.print.puzzle);
 }
 function openPurchase(w){
   buyWork = w; track("buy", "opened: " + w.title);
