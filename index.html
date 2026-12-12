@@ -162,6 +162,7 @@ a{color:inherit}
 button{font:inherit;color:inherit}
 :focus-visible{outline:1.5px solid var(--fg);outline-offset:3px}
 h1,h2,h3{margin:0;font-weight:400}
+.vh{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .skip{position:absolute;left:-999px;top:0;z-index:100;background:var(--fg);color:var(--bg);padding:.6rem 1rem}
 .skip:focus{left:.5rem;top:.5rem}
 
@@ -442,7 +443,7 @@ if (location.hash === "#gallery") document.documentElement.style.overflow = "hid
   <video class="reel" id="reel" muted loop playsinline preload="none" poster="media/reel-poster.jpg" aria-hidden="true" tabindex="-1"></video>
   <div class="tint" id="tint" aria-hidden="true"></div>
   <div class="hero-in">
-    <h1>Music videos, short films and photographs, made in Los Angeles.</h1>
+    <h1 class="vh">21 Galleries: music videos, short films and photographs, made in Los Angeles</h1>
     <nav class="hero-nav" aria-label="Where to go">
       <a href="#work" data-tab="work"><span>Films and photos</span><i aria-hidden="true">→</i></a>
       <a href="#prints" data-tab="prints"><span>Prints</span><i aria-hidden="true">→</i></a>
