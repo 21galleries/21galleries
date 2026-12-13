@@ -244,7 +244,7 @@ async function loadCam(){
     else { const im = el("img"); im.src = CAM_MEDIA + p.path; im.alt = p.caption || "post"; im.loading = "lazy"; im.style.cursor = "zoom-in"; im.addEventListener("click", () => { $("zoomImg").src = im.src; $("zoom").showModal(); }); c.appendChild(im); }
     const prof = p.cam_profiles || {};
     const u = el("a", "", "@" + user); u.href = "cam/#u/" + user; u.target = "_blank"; u.rel = "noopener";
-    const meta = el("p", "meta cwho"); meta.append(camAv(prof), u, " · " + camFollowers(prof.follower_count) + " · " + when(p.created_at) + " · " + camLook(p) + " · ♥ " + p.like_count + " · 💬 " + p.comment_count); c.appendChild(meta);
+    const meta = el("p", "meta cwho"); meta.append(camAv(prof), u, " · " + camFollowers(prof.follower_count) + " · " + when(p.created_at) + " · " + camLook(p) + " · ♥ " + p.like_count + " · 💬 " + p.comment_count + " · ↻ " + (p.repost_count || 0)); c.appendChild(meta);
     if (p.caption) c.appendChild(el("p", "", "“" + p.caption + "”")).style.margin = "0 0 .4rem";
     if (p.report_count || p.hidden) c.appendChild(el("p", "flag", (p.hidden ? "Hidden · " : "") + p.report_count + " report" + (p.report_count === 1 ? "" : "s") + (why[p.id] ? ": " + [...new Set(why[p.id])].join(", ") : "")));
     const row = el("div", "row");

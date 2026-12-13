@@ -141,6 +141,23 @@ main{max-width:560px;margin:0 auto;padding-bottom:calc(var(--nav) + var(--sb) + 
 .crop::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.62);outline:1px solid rgba(255,255,255,.75);pointer-events:none}
 .zoomrow{display:flex;align-items:center;gap:12px;margin:0 auto 6px;max-width:340px;font-size:13px;color:var(--g1)}
 .zoomrow input{flex:1;accent-color:#fff;min-height:44px}
+/* search, reposts */
+.top-search{margin-right:-10px}
+.search-bar{padding:12px 16px;border-bottom:1px solid var(--line)}
+.search-bar input{width:100%;min-height:48px;border-radius:2px;border:1px solid var(--line2);background:var(--bg);padding:0 14px;font-size:16px}
+.search-bar input:focus-visible{outline:none;border-color:#fff;box-shadow:inset 0 0 0 1px #fff}
+.search-bar input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;width:18px;height:18px;cursor:pointer;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='1.8'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E") center/18px no-repeat}
+.search-body{padding:0 16px}
+.search-body .empty{padding:56px 8px}
+.s-head{display:flex;align-items:center;justify-content:space-between;margin:18px 0 0}
+.s-head h2{font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--g1);margin:0}
+.s-head .link{font-size:14px;color:var(--g1)}
+.act.rp.on svg{fill:none;stroke-width:2.4}
+.act.rp.on span{font-weight:600}
+.p-rp{display:flex;align-items:center;gap:6px;padding:10px 16px 0;font-size:13px;color:var(--g1);min-height:24px}
+.p-rp svg{width:15px;height:15px;flex:none}
+.p-rp .link{min-height:0;color:var(--fg);font-weight:600;text-decoration:none}
+.ptabs{border-bottom:1px solid var(--line)}
 
 /* sheets */
 .sheet{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center}
@@ -256,6 +273,7 @@ main{max-width:560px;margin:0 auto;padding-bottom:calc(var(--nav) + var(--sb) + 
 <a class="vh" href="#main">Skip to content</a>
 <header class="top">
   <a class="logo" href="#feed" aria-label="21 Cam home">21</a>
+  <a class="icon-btn top-search" href="#search" aria-label="Search people"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></a>
 </header>
 <main id="main" tabindex="-1"></main>
 
@@ -382,7 +400,8 @@ const IC = {
   chat: '<path d="M4 5h16v11H9l-5 4z"/>',
   share: '<path d="M12 4v11M7.5 8.5 12 4l4.5 4.5M5 13v7h14v-7"/>',
   dots: '<circle cx="5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.3" fill="currentColor" stroke="none"/>',
-  close: '<path d="M6 6l12 12M18 6 6 18"/>'
+  close: '<path d="M6 6l12 12M18 6 6 18"/>',
+  repost: '<path d="M4 11V9a3 3 0 0 1 3-3h12m0 0-3.5-3.5M19 6l-3.5 3.5M20 13v2a3 3 0 0 1-3 3H5m0 0 3.5 3.5M5 18l3.5-3.5"/>'
 };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const until = t => new Promise(r => setTimeout(r, Math.max(0, t - performance.now())));
@@ -1634,13 +1653,38 @@ function makeLoop(p, label, auto){
    Feed, posts, comments, profiles
    =================================================================== */
 const PAGE = 8;
-const COLS = "id, kind, path, poster, clip, width, height, caption, look, grade, frames, fps, bounce, like_count, comment_count, created_at, user_id, cam_profiles!cam_posts_user_id_fkey(username, avatar)";
+const COLS = "id, kind, path, poster, clip, width, height, caption, look, grade, frames, fps, bounce, like_count, comment_count, repost_count, created_at, user_id, cam_profiles!cam_posts_user_id_fkey(username, avatar)";
 const liked = new Set();
 
-function postCard(p){
+const reposted = new Set();
+async function markReposted(ids){
+  if (!me || !ids.length) return;
+  const { data } = await sb.from("cam_reposts").select("post_id").eq("user_id", me.id).in("post_id", ids);
+  (data || []).forEach(r => reposted.add(r.post_id));
+}
+async function toggleRepost(p, b, cnt){
+  if (!(await needMe("Sign up to repost."))) return;
+  if (p.user_id === me.id){ b.hidden = true; return; }
+  const on = reposted.has(p.id);
+  const apply = v => { if (v) reposted.add(p.id); else reposted.delete(p.id); cnt.textContent = String(Math.max(0, +cnt.textContent + (v ? 1 : -1))); b._set(); };
+  apply(!on); announce(on ? "Repost removed" : "Reposted");
+  const r = on ? await sb.from("cam_reposts").delete().eq("post_id", p.id).eq("user_id", me.id)
+               : await sb.from("cam_reposts").insert({ post_id: p.id, user_id: me.id });
+  if (r.error && !(!on && /duplicate/i.test(r.error.message))){
+    apply(on);
+    toast(/100 times/.test(r.error.message) ? "You can repost up to 100 times an hour. Try again later." : on ? "Couldn't undo that repost." : "Couldn't repost that.");
+  }
+}
+function postCard(p, single){
   const user = (p.cam_profiles && p.cam_profiles.username) || "someone";
   const art = el("article", "post"); art.dataset.id = p.id;
-  art.setAttribute("aria-label", "Post by @" + user + ", " + agoLong(p.created_at));
+  art.setAttribute("aria-label", (p.reposted_by ? "Reposted by @" + p.reposted_by + ". " : "") + "Post by @" + user + ", " + agoLong(p.created_at));
+  if (p.reposted_by){
+    const line = el("div", "p-rp"), others = p.reposted_others || 0;
+    line.append(icon(IC.repost), btn("link", "@" + p.reposted_by, () => go("u/" + p.reposted_by)),
+      document.createTextNode((others ? " and " + others + (others === 1 ? " other" : " others") : "") + " reposted"));
+    art.appendChild(line);
+  }
   const head = el("div", "p-head");
   const who = { id: p.user_id, username: user, avatar: (p.cam_profiles || {}).avatar };
   const ub = btn("p-user", "", () => go("u/" + user)); ub.append(avatarEl(who, 32), el("span", "", "@" + user));
@@ -1664,9 +1708,18 @@ function postCard(p){
   const comB = btn("act"); comB.appendChild(icon(IC.chat)); const cc = el("span", "", String(p.comment_count || 0)); cc.setAttribute("aria-hidden", "true"); comB.appendChild(cc);
   const setCom = () => comB.setAttribute("aria-label", "Comments, " + cc.textContent); setCom(); cc._set = setCom;
   comB.addEventListener("click", () => comments(p, cc));
+  const rpB = btn("act rp"); rpB.appendChild(icon(IC.repost)); const rc = el("span", "", String(p.repost_count || 0)); rc.setAttribute("aria-hidden", "true"); rpB.appendChild(rc);
+  let whoB = null;
+  rpB._set = () => { const on = reposted.has(p.id); rpB.classList.toggle("on", on); rpB.setAttribute("aria-pressed", String(on));
+    rpB.setAttribute("aria-label", "Repost, " + rc.textContent + (rc.textContent === "1" ? " repost" : " reposts"));
+    if (whoB){ const n = +rc.textContent; whoB.hidden = !n; whoB.textContent = n === 1 ? "1 repost" : n + " reposts"; } };
+  rpB.hidden = !!(me && me.id === p.user_id);
+  rpB.addEventListener("click", () => toggleRepost(p, rpB, rc));
   const shB = btn("act", "", () => share(p, user), "Share"); shB.appendChild(icon(IC.share));
-  acts.append(likeB, comB, shB, el("span", "p-look", lookName(p.look, p.grade)));
+  acts.append(likeB, comB, rpB, shB, el("span", "p-look", lookName(p.look, p.grade)));
   art.append(head, media, acts);
+  if (single){ whoB = btn("p-com", "", () => whoReposted(p)); art.appendChild(whoB); }
+  rpB._set();
   if (p.caption){ const c = el("p", "p-cap"); c.append(el("b", "", "@" + user), document.createTextNode(p.caption)); art.appendChild(c); }
   if (p.comment_count){ art.appendChild(btn("p-com", p.comment_count === 1 ? "View 1 comment" : "View all " + p.comment_count + " comments", () => comments(p, cc))); }
   return art;
@@ -1865,47 +1918,107 @@ async function setFollow(u, on){
     toast(/200 people/.test(r.error.message) ? "You can follow up to 200 people an hour. Try again later." : on ? "Couldn't follow @" + u.username + ". Try again." : "Couldn't unfollow @" + u.username + ". Try again.");
   }
 }
-function personRow(u, onOpen){
+function personRow(u, onOpen, counts){
   const li = el("li"), who = btn("who", "", () => { if (onOpen) onOpen(); go("u/" + u.username); });
   const txt = el("span"); txt.append(el("b", "", "@" + u.username));
-  if (u.bio) txt.append(el("small", "", u.bio.replace(/\s+/g, " ")));
+  const n = u.follower_count || 0, line1 = (u.bio || "").split("\n")[0].trim();
+  if (counts) txt.append(el("small", "", (n === 1 ? "1 follower" : n + " followers") + (line1 ? " · " + line1 : "")));
+  else if (u.bio) txt.append(el("small", "", u.bio.replace(/\s+/g, " ")));
   who.append(avatarEl(u, 44), txt); li.append(who, followBtn(u, "list"));
   return li;
 }
 const LIST_PAGE = 30;
 function followList(prof, which){
-  sheet(which === "followers" ? "Followers" : "Following", (card, close) => {
+  const side = which === "followers" ? "follower" : "followee", key = which === "followers" ? "followee_id" : "follower_id";
+  peopleSheet(which === "followers" ? "Followers" : "Following", which === "followers" ? "No followers yet." : "Not following anyone yet.",
+    (from, to) => sb.from("cam_follows").select("created_at, p:cam_profiles!cam_follows_" + side + "_id_fkey(id, username, avatar, bio)").eq(key, prof.id).order("created_at", { ascending: false }).range(from, to));
+}
+function whoReposted(p){
+  peopleSheet("Reposted by", "No reposts yet.",
+    (from, to) => sb.from("cam_reposts").select("created_at, p:cam_profiles!cam_reposts_user_id_fkey(id, username, avatar, bio)").eq("post_id", p.id).order("created_at", { ascending: false }).range(from, to));
+}
+function peopleSheet(title, emptyText, fetchPage){
+  sheet(title, (card, close) => {
     const ul = el("ul", "ulist"); card.appendChild(ul);
     const st = el("p", "loading", "Loading…"); st.setAttribute("role", "status"); card.appendChild(st);
     const more = btn("btn block ulist-more", "Show more", () => load()); more.hidden = true; card.appendChild(more);
-    const side = which === "followers" ? "follower" : "followee", key = which === "followers" ? "followee_id" : "follower_id";
     let from = 0, busyL = false;
     const load = async () => {
       if (busyL) return; busyL = true; more.disabled = true;
-      const { data, error } = await sb.from("cam_follows").select("created_at, p:cam_profiles!cam_follows_" + side + "_id_fkey(id, username, avatar, bio)")
-        .eq(key, prof.id).order("created_at", { ascending: false }).range(from, from + LIST_PAGE - 1);
+      const { data, error } = await fetchPage(from, from + LIST_PAGE - 1);
       busyL = false; more.disabled = false;
       if (error){ st.hidden = false; st.textContent = "Couldn't load this list. "; st.appendChild(btn("link", "Try again", load)); return; }
       const people = (data || []).map(r => r.p).filter(Boolean);
       await markFollowing(people.map(p => p.id));
       people.forEach(p => ul.appendChild(personRow(p, close)));
       from += (data || []).length;
-      st.hidden = from > 0; if (!from) st.textContent = which === "followers" ? "No followers yet." : "Not following anyone yet.";
+      st.hidden = from > 0; if (!from) st.textContent = emptyText;
       more.hidden = (data || []).length < LIST_PAGE;
     };
     load();
   });
 }
 /* For an empty Following feed: people who posted lately that you don't follow yet, with @21galleries always offered. */
-async function suggestions(){
-  const [{ data: recent }, { data: house }] = await Promise.all([
-    sb.from("cam_posts").select("user_id, cam_profiles!cam_posts_user_id_fkey(id, username, avatar, bio)").eq("hidden", false).order("created_at", { ascending: false }).limit(80),
-    sb.from("cam_profiles").select("id, username, avatar, bio").eq("username", "21galleries").maybeSingle(),
+async function suggestions(max){
+  const PF = "id, username, avatar, bio, follower_count";
+  const [{ data: recent }, { data: house }, { data: top }] = await Promise.all([
+    sb.from("cam_posts").select("user_id, cam_profiles!cam_posts_user_id_fkey(" + PF + ")").eq("hidden", false).order("created_at", { ascending: false }).limit(80),
+    sb.from("cam_profiles").select(PF).eq("username", "21galleries").maybeSingle(),
+    sb.from("cam_profiles").select(PF).gt("follower_count", 0).order("follower_count", { ascending: false }).limit(20),
   ]);
+  const act = (recent || []).map(r => r.cam_profiles), popular = top || [], mix = [];
+  for (let i = 0; i < Math.max(act.length, popular.length); i++){ if (popular[i]) mix.push(popular[i]); if (act[i]) mix.push(act[i]); }   // most followed and recently active, taking turns
   const seen = new Set(), list = [];
-  [house, ...(recent || []).map(r => r.cam_profiles)].forEach(p => { if (p && p.id && !seen.has(p.id) && (!me || p.id !== me.id)){ seen.add(p.id); list.push(p); } });
+  [house, ...mix].forEach(p => { if (p && p.id && !seen.has(p.id) && (!me || p.id !== me.id)){ seen.add(p.id); list.push(p); } });
   await markFollowing(list.map(p => p.id));
-  return list.filter(p => !following.has(p.id)).slice(0, 8);
+  return list.filter(p => !following.has(p.id)).slice(0, max || 8);
+}
+/* Search for people: #search */
+const RECENT = "cam-recent";
+function recentGet(){ try { const l = JSON.parse(localStorage.getItem(RECENT) || "[]"); return Array.isArray(l) ? l : []; } catch (_){ return []; } }
+function recentAdd(u){ const l = recentGet().filter(x => x.id !== u.id); l.unshift({ id: u.id, username: u.username, avatar: u.avatar || null, bio: u.bio || "", follower_count: u.follower_count || 0 });
+  try { localStorage.setItem(RECENT, JSON.stringify(l.slice(0, 10))); } catch (_){} }
+let searchText = "";
+async function renderSearch(){
+  const main = clearMain();
+  main.appendChild(el("h1", "vh", "Search people"));
+  const form = el("form", "search-bar"); form.setAttribute("role", "search");
+  const inp = el("input"); inp.type = "search"; inp.id = "searchIn"; inp.placeholder = "Search people"; inp.autocomplete = "off"; inp.setAttribute("autocapitalize", "none"); inp.spellcheck = false;
+  inp.maxLength = 40; inp.enterKeyHint = "search"; inp.setAttribute("aria-label", "Search people by username"); inp.value = searchText;
+  form.appendChild(inp); main.appendChild(form);
+  const status = el("p", "vh"); status.setAttribute("role", "status"); main.appendChild(status);
+  const box = el("div", "search-body"); main.appendChild(box);
+  let tmr = 0, n = 0;
+  const section = (title, extra) => { const h = el("div", "s-head"); h.appendChild(el("h2", "", title)); if (extra) h.appendChild(extra); box.appendChild(h); const ul = el("ul", "ulist"); box.appendChild(ul); return ul; };
+  const idle = async my => {
+    const rec = recentGet();
+    const sg = await suggestions(10).catch(() => []);
+    if (rec.length) await markFollowing(rec.map(r => r.id));
+    if (my !== n || !main.contains(box)) return;
+    box.replaceChildren(); status.textContent = "";
+    if (rec.length){
+      const ul = section("Recent", btn("link", "Clear", () => { try { localStorage.removeItem(RECENT); } catch (_){} idle(++n); announce("Recent searches cleared"); }));
+      rec.forEach(u => ul.appendChild(personRow(u, () => recentAdd(u), true)));
+    }
+    if (sg.length){ const ul = section("Suggested"); sg.forEach(u => ul.appendChild(personRow(u, () => recentAdd(u), true))); }
+    if (!rec.length && !sg.length){ const e = el("div", "empty"); e.appendChild(el("p", "", "Type a username to find someone.")); box.appendChild(e); }
+  };
+  const run = async () => {
+    const q = inp.value.trim().replace(/^@+/, "").toLowerCase().slice(0, 30); searchText = inp.value; const my = ++n;
+    if (!q) return idle(my);
+    const { data, error } = await sb.rpc("cam_search_people", { q, p_limit: 20 });
+    if (my !== n || !main.contains(box)) return;
+    box.replaceChildren();
+    if (error){ const e = el("p", "loading", "Couldn't search right now. "); e.appendChild(btn("link", "Try again", run)); box.appendChild(e); status.textContent = "Search failed."; return; }
+    if (me) data.forEach(u => { if (u.following) following.add(u.id); else following.delete(u.id); });
+    if (!data.length){ const e = el("div", "empty"); e.append(el("h2", "", "No one goes by that name"), el("p", "", "Check the spelling, or try part of the name.")); box.appendChild(e); status.textContent = "No results."; return; }
+    const ul = el("ul", "ulist"); data.forEach(u => ul.appendChild(personRow(u, () => recentAdd(u), true))); box.appendChild(ul);
+    status.textContent = data.length === 1 ? "1 result." : data.length + " results.";
+  };
+  inp.addEventListener("input", () => { clearTimeout(tmr); tmr = setTimeout(run, 250); });
+  form.addEventListener("submit", e => { e.preventDefault(); clearTimeout(tmr); run(); });
+  setTimeout(() => inp.focus({ preventScroll: true }), 30);
+  await run();
 }
 
 /* Profile photo: pick or take one, then drag and pinch it into the circle. Gives a 400 × 400 JPEG. */
@@ -2092,7 +2205,7 @@ async function renderFeed(){
       loading.remove(); const e = el("div", "empty"); e.append(el("h2", "", "No posts yet."), el("p", "", "Be the first to post one."));
       e.appendChild(btn("btn solid", "Start", () => go("camera"))); list.appendChild(e); done = true; return;
     }
-    await Promise.all([markLiked(data.map(d => d.id)), markFollowing(data.map(d => d.user_id))]);
+    await Promise.all([markLiked(data.map(d => d.id)), markFollowing(data.map(d => d.user_id)), markReposted(data.map(d => d.id))]);
     data.forEach(p => list.appendChild(postCard(p)));
     from += data.length;
     if (data.length < PAGE){ done = true; loading.remove(); }
@@ -2108,7 +2221,7 @@ async function renderPost(id){
   main.appendChild(el("h1", "vh", "Post"));
   const { data } = await sb.from("cam_posts").select(COLS).eq("id", id).maybeSingle();
   if (!data){ const e = el("div", "empty"); e.append(el("h2", "", "This post isn't here anymore.")); e.appendChild(btn("btn", "See the feed", () => go("feed"))); main.appendChild(e); return; }
-  await Promise.all([markLiked([data.id]), markFollowing([data.user_id])]); main.appendChild(postCard(data));
+  await Promise.all([markLiked([data.id]), markFollowing([data.user_id]), markReposted([data.id])]); main.appendChild(postCard(data, true));
   const b = el("div", "empty"); b.style.padding = "28px 16px"; b.appendChild(btn("btn", "See the whole feed", () => go("feed"))); main.appendChild(b);
 }
 async function renderProfile(username){
@@ -2134,11 +2247,37 @@ async function renderProfile(username){
   if (prof.bio){ const b = el("p", "bio"); b.appendChild(richText(prof.bio)); head.appendChild(b); }
   const acts = el("div", "acts");
   if (me && me.id === prof.id){
-    acts.append(btn("btn", "Edit profile", () => editProfile(false)), btn("btn", "Log out", async () => { await sb.auth.signOut(); me = null; liked.clear(); following.clear(); toast("Logged out"); go("feed"); }));
+    acts.append(btn("btn", "Edit profile", () => editProfile(false)), btn("btn", "Log out", async () => { await sb.auth.signOut(); me = null; liked.clear(); following.clear(); reposted.clear(); toast("Logged out"); go("feed"); }));
   } else acts.appendChild(followBtn(prof, "prof"));
   head.appendChild(acts);
   main.appendChild(head);
-  if (!list.length){ const e = el("div", "empty"); e.appendChild(el("p", "", me && me.id === prof.id ? "You haven't posted yet. Press Start." : "No posts yet.")); main.appendChild(e); return; }
+  const pkey = "cam-ptab-" + prof.username; let ptab = "posts"; try { if (sessionStorage.getItem(pkey) === "reposts") ptab = "reposts"; } catch (_){}
+  const tabs = el("div", "ftabs ptabs"); tabs.setAttribute("role", "group"); tabs.setAttribute("aria-label", "Show");
+  const body = el("div");
+  [["posts", "Posts"], ["reposts", "Reposts"]].forEach(([k, label]) => { const b = btn("", "", () => show(k)); b.dataset.ptab = k; b.appendChild(el("span", "", label)); tabs.appendChild(b); });
+  main.append(tabs, body);
+  let shown = 0;
+  const show = async k => {
+    ptab = k; try { sessionStorage.setItem(pkey, k); } catch (_){}
+    tabs.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.ptab === k)));
+    const my = ++shown; live.clear(); body.replaceChildren();
+    if (k === "posts"){
+      if (!list.length){ const e = el("div", "empty"); e.appendChild(el("p", "", me && me.id === prof.id ? "You haven't posted yet. Press Start." : "No posts yet.")); body.appendChild(e); return; }
+      body.appendChild(postGrid(list)); return;
+    }
+    const ld = el("p", "loading", "Loading…"); ld.setAttribute("role", "status"); body.appendChild(ld);
+    const { data, error } = await sb.from("cam_reposts").select("created_at, post:cam_posts!cam_reposts_post_id_fkey(id, kind, path, poster, fps, bounce, frames, look, grade, caption, like_count, user_id)")
+      .eq("user_id", prof.id).order("created_at", { ascending: false }).limit(90);
+    if (my !== shown || !main.contains(body)) return;
+    body.replaceChildren();
+    if (error){ const e = el("p", "loading", "Couldn't load reposts. "); e.appendChild(btn("link", "Try again", () => show("reposts"))); body.appendChild(e); return; }
+    const rp = (data || []).map(r => r.post).filter(Boolean);
+    if (!rp.length){ const e = el("div", "empty"); e.appendChild(el("p", "", "No reposts yet.")); body.appendChild(e); return; }
+    body.appendChild(postGrid(rp));
+  };
+  show(ptab);
+}
+function postGrid(list){
   const grid = el("div", "grid"); grid.setAttribute("role", "list");
   list.forEach(p => {
     const item = el("div"); item.setAttribute("role", "listitem"); item.style.display = "contents";
@@ -2161,7 +2300,7 @@ async function renderProfile(username){
     });
     grid.appendChild(item);
   });
-  main.appendChild(grid);
+  return grid;
 }
 
 /* ===================================================================
@@ -2180,7 +2319,8 @@ function route(){
   if (!$("review").hidden) closeReview();
   backTo = h; current = h;
   window.scrollTo(0, 0);
-  if (h === "me") renderProfile(null);
+  if (h === "search") renderSearch();
+  else if (h === "me") renderProfile(null);
   else if (h.startsWith("u/")) renderProfile(h.slice(2));
   else if (h.startsWith("p/")) renderPost(+h.slice(2) || 0);
   else renderFeed();
@@ -2212,7 +2352,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 hit("cam_view");
-sb.auth.onAuthStateChange(ev => { if (ev === "SIGNED_OUT"){ me = null; following.clear(); } });
+sb.auth.onAuthStateChange(ev => { if (ev === "SIGNED_OUT"){ me = null; following.clear(); reposted.clear(); } });
 loadMe().catch(() => {}).finally(route);
 window.__cam = { richText, following, get me(){ return me; }, S, P, cam, rv, A, ensureAssets, pickMime, render, fromLibrary, openReview, loadFaces, loadLut, lutId, ensureFaces, frameOpts, needFaces, findSpots, LUTS, get FL(){ return FL; }, get flNote(){ return flNote; }, GL };
 })();
