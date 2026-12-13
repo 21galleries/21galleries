@@ -142,7 +142,7 @@ main{max-width:560px;margin:0 auto;padding-bottom:calc(var(--nav) + var(--sb) + 
 .zoomrow{display:flex;align-items:center;gap:12px;margin:0 auto 6px;max-width:340px;font-size:13px;color:var(--g1)}
 .zoomrow input{flex:1;accent-color:#fff;min-height:44px}
 /* search, reposts */
-.top-search{margin-right:-10px}
+.ftabs.three{grid-template-columns:repeat(3,1fr)}
 .search-bar{padding:12px 16px;border-bottom:1px solid var(--line)}
 .search-bar input{width:100%;min-height:48px;border-radius:2px;border:1px solid var(--line2);background:var(--bg);padding:0 14px;font-size:16px}
 .search-bar input:focus-visible{outline:none;border-color:#fff;box-shadow:inset 0 0 0 1px #fff}
@@ -152,6 +152,51 @@ main{max-width:560px;margin:0 auto;padding-bottom:calc(var(--nav) + var(--sb) + 
 .s-head{display:flex;align-items:center;justify-content:space-between;margin:18px 0 0}
 .s-head h2{font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--g1);margin:0}
 .s-head .link{font-size:14px;color:var(--g1)}
+/* profile banner: a photo, a looping video or a post, behind the top of the profile, fading to black */
+.prof{position:relative}
+.prof.has-bn{container-type:inline-size}
+.prof .bn{position:absolute;top:0;left:0;right:0;height:min(56.25vw,260px);height:min(calc((100cqw + 32px) * .5625),260px);overflow:hidden;background:#000;pointer-events:none}
+.prof .bn img,.prof .bn video,.prof .bn canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.prof .bn video{opacity:0;transition:opacity .4s}
+.prof .bn video.on{opacity:1}
+.prof .bn::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.2) 0%,rgba(0,0,0,0) 16%,rgba(0,0,0,.03) 30%,rgba(0,0,0,.2) 42%,rgba(0,0,0,.5) 54%,rgba(0,0,0,.76) 66%,rgba(0,0,0,.92) 80%,#000 100%)}
+.prof .bn-sp{height:min(32vw,150px);height:min(calc((100cqw + 32px) * .32),150px)}
+.prof.has-bn>:not(.bn){position:relative}
+.prof.has-bn h1,.prof.has-bn .stats,.prof.has-bn .bio{text-shadow:0 1px 3px rgba(0,0,0,.75)}
+.prof.has-bn .stats{color:#c8c8c8}
+.prof .acts .prof-more{flex:none;width:48px;height:48px;margin-left:auto;margin-right:-8px}
+.ep-bn{margin:16px 0 4px;padding-top:14px;border-top:1px solid var(--line)}
+.ep-bn h3{margin:0 0 8px;font-size:14px;font-weight:600}
+.bn-prev{position:relative;aspect-ratio:16/9;background:#0a0a0a;border:1px solid var(--line);border-radius:2px;overflow:hidden;display:grid;place-items:center;color:var(--g1);font-size:14px}
+.bn-prev img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bn-prev .tag{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.72);color:#fff;font-size:12px;padding:3px 7px;border-radius:2px}
+.ep-bn .opts{display:flex;flex-wrap:wrap;gap:0 16px;margin-top:2px}
+.ep-bn .link{font-size:14px}
+.crop.wide{width:100%;aspect-ratio:16/9}
+.crop.wide::after{border-radius:0;box-shadow:none}
+.crop .band{position:absolute;left:0;right:0;border-top:1px dashed rgba(255,255,255,.85);border-bottom:1px dashed rgba(255,255,255,.85);pointer-events:none;transition:top .2s}
+.seg-l{font-size:13px;color:var(--g1);margin:10px 0 0}
+.trim{position:relative;height:44px;margin:6px 0 0;touch-action:none}
+.trim .tr,.trim .sel{position:absolute;top:20px;height:4px;border-radius:2px}
+.trim .tr{left:0;right:0;background:var(--line2)}
+.trim .sel{background:#fff}
+.trim input{position:absolute;left:0;top:0;width:100%;height:44px;margin:0;background:none;pointer-events:none;-webkit-appearance:none;appearance:none}
+.trim input::-webkit-slider-runnable-track{height:44px;background:none}
+.trim input::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:20px;height:30px;margin-top:7px;border-radius:2px;background:#fff;border:2px solid #000;cursor:ew-resize}
+.trim input::-moz-range-track{background:none}
+.trim input::-moz-range-thumb{pointer-events:auto;width:16px;height:26px;border-radius:2px;background:#fff;border:2px solid #000;cursor:ew-resize}
+.trim input:focus-visible{outline:none}
+.trim input:focus-visible::-webkit-slider-thumb{outline:2px solid #fff;outline-offset:2px}
+.trim input:focus-visible::-moz-range-thumb{outline:2px solid #fff;outline-offset:2px}
+.trim-r{display:flex;justify-content:space-between;font-size:13px;color:var(--g1);margin:0 0 4px;font-variant-numeric:tabular-nums}
+.prog{height:4px;background:var(--line2);border-radius:2px;overflow:hidden;margin:12px 0 4px}
+.prog i{display:block;height:100%;width:0;background:#fff;transition:width .2s}
+.pmsg{font-size:14px;margin:4px 0;min-height:1.3em}
+.bnposts{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;max-height:52vh;overflow:auto;margin:8px 0 10px}
+.bnposts button{border:0;padding:0;background:#111;aspect-ratio:4/5;position:relative;overflow:hidden}
+.bnposts img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.bnprev-post{position:relative;aspect-ratio:16/9;background:#000;overflow:hidden;margin:8px 0}
+.bnprev-post canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .act.rp.on svg{fill:none;stroke-width:2.4}
 .act.rp.on span{font-weight:600}
 .p-rp{display:flex;align-items:center;gap:6px;padding:10px 16px 0;font-size:13px;color:var(--g1);min-height:24px}
@@ -273,7 +318,6 @@ main{max-width:560px;margin:0 auto;padding-bottom:calc(var(--nav) + var(--sb) + 
 <a class="vh" href="#main">Skip to content</a>
 <header class="top">
   <a class="logo" href="#feed" aria-label="21 Cam home">21</a>
-  <a class="icon-btn top-search" href="#search" aria-label="Search people"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></a>
 </header>
 <main id="main" tabindex="-1"></main>
 
@@ -1493,6 +1537,7 @@ async function postLoop(){
    =================================================================== */
 let me = null;
 const ME_COLS = "id, username, bio, avatar, follower_count, following_count, created_at";
+const PROF_COLS = ME_COLS + ", banner, banner_kind, banner_poster, banner_post_id, banner_focus, banner_post:cam_posts!cam_profiles_banner_post_id_fkey(id, kind, path, poster, fps, bounce, frames, user_id)";
 async function loadMe(){
   const { data } = await sb.auth.getSession();
   const u = data.session && data.session.user;
@@ -1769,7 +1814,7 @@ function confirmSheet(title, text, yes, fn){
 async function report(target, what){
   if (!(await needMe("Sign up to report."))) return;
   sheet("Report this " + what, (card, close) => {
-    card.appendChild(el("p", "", what === "post" ? "Why should Ben look at it? A post is hidden once 3 people report it." : "Why should Ben look at it? A comment is hidden once 2 people report it."));
+    card.appendChild(el("p", "", what === "post" ? "Why should Ben look at it? A post is hidden once 3 people report it." : what === "profile" ? "Why should Ben look at this profile? He checks the banner, photo and bio." : "Why should Ben look at it? A comment is hidden once 2 people report it."));
     const m = el("div", "menu"); card.appendChild(m);
     ["Nudity or sexual content", "Hate or harassment", "Violence or something dangerous", "Spam or a scam", "Not their own work", "Something else"].forEach(r => {
       m.appendChild(btn("", r, async () => {
@@ -1982,6 +2027,7 @@ let searchText = "";
 async function renderSearch(){
   const main = clearMain();
   main.appendChild(el("h1", "vh", "Search people"));
+  main.appendChild(feedTabs("search"));
   const form = el("form", "search-bar"); form.setAttribute("role", "search");
   const inp = el("input"); inp.type = "search"; inp.id = "searchIn"; inp.placeholder = "Search people"; inp.autocomplete = "off"; inp.setAttribute("autocapitalize", "none"); inp.spellcheck = false;
   inp.maxLength = 40; inp.enterKeyHint = "search"; inp.setAttribute("aria-label", "Search people by username"); inp.value = searchText;
@@ -2094,7 +2140,7 @@ function editProfile(setup){
   if (setup){ try { localStorage.setItem(setupKey(), "1"); } catch (_){} }
   return new Promise(resolve => {
     sheet(setup ? "Set up your profile" : "Edit profile", (card, close, onClose) => {
-      onClose(() => { if (pend && pend.url) URL.revokeObjectURL(pend.url); resolve(); });
+      onClose(() => { if (pend && pend.url) URL.revokeObjectURL(pend.url); if (bp && bp.url && bp.url.startsWith("blob:")) URL.revokeObjectURL(bp.url); resolve(); });
       if (setup) card.appendChild(el("p", "", "Add a photo and a few words about you. You can change both any time."));
       let pend = null;   // { blob, url } for a new photo, "remove" to take it off
       const wrap = el("div", "ep-av"), slot = el("span"), opts = el("div", "opts");
@@ -2115,6 +2161,30 @@ function editProfile(setup){
         slot.replaceChildren(av); bRm.hidden = !has; bPick.textContent = has ? "Change photo" : "Choose photo";
       };
       show();
+      let bp = null;   // a banner change waiting for Save: "remove", or { kind: "photo" | "video" | "post", ... }
+      if (!setup){
+        const bnBox = el("div", "ep-bn"), prev = el("div", "bn-prev"), bo = el("div", "opts");
+        prev.setAttribute("role", "img");
+        const bf = el("input"), vf = el("input");
+        bf.type = vf.type = "file"; bf.accept = "image/*"; vf.accept = "video/*"; bf.hidden = vf.hidden = true;
+        const setBp = r => { if (bp && bp.url && bp.url.startsWith("blob:")) URL.revokeObjectURL(bp.url); bp = r; showBn(); };
+        bf.addEventListener("change", async () => { const f = bf.files && bf.files[0]; bf.value = ""; const r = await bannerPhoto(f); if (r) setBp(r); });
+        vf.addEventListener("change", async () => { const f = vf.files && vf.files[0]; vf.value = ""; const r = await bannerVideo(f); if (r) setBp(r); });
+        const bRmB = btn("link", "Remove banner", () => setBp("remove"));
+        bo.append(btn("link", "Upload a photo", () => bf.click()),
+          btn("link", "Upload a video", () => { if (!canEncode()) return toast("This browser can't make video banners. Use a photo or one of your posts."); vf.click(); }),
+          btn("link", "Use one of my posts", async () => { const r = await bannerPost(); if (r) setBp(r); }), bRmB, bf, vf);
+        const showBn = () => {
+          const cur = bp === "remove" ? null : bp || (me.banner_kind ? { kind: me.banner_kind, focus: me.banner_focus,
+            url: me.banner_kind === "photo" ? MEDIA + me.banner : me.banner_kind === "video" ? MEDIA + me.banner_poster : me.banner_post && me.banner_post.poster ? MEDIA + me.banner_post.poster : "" } : null);
+          prev.replaceChildren(); bRmB.hidden = !cur;
+          if (!cur){ prev.appendChild(el("span", "", "No banner")); prev.setAttribute("aria-label", "No banner"); return; }
+          if (cur.url){ const im = el("img"); im.alt = ""; im.src = cur.url; im.style.objectPosition = focusPos(cur.focus); prev.appendChild(im); }
+          const what = cur.kind === "photo" ? "Photo" : cur.kind === "video" ? "Video" + (cur.secs ? ", " + cur.secs.toFixed(1) + " s" : "") : "Your post, looping";
+          prev.appendChild(el("span", "tag", what)); prev.setAttribute("aria-label", "Banner: " + what + (bp ? " (not saved yet)" : ""));
+        };
+        bnBox.append(el("h3", "", "Banner"), prev, bo); card.appendChild(bnBox); showBn();
+      }
       const f = el("form"), fl = el("div", "field"), lb = el("label", "", "Bio"), ta = el("textarea"), cnt = el("span", "bio-count");
       ta.id = "bioIn"; lb.htmlFor = "bioIn"; ta.maxLength = 150; ta.value = me.bio || ""; ta.rows = 3; ta.placeholder = "A few words about you";
       cnt.id = "bioCount"; cnt.setAttribute("aria-live", "polite"); ta.setAttribute("aria-describedby", "bioCount");
@@ -2141,10 +2211,24 @@ function editProfile(setup){
             }
             row.avatar = path;
           }
+          const oldBn = [me.banner, me.banner_poster].filter(Boolean);
+          if (bp === "remove") Object.assign(row, { banner: null, banner_kind: null, banner_poster: null, banner_post_id: null, banner_focus: .5 });
+          else if (bp){
+            const base = me.id + "/banner-" + Date.now().toString(36);
+            const up = async (p, b, type) => { const { error } = await sb.storage.from("cam").upload(p, b, { contentType: type, cacheControl: "31536000", upsert: false });
+              if (error) throw new Error("Couldn't upload the banner. " + error.message); put.push(p); };
+            if (bp.kind === "photo"){ await up(base + ".jpg", bp.blob, "image/jpeg"); Object.assign(row, { banner: base + ".jpg", banner_kind: "photo", banner_poster: null, banner_post_id: null }); }
+            else if (bp.kind === "video"){ await up(base + "-poster.jpg", bp.poster, "image/jpeg"); await up(base + "." + bp.ext, bp.blob, bp.type);
+              Object.assign(row, { banner: base + "." + bp.ext, banner_kind: "video", banner_poster: base + "-poster.jpg", banner_post_id: null }); }
+            else Object.assign(row, { banner: null, banner_kind: "post", banner_poster: null, banner_post_id: bp.post.id });
+            row.banner_focus = bp.focus;
+          }
           const { error } = await sb.from("cam_profiles").update(row).eq("id", me.id);
-          if (error) throw new Error("Couldn't save your profile. Try again.");
+          if (error) throw new Error(/own posts/.test(error.message) ? "You can only use one of your own posts as a banner." : "Couldn't save your profile. Try again.");
+          if (bp && oldBn.length) sb.storage.from("cam").remove(oldBn);   // the old banner's files go
           if (pend && old) sb.storage.from("cam").remove([old, smallAv(old)]);   // the old photo goes
           me.bio = bio; if ("avatar" in row) me.avatar = row.avatar;
+          if ("banner_kind" in row){ ["banner", "banner_kind", "banner_poster", "banner_post_id", "banner_focus"].forEach(k => { me[k] = row[k]; }); me.banner_post = bp && bp.kind === "post" ? bp.post : null; }
           if (pend) refreshAvatars(me);
           close(); toast(setup ? "Profile set up" : "Profile saved");
           if (!setup && (current === "me" || current === "u/" + me.username)) route();
@@ -2157,7 +2241,264 @@ function editProfile(setup){
   });
 }
 
-function clearMain(){ live.clear(); const m = $("main"); if (hasIO) m.querySelectorAll("canvas").forEach(c => { nearIO.unobserve(c); seeIO.unobserve(c); }); m.replaceChildren(); return m; }
+/* ===================================================================
+   Profile banner: a photo, a looping video, or one of your posts looping.
+   Shown 16:9 behind the top of the profile; a little shorter on wide screens, where banner_focus picks the part kept in view.
+   =================================================================== */
+const BN_W = 1600, BN_H = 900, BN_VW = 1280, BN_VH = 720, BN_MAX = 6 * 1048576, BN_SECS = 10;
+const BN_BAND = (16 / 9) / (560 / 260);   // share of the banner's height a wide screen shows
+const calmMotion = () => !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+const focusPos = f => "50% " + Math.round(Math.min(1, Math.max(0, f == null ? .5 : +f)) * 100) + "%";
+const bnIO = hasIO ? new IntersectionObserver(es => es.forEach(e => { const v = e.target; if (e.isIntersecting) v._go && v._go(); else v.pause(); })) : null;
+function bannerEl(u){
+  const k = u.banner_kind, post = k === "post" ? u.banner_post : null;
+  if (!k || (k === "post" ? !(post && post.path && post.kind === "loop") : !u.banner || (k === "video" && !u.banner_poster))) return null;
+  const b = el("div", "bn"), pos = focusPos(u.banner_focus); b.setAttribute("aria-hidden", "true");
+  const still = path => { const im = el("img"); im.alt = ""; im.decoding = "async"; im.setAttribute("fetchpriority", "high"); im.style.objectPosition = pos; im.src = MEDIA + path; return im; };
+  if (k === "photo") b.appendChild(still(u.banner));
+  else if (k === "video"){
+    const im = still(u.banner_poster); b.appendChild(im);   // the poster frame shows at once; the video loads after it
+    if (!calmMotion()){
+      const v = el("video"); v.className = "bnv"; v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true; v.controls = false; v.preload = "none"; v.tabIndex = -1;
+      ["muted", "playsinline", "disablepictureinpicture", "disableremoteplayback"].forEach(a => v.setAttribute(a, ""));
+      v.style.objectPosition = pos;
+      let ready = false, want = !bnIO;
+      v._go = () => { want = true; if (!ready) return; if (!v.getAttribute("src")){ v.preload = "auto"; v.src = MEDIA + u.banner; } const pr = v.play(); if (pr) pr.catch(() => {}); };
+      v.addEventListener("playing", () => v.classList.add("on"));
+      v.addEventListener("error", () => v.remove());   // can't play it: the poster stays
+      const start = () => { if (ready) return; ready = true; if (want) v._go(); };
+      im.addEventListener("load", start); im.addEventListener("error", start); setTimeout(start, 1500);
+      b.appendChild(v); if (bnIO) bnIO.observe(v);
+    }
+  } else {
+    const L = makeLoop(post, "", false); L.cv.removeAttribute("role"); L.cv.removeAttribute("aria-label"); L.cv.style.objectPosition = pos; b.appendChild(L.cv);
+    if (!calmMotion()){ if (hasIO){ nearIO.observe(L.cv); seeIO.observe(L.cv); } else playL(L); }
+  }
+  return b;
+}
+function profMenu(prof){
+  sheet("@" + prof.username, (card, close) => {
+    const m = el("div", "menu"); card.appendChild(m);
+    m.append(btn("", "Report profile", () => { close(); report({ profile_id: prof.id }, "profile"); }), btn("", "Cancel", close));
+  });
+}
+/* The 16:9 frame used to crop banner photos and videos: drag, pinch, scroll or slider to zoom, arrow keys too. */
+function cropArea(card, src, iw, ih){
+  const S = 800, SH = 450, box = el("div", "crop wide"), cv = canvas(S, SH), x = cv.getContext("2d"), band = el("div", "band");
+  box.tabIndex = 0; box.setAttribute("role", "img"); box.setAttribute("aria-label", "Banner preview. Arrow keys move it, plus and minus zoom.");
+  box.append(cv, band); card.appendChild(box);
+  const bw = Math.min(iw, ih * 16 / 9), bh = bw * 9 / 16;
+  let z = 1, cx = iw / 2, cy = ih / 2, fo = .5;
+  const hw = () => bw / 2 / z, hh = () => bh / 2 / z;
+  const clamp = () => { cx = Math.min(Math.max(cx, hw()), iw - hw()); cy = Math.min(Math.max(cy, hh()), ih - hh()); };
+  const draw = () => { clamp(); x.fillStyle = "#000"; x.fillRect(0, 0, S, SH); try { x.drawImage(src, cx - hw(), cy - hh(), hw() * 2, hh() * 2, 0, 0, S, SH); } catch (_){} };
+  const zr = el("div", "zoomrow"), zl = el("label", "", "Zoom"), zi = el("input"); zi.type = "range"; zi.min = "100"; zi.max = "500"; zi.value = "100"; zi.id = "bnZoom"; zl.htmlFor = "bnZoom";
+  zr.append(zl, zi); card.appendChild(zr);
+  const setZ = v => { z = Math.min(5, Math.max(1, v)); zi.value = String(Math.round(z * 100)); draw(); };
+  zi.addEventListener("input", () => setZ(+zi.value / 100));
+  const pts = new Map(); let last = null;
+  const perPx = () => (hw() * 2) / box.getBoundingClientRect().width;
+  const snap = () => { const a = [...pts.values()]; if (a.length === 1) return { x: a[0].x, y: a[0].y, d: 0 };
+    return { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2, d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) }; };
+  box.addEventListener("pointerdown", e => { box.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); last = snap(); e.preventDefault(); });
+  box.addEventListener("pointermove", e => {
+    if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const now = snap(), k = perPx(); cx -= (now.x - last.x) * k; cy -= (now.y - last.y) * k;
+    if (now.d && last.d) z = Math.min(5, Math.max(1, z * now.d / last.d)), zi.value = String(Math.round(z * 100));
+    last = now; draw();
+  });
+  const up = e => { pts.delete(e.pointerId); last = pts.size ? snap() : null; };
+  box.addEventListener("pointerup", up); box.addEventListener("pointercancel", up);
+  box.addEventListener("wheel", e => { e.preventDefault(); setZ(z * Math.exp(-e.deltaY * .0015)); }, { passive: false });
+  box.addEventListener("keydown", e => {
+    const sx = hw() * .08, sy = hh() * .08, mv = { ArrowLeft: [-sx, 0], ArrowRight: [sx, 0], ArrowUp: [0, -sy], ArrowDown: [0, sy] }[e.key];
+    if (mv){ e.preventDefault(); cx += mv[0]; cy += mv[1]; draw(); }
+    else if (e.key === "+" || e.key === "="){ e.preventDefault(); setZ(z * 1.1); }
+    else if (e.key === "-"){ e.preventDefault(); setZ(z / 1.1); }
+  });
+  card.appendChild(el("p", "seg-l", "Wide screens show a little less height (between the dashed lines). Keep in view:"));
+  const seg = el("div", "seg"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Keep in view on wide screens");
+  const setF = () => { seg.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.f === fo))); band.style.top = ((1 - BN_BAND) * fo * 100) + "%"; band.style.height = (BN_BAND * 100) + "%"; };
+  [["Top", 0], ["Middle", .5], ["Bottom", 1]].forEach(([l, v]) => { const b = btn("", l, () => { fo = v; setF(); }); b.dataset.f = String(v); seg.appendChild(b); });
+  card.appendChild(seg); setF(); draw();
+  return { draw, rect: () => { clamp(); return [cx - hw(), cy - hh(), hw() * 2, hh() * 2]; }, focus: () => fo };
+}
+/* Banner photo: crop to 16:9, saved as a 1600 × 900 JPEG */
+function bannerPhoto(file){
+  return new Promise(resolve => {
+    if (!file) return resolve(null);
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onerror = () => { URL.revokeObjectURL(url); toast("Couldn't open that photo. Try a JPEG or PNG."); resolve(null); };
+    img.onload = () => {
+      let out = null;
+      sheet("Banner photo", (card, close, onClose) => {
+        onClose(() => { URL.revokeObjectURL(url); resolve(out); });
+        card.appendChild(el("p", "", "Drag to position. Pinch, scroll or use the slider to zoom."));
+        const A = cropArea(card, img, img.naturalWidth, img.naturalHeight);
+        const row = el("div", "twobtn"), use = btn("btn solid", "Use photo", async () => {
+          use.disabled = true; const r = A.rect(), o = canvas(BN_W, BN_H), ox = o.getContext("2d");
+          ox.imageSmoothingQuality = "high"; ox.drawImage(img, r[0], r[1], r[2], r[3], 0, 0, BN_W, BN_H);
+          try { const blob = await toBlob(o, "image/jpeg", .85); out = { kind: "photo", blob, url: URL.createObjectURL(blob), focus: A.focus() }; }
+          catch (_){ toast("Couldn't make the banner. Try another photo."); }
+          close();
+        });
+        row.append(btn("btn", "Cancel", close), use); card.appendChild(row);
+      });
+    };
+    img.src = url;
+  });
+}
+const canEncode = () => !!(window.MediaRecorder && HTMLCanvasElement.prototype.captureStream && pickMime());
+function seekTo(v, t){
+  return new Promise(r => {
+    if (Math.abs(v.currentTime - t) < .02 && v.readyState >= 2) return r();
+    const k = setTimeout(r, 4000); v.addEventListener("seeked", () => { clearTimeout(k); r(); }, { once: true }); v.currentTime = t;
+  });
+}
+/* Re-encode the chosen part, cropped, at 1280 × 720 with no sound: MP4 if this browser can record it, WebM if not. Kept under 6 MB. */
+async function encodeBanner(v, rect, t0, t1, onProg, cancelled){
+  const mime = pickMime(); if (!mime) throw new Error("nomime");
+  const type = mime.split(";")[0], ext = type === "video/mp4" ? "mp4" : "webm", dur = t1 - t0;
+  const o = canvas(BN_VW, BN_VH), ox = o.getContext("2d"); ox.imageSmoothingQuality = "high";
+  const draw = () => ox.drawImage(v, rect[0], rect[1], rect[2], rect[3], 0, 0, BN_VW, BN_VH);
+  await seekTo(v, t0); draw();
+  const poster = await toBlob(o, "image/jpeg", .85);   // the first frame
+  const once = bps => new Promise((res, rej) => {
+    const st = o.captureStream(30), parts = []; let r, ended = false;
+    try { r = new MediaRecorder(st, { mimeType: mime, videoBitsPerSecond: bps }); } catch (e){ st.getTracks().forEach(t => t.stop()); return rej(e); }
+    const finish = () => { if (ended) return; ended = true; v.pause(); draw(); try { r.stop(); } catch (_){} };
+    const guard = setTimeout(finish, dur * 1000 + 20000);
+    r.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
+    r.onstop = () => { clearTimeout(guard); st.getTracks().forEach(t => t.stop()); if (cancelled()) rej(new Error("cancel")); else res(new Blob(parts, { type })); };
+    r.onerror = e => { clearTimeout(guard); ended = true; rej(e.error || new Error("rec")); };
+    seekTo(v, t0).then(() => {
+      draw(); r.start(1000);
+      Promise.resolve(v.play()).then(() => {
+        const step = () => {
+          if (ended) return;
+          if (cancelled() || v.ended || v.currentTime >= t1) return finish();
+          draw(); onProg(Math.min(.99, Math.max(0, v.currentTime - t0) / dur));
+          requestAnimationFrame(step);
+        };
+        step();
+      }, e => { clearTimeout(guard); ended = true; try { r.stop(); } catch (_){} rej(e); });
+    });
+  });
+  let bps = Math.min(5e6, Math.floor(BN_MAX * 8 * .7 / dur)), blob = await once(bps);
+  if (blob.size > BN_MAX){ bps = Math.floor(bps * .5); onProg(0); blob = await once(bps); }
+  if (blob.size > BN_MAX) throw new Error("big");
+  if (!blob.size) throw new Error("empty");
+  onProg(1);
+  return { blob, poster, type, ext };
+}
+/* Banner video: trim to 10 seconds or less, crop to 16:9, then re-encode it here on the phone */
+function bannerVideo(file){
+  return new Promise(resolve => {
+    if (!file) return resolve(null);
+    const CANT = "This phone can't process that video. Try an MP4 from your camera, or use a photo.";
+    const url = URL.createObjectURL(file), v = el("video");
+    v.muted = true; v.playsInline = true; v.preload = "auto"; v.setAttribute("muted", ""); v.setAttribute("playsinline", "");
+    let settled = false;
+    const drop = () => { v.pause(); v.removeAttribute("src"); v.load(); URL.revokeObjectURL(url); };
+    const fail = m => { if (settled) return; settled = true; clearTimeout(k); drop(); toast(m); resolve(null); };
+    const k = setTimeout(() => fail(CANT), 20000);
+    v.addEventListener("error", () => fail(CANT));
+    v.addEventListener("loadeddata", async () => {
+      if (settled) return;
+      if (v.duration === Infinity){ await seekTo(v, 1e7); await seekTo(v, 0); }   // some recorded videos only learn their length at the end
+      if (settled) return;
+      const dur = v.duration, vw = v.videoWidth, vh = v.videoHeight;
+      if (!vw || !vh || !isFinite(dur) || dur <= 0) return fail(CANT);
+      if (dur > 600) return fail("That video is too long. Pick one under 10 minutes; you can trim it to 10 seconds here.");
+      settled = true; clearTimeout(k);
+      let out = null, gone = false;
+      sheet("Banner video", (card, close, onClose) => {
+        onClose(() => { gone = true; drop(); resolve(out); });
+        card.appendChild(el("p", "", "Choose up to 10 seconds, then drag and zoom to frame it. It plays muted, on a loop."));
+        const A = cropArea(card, v, vw, vh);
+        v.addEventListener("seeked", () => A.draw());
+        const MIN = Math.min(1, dur);
+        let t0 = 0, t1 = Math.min(dur, BN_SECS);
+        const trim = el("div", "trim"), selB = el("div", "sel"), a = el("input"), b = el("input");
+        [a, b].forEach(i => { i.type = "range"; i.min = "0"; i.max = String(dur); i.step = "0.1"; });
+        a.id = "trimStart"; b.id = "trimEnd"; a.setAttribute("aria-label", "Start"); b.setAttribute("aria-label", "End");
+        trim.append(el("div", "tr"), selB, a, b);
+        const rd = el("div", "trim-r"), rdL = el("span"), rdR = el("span"); rd.append(rdL, rdR);
+        const fmt = s => s.toFixed(1) + " s";
+        const upd = () => { a.value = String(t0); b.value = String(t1); selB.style.left = (t0 / dur * 100) + "%"; selB.style.width = ((t1 - t0) / dur * 100) + "%";
+          rdL.textContent = fmt(t0) + " – " + fmt(t1); rdR.textContent = fmt(t1 - t0) + " long"; a.setAttribute("aria-valuetext", fmt(t0)); b.setAttribute("aria-valuetext", fmt(t1)); };
+        a.addEventListener("input", () => { t0 = Math.max(0, Math.min(+a.value, dur - MIN)); if (t1 - t0 > BN_SECS) t1 = t0 + BN_SECS; if (t1 - t0 < MIN) t1 = Math.min(dur, t0 + MIN); upd(); seekTo(v, t0); });
+        b.addEventListener("input", () => { t1 = Math.min(dur, Math.max(+b.value, MIN)); if (t1 - t0 > BN_SECS) t0 = t1 - BN_SECS; if (t1 - t0 < MIN) t0 = Math.max(0, t1 - MIN); upd(); seekTo(v, t1); });
+        b.addEventListener("change", () => seekTo(v, t0));
+        card.append(trim, rd); upd();
+        const prog = el("div", "prog"), bar = el("i"); prog.appendChild(bar); prog.hidden = true;
+        prog.setAttribute("role", "progressbar"); prog.setAttribute("aria-label", "Processing the video"); prog.setAttribute("aria-valuemin", "0"); prog.setAttribute("aria-valuemax", "100");
+        const pmsg = el("p", "pmsg"); pmsg.setAttribute("aria-live", "polite");
+        const err = el("div", "err"); err.setAttribute("role", "alert");
+        card.append(prog, pmsg, err);
+        let lastSaid = -1;
+        const setP = f => { const n = Math.round(f * 100); bar.style.width = n + "%"; prog.setAttribute("aria-valuenow", String(n));
+          const said = Math.floor(n / 25) * 25; if (said !== lastSaid){ lastSaid = said; pmsg.textContent = "Processing… " + said + "%"; } };
+        const row = el("div", "twobtn"), use = btn("btn solid", "Use video", async () => {
+          use.disabled = a.disabled = b.disabled = true; err.textContent = ""; prog.hidden = false; lastSaid = -1; setP(0);
+          try {
+            const r = await encodeBanner(v, A.rect(), t0, t1, f => { if (!gone){ setP(f); A.draw(); } }, () => gone);
+            out = Object.assign(r, { kind: "video", url: URL.createObjectURL(r.poster), focus: A.focus(), secs: t1 - t0 });
+            close();
+          } catch (x){
+            if (gone) return;
+            err.textContent = x && x.message === "big" ? "That part came out bigger than 6 MB. Choose a shorter part and try again." : "This phone couldn't process the video. Try a shorter clip, or use a photo.";
+            prog.hidden = true; pmsg.textContent = ""; use.disabled = a.disabled = b.disabled = false;
+          }
+        });
+        row.append(btn("btn", "Cancel", close), use); card.appendChild(row);
+        A.draw();
+      });
+    });
+    v.src = url;
+  });
+}
+/* Banner from one of your own posts: it loops as the 21-photo sequence at the post's speed */
+function bannerPost(){
+  return new Promise(resolve => {
+    let out = null, L = null;
+    sheet("Use one of my posts", (card, close, onClose) => {
+      onClose(() => { if (L) pauseL(L); resolve(out); });
+      const body = el("div"); card.appendChild(body);
+      const ld = el("p", "loading", "Loading…"); ld.setAttribute("role", "status"); body.appendChild(ld);
+      const pickStep = list => {
+        if (L){ pauseL(L); L = null; }
+        body.replaceChildren(el("p", "", "Pick a post. It loops in your banner at the post's own speed."));
+        const g = el("div", "bnposts");
+        list.forEach(p => { const t = btn("", "", () => posStep(p, list), "Use post: " + lookName(p.look, p.grade) + (p.caption ? ", " + p.caption : ""));
+          const im = el("img"); im.alt = ""; im.loading = "lazy"; im.src = MEDIA + (p.poster || p.path); t.appendChild(im); g.appendChild(t); });
+        body.append(g, btn("btn block", "Cancel", close));
+        const f = g.querySelector("button"); if (f) f.focus({ preventScroll: true });
+      };
+      const posStep = (p, list) => {
+        let fo = .5;
+        body.replaceChildren(el("p", "", "Slide to choose which part of the post shows."));
+        const box = el("div", "bnprev-post"); L = makeLoop(p, "Preview of your banner", false); L.cv.style.objectPosition = focusPos(fo); box.appendChild(L.cv); body.appendChild(box);
+        if (!calmMotion()) playL(L);
+        const zr = el("div", "zoomrow"), lb = el("label", "", "Position"), sl = el("input"); sl.type = "range"; sl.min = "0"; sl.max = "100"; sl.value = "50"; sl.id = "bnPos"; lb.htmlFor = "bnPos";
+        zr.append(lb, sl); body.appendChild(zr);
+        sl.addEventListener("input", () => { fo = +sl.value / 100; L.cv.style.objectPosition = focusPos(fo); });
+        const row = el("div", "twobtn");
+        row.append(btn("btn", "Back", () => pickStep(list)), btn("btn solid", "Use this post", () => { out = { kind: "post", post: p, url: MEDIA + (p.poster || p.path), focus: fo }; close(); }));
+        body.appendChild(row); sl.focus({ preventScroll: true });
+      };
+      sb.from("cam_posts").select("id, kind, path, poster, fps, bounce, frames, look, grade, caption, user_id").eq("user_id", me.id).eq("kind", "loop").eq("hidden", false)
+        .order("created_at", { ascending: false }).limit(60).then(({ data, error }) => {
+          if (error){ ld.textContent = "Couldn't load your posts. "; ld.appendChild(btn("link", "Close", close)); return; }
+          if (!data.length){ const e = el("div", "empty"); e.append(el("h2", "", "No posts yet"), el("p", "", "Press Start to make your first post, then use it here.")); body.replaceChildren(e); return; }
+          pickStep(data);
+        });
+    });
+  });
+}
+
+function clearMain(){ live.clear(); const m = $("main"); if (hasIO) m.querySelectorAll("canvas").forEach(c => { nearIO.unobserve(c); seeIO.unobserve(c); });
+  m.querySelectorAll("video.bnv").forEach(v => { if (bnIO) bnIO.unobserve(v); v.pause(); v.removeAttribute("src"); v.load(); }); m.replaceChildren(); return m; }
 let feedIO = null;
 function feedTab(){
   if (!me) return "explore";
@@ -2166,19 +2507,24 @@ function feedTab(){
   return me.following_count > 0 ? "following" : "explore";
 }
 function setFeedTab(t){ try { localStorage.setItem("cam-tab", t); } catch (_){} if (current === "feed") renderFeed(); }
-async function renderFeed(){
-  const main = clearMain(), tab = feedTab();
-  const h1 = el("h1", "vh", "Feed"); main.appendChild(h1);
-  const tabs = el("div", "ftabs"); tabs.setAttribute("role", "group"); tabs.setAttribute("aria-label", "Which posts");
-  [["following", "Following"], ["explore", "Explore"]].forEach(([k, label]) => {
+/* Following · Explore · Search, at the top of the feed. Search opens in place (#search). */
+function feedTabs(tab){
+  const tabs = el("div", "ftabs three"); tabs.setAttribute("role", "group"); tabs.setAttribute("aria-label", "Feed and search");
+  [["following", "Following"], ["explore", "Explore"], ["search", "Search"]].forEach(([k, label]) => {
     const b = btn("", "", async () => {
       if (k === tab) return;
+      if (k === "search") return go("search");
       if (k === "following" && !(await needMe("Sign up to follow people and see their posts here."))) return;
-      setFeedTab(k);
+      if (current === "feed") setFeedTab(k); else { try { localStorage.setItem("cam-tab", k); } catch (_){} go("feed"); }
     });
     b.dataset.tab = k; b.setAttribute("aria-pressed", String(k === tab)); b.appendChild(el("span", "", label)); tabs.appendChild(b);
   });
-  main.appendChild(tabs);
+  return tabs;
+}
+async function renderFeed(){
+  const main = clearMain(), tab = feedTab();
+  const h1 = el("h1", "vh", "Feed"); main.appendChild(h1);
+  main.appendChild(feedTabs(tab));
   if (tab === "explore") main.appendChild(el("p", "lede", "Press Start. 21 photos become one post."));
   const list = el("div"); main.appendChild(list);
   const sentinel = el("div", "sentinel"); main.appendChild(sentinel);
@@ -2233,7 +2579,7 @@ async function renderProfile(username){
     }
     username = me.username;
   }
-  const { data: prof } = await sb.from("cam_profiles").select(ME_COLS).eq("username", username).maybeSingle();
+  const { data: prof } = await sb.from("cam_profiles").select(PROF_COLS).eq("username", username).maybeSingle();
   if (prof && me && prof.id === me.id) Object.assign(me, prof);
   if (!prof){ const e = el("div", "empty"); e.append(el("h2", "", "No one goes by @" + username + " here.")); main.appendChild(e); return; }
   const { data: posts } = await sb.from("cam_posts").select("id, kind, path, poster, fps, bounce, frames, look, grade, caption, like_count").eq("user_id", prof.id).eq("hidden", false).order("created_at", { ascending: false }).limit(90);
@@ -2243,12 +2589,17 @@ async function renderProfile(username){
   const np = el("span", "stat"); np.append(el("b", "", String(list.length)), document.createTextNode(list.length === 1 ? " post" : " posts"));
   stats.append(np, el("span", "", "·"), countBtn(prof.id, "followers", prof.follower_count, () => followList(prof, "followers")), el("span", "", "·"), countBtn(prof.id, "following", prof.following_count, () => followList(prof, "following")));
   who.append(el("h1", "", "@" + prof.username), stats);
+  const bn = bannerEl(prof); if (bn){ head.classList.add("has-bn"); head.append(bn, el("div", "bn-sp")); }
   top.append(avatarEl(prof, 88), who); head.appendChild(top);
+
   if (prof.bio){ const b = el("p", "bio"); b.appendChild(richText(prof.bio)); head.appendChild(b); }
   const acts = el("div", "acts");
   if (me && me.id === prof.id){
     acts.append(btn("btn", "Edit profile", () => editProfile(false)), btn("btn", "Log out", async () => { await sb.auth.signOut(); me = null; liked.clear(); following.clear(); reposted.clear(); toast("Logged out"); go("feed"); }));
-  } else acts.appendChild(followBtn(prof, "prof"));
+  } else {
+    const more = btn("icon-btn prof-more", "", () => profMenu(prof), "More options for @" + prof.username); more.appendChild(icon(IC.dots));
+    acts.append(followBtn(prof, "prof"), more);
+  }
   head.appendChild(acts);
   main.appendChild(head);
   const pkey = "cam-ptab-" + prof.username; let ptab = "posts"; try { if (sessionStorage.getItem(pkey) === "reposts") ptab = "reposts"; } catch (_){}
@@ -2311,7 +2662,7 @@ function go(r){ if (location.hash !== "#" + r) location.hash = r; else route(); 
 function route(){
   const h = decodeURIComponent(location.hash.slice(1)) || "feed";
   document.querySelectorAll(".nav-tab").forEach(b => {
-    const on = (b.dataset.go === "me" && (h === "me" || (me && h === "u/" + me.username))) || (b.dataset.go === "feed" && (h === "feed" || h.startsWith("p/")));
+    const on = (b.dataset.go === "me" && (h === "me" || (me && h === "u/" + me.username))) || (b.dataset.go === "feed" && (h === "feed" || h === "search" || h.startsWith("p/")));
     if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   });
   if (h === "camera"){ if ($("review").hidden && $("cam").hidden) openCam(); return; }
