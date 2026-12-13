@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>21 Cam</title>
-<meta name="description" content="Press Start. The camera takes 21 photos of you and turns them into a loop. Pick a filter, post it to the feed.">
+<meta name="description" content="Press Start. The camera takes 21 photos of you and turns them into a post. Pick a filter, post it to the feed.">
 <meta name="theme-color" content="#000000">
 <meta property="og:title" content="21 Cam">
-<meta property="og:description" content="21 photos. One loop.">
+<meta property="og:description" content="21 photos. One post.">
 <meta property="og:image" content="https://21galleries.github.io/21galleries/cam/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
@@ -254,11 +254,11 @@ main{max-width:560px;margin:0 auto;padding-bottom:calc(var(--nav) + var(--sb) + 
 <section class="screen review" id="review" hidden aria-labelledby="rvTitle">
   <div class="s-top">
     <a class="logo" href="#feed" aria-label="21 Cam home">21</a>
-    <h2 class="vh" id="rvTitle" tabindex="-1">Your loop</h2>
-    <div class="right"><button type="button" class="icon-btn" id="rvClose" aria-label="Discard this loop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <h2 class="vh" id="rvTitle" tabindex="-1">Your post</h2>
+    <div class="right"><button type="button" class="icon-btn" id="rvClose" aria-label="Discard this post"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   </div>
   <div class="rv-wrap">
-    <div class="rv-media" id="rvMedia"><canvas id="rvCanvas" width="720" height="900" role="img" aria-label="Your loop"></canvas></div>
+    <div class="rv-media" id="rvMedia"><canvas id="rvCanvas" width="720" height="900" role="img" aria-label="Your post"></canvas></div>
     <div class="rv-panel">
       <h3 id="rvFilterH">Filter</h3>
       <div class="chips" id="rvLooks" role="group" aria-labelledby="rvFilterH"></div>
@@ -1236,7 +1236,7 @@ function reviewLoop(){
 }
 function rvFaceHint(){
   const h = $("rvHint");
-  $("rvCanvas").setAttribute("aria-label", "Your loop with " + lookName(S.look, subOf(S)) + ", playing");
+  $("rvCanvas").setAttribute("aria-label", "Your post with " + lookName(S.look, subOf(S)) + ", playing");
   if (!rv.frames || S.look !== "hearteyes"){ h.textContent = ""; return; }
   if (flFailed){ h.textContent = flNote || "Heart Eyes couldn't load."; return; }
   if (!FL){ h.textContent = "Loading Heart Eyes…"; return; }
@@ -1358,7 +1358,7 @@ function download(file){
 async function postLoop(){
   const b = $("rvPost"); if (b.disabled) return;
   $("rvErr").textContent = "";
-  if (!(await needMe("Sign up to post your loop."))) return;
+  if (!(await needMe("Sign up to post."))) return;
   busy(b, "Posting…");
   const uploaded = [];
   try {
@@ -1369,7 +1369,7 @@ async function postLoop(){
     const files = [[base + "-sheet.jpg", sheetBlob, "image/jpeg"], [base + "-cover.jpg", coverBlob, "image/jpeg"], [base + "-clip." + a.clip.ext, a.clip.blob, a.clip.type]];
     for (const [path, blob, type] of files){
       const { error } = await sb.storage.from("cam").upload(path, blob, { contentType: type, cacheControl: "31536000", upsert: false });
-      if (error) throw new Error(/size|large/i.test(error.message) ? "That loop is too big to upload." : "Upload failed: " + error.message);
+      if (error) throw new Error(/size|large/i.test(error.message) ? "That post is too big to upload." : "Upload failed: " + error.message);
       uploaded.push(path);
     }
     const { error } = await sb.from("cam_posts").insert({
@@ -1551,14 +1551,14 @@ const liked = new Set();
 function postCard(p){
   const user = (p.cam_profiles && p.cam_profiles.username) || "someone";
   const art = el("article", "post"); art.dataset.id = p.id;
-  art.setAttribute("aria-label", "Loop by @" + user + ", " + agoLong(p.created_at));
+  art.setAttribute("aria-label", "Post by @" + user + ", " + agoLong(p.created_at));
   const head = el("div", "p-head");
   const ub = btn("p-user", "@" + user, () => go("u/" + user));
   const when = el("time", "p-when", ago(p.created_at)); when.dateTime = p.created_at; when.title = new Date(p.created_at).toLocaleString();
   const more = btn("icon-btn", "", () => postMenu(p, art), "More options"); more.appendChild(icon(IC.dots));
   head.append(ub, when, more);
   const media = el("div", "p-media");
-  const label = "Loop by @" + user + ", " + lookName(p.look, p.grade) + (p.caption ? ": " + p.caption : "");
+  const label = "Post by @" + user + ", " + lookName(p.look, p.grade) + (p.caption ? ": " + p.caption : "");
   if (p.kind === "loop"){ const L = makeLoop(p, label, true); media.appendChild(L.cv); }
   else { const im = el("img"); im.src = MEDIA + (p.poster || p.path); im.alt = label; im.loading = "lazy"; media.appendChild(im); }
   const burst = icon(IC.heart, true); burst.classList.add("burst"); media.appendChild(burst);
@@ -1582,7 +1582,7 @@ function postCard(p){
   return art;
 }
 async function toggleLike(p, b, cnt){
-  if (!(await needMe("Sign up to like loops."))) return;
+  if (!(await needMe("Sign up to like posts."))) return;
   const on = liked.has(p.id);
   if (on){ liked.delete(p.id); cnt.textContent = String(Math.max(0, +cnt.textContent - 1)); }
   else { liked.add(p.id); cnt.textContent = String(+cnt.textContent + 1); }
@@ -1674,7 +1674,7 @@ function clearMain(){ live.clear(); const m = $("main"); if (hasIO) m.querySelec
 let feedIO = null;
 async function renderFeed(){
   const main = clearMain();
-  main.appendChild(el("p", "lede", "Press Start. 21 photos become a loop."));
+  main.appendChild(el("p", "lede", "Press Start. 21 photos become one post."));
   const h1 = el("h1", "vh", "Feed"); main.prepend(h1);
   const list = el("div"); main.appendChild(list);
   const sentinel = el("div", "sentinel"); main.appendChild(sentinel);
@@ -1687,7 +1687,7 @@ async function renderFeed(){
     if (!main.contains(list)) return;
     if (error){ loading.textContent = "Couldn't load the feed. "; loading.appendChild(btn("link", "Try again", () => { loading.textContent = "Loading…"; page(); })); return; }
     if (from === 0 && !data.length){
-      loading.remove(); const e = el("div", "empty"); e.append(el("h2", "", "No loops yet."), el("p", "", "Be the first to post one."));
+      loading.remove(); const e = el("div", "empty"); e.append(el("h2", "", "No posts yet."), el("p", "", "Be the first to post one."));
       e.appendChild(btn("btn solid", "Start", () => go("camera"))); list.appendChild(e); done = true; return;
     }
     await markLiked(data.map(d => d.id));
@@ -1703,9 +1703,9 @@ async function renderFeed(){
 }
 async function renderPost(id){
   const main = clearMain();
-  main.appendChild(el("h1", "vh", "Loop"));
+  main.appendChild(el("h1", "vh", "Post"));
   const { data } = await sb.from("cam_posts").select(COLS).eq("id", id).maybeSingle();
-  if (!data){ const e = el("div", "empty"); e.append(el("h2", "", "This loop isn't here anymore.")); e.appendChild(btn("btn", "See the feed", () => go("feed"))); main.appendChild(e); return; }
+  if (!data){ const e = el("div", "empty"); e.append(el("h2", "", "This post isn't here anymore.")); e.appendChild(btn("btn", "See the feed", () => go("feed"))); main.appendChild(e); return; }
   await markLiked([data.id]); main.appendChild(postCard(data));
   const b = el("div", "empty"); b.style.padding = "28px 16px"; b.appendChild(btn("btn", "See the whole feed", () => go("feed"))); main.appendChild(b);
 }
@@ -1731,12 +1731,12 @@ async function renderProfile(username){
     head.appendChild(acts);
   }
   main.appendChild(head);
-  if (!list.length){ const e = el("div", "empty"); e.appendChild(el("p", "", me && me.id === prof.id ? "You haven't posted yet. Press Start." : "No loops yet.")); main.appendChild(e); return; }
+  if (!list.length){ const e = el("div", "empty"); e.appendChild(el("p", "", me && me.id === prof.id ? "You haven't posted yet. Press Start." : "No posts yet.")); main.appendChild(e); return; }
   const grid = el("div", "grid"); grid.setAttribute("role", "list");
   list.forEach(p => {
     const item = el("div"); item.setAttribute("role", "listitem"); item.style.display = "contents";
     const tile = btn("tile"); item.appendChild(tile);
-    tile.setAttribute("aria-label", "Open loop: " + lookName(p.look, p.grade) + (p.caption ? ", " + p.caption : ""));
+    tile.setAttribute("aria-label", "Open post: " + lookName(p.look, p.grade) + (p.caption ? ", " + p.caption : ""));
     const im = el("img"); im.src = MEDIA + (p.poster || p.path); im.alt = ""; im.loading = "lazy"; tile.appendChild(im);
     let L = null;
     const start = () => { if (p.kind !== "loop") return; if (!L){ L = makeLoop(p, "", false); L.cv.setAttribute("aria-hidden", "true"); L.cv.removeAttribute("role"); tile.appendChild(L.cv); }
@@ -1801,7 +1801,7 @@ swipe($("stage")); swipe($("rvMedia"));
 $("stageIn").addEventListener("keydown", e => { if (e.key === "ArrowRight"){ e.preventDefault(); stepLook(1); } if (e.key === "ArrowLeft"){ e.preventDefault(); stepLook(-1); } });
 $("rvCapIn").addEventListener("input", e => { $("rvCount").textContent = e.target.value.length + " / 220"; });
 $("rvRetake").addEventListener("click", () => { closeReview(); if (location.hash === "#camera") openCam(); else go("camera"); });
-$("rvClose").addEventListener("click", () => confirmSheet("Discard this loop?", "Your 21 photos will be thrown away.", "Discard", () => { closeReview(); leave(); }));
+$("rvClose").addEventListener("click", () => confirmSheet("Discard this post?", "Your 21 photos will be thrown away.", "Discard", () => { closeReview(); leave(); }));
 $("rvSave").addEventListener("click", save);
 $("rvPost").addEventListener("click", postLoop);
 document.addEventListener("visibilitychange", () => {

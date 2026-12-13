@@ -184,7 +184,7 @@ function camTick(now){
     L.x.drawImage(L.sheet, (i % 7) * 720, Math.floor(i / 7) * 900, 720, 900, 0, 0, 720, 900); });
 }
 function camLoop(p){
-  const cv = document.createElement("canvas"); cv.width = 720; cv.height = 900; cv.setAttribute("role", "img"); cv.setAttribute("aria-label", "Loop: " + camLook(p) + (p.caption ? ", " + p.caption : ""));
+  const cv = document.createElement("canvas"); cv.width = 720; cv.height = 900; cv.setAttribute("role", "img"); cv.setAttribute("aria-label", "Post: " + camLook(p) + (p.caption ? ", " + p.caption : ""));
   const n = p.frames || 21, seq = [...Array(n).keys()]; if (p.bounce) for (let i = n - 2; i > 0; i--) seq.push(i);
   const L = { cv, x: cv.getContext("2d"), p, fps: p.fps || 10, seq, last: -1, sheet: null }; cv._loop = L;
   if (p.poster){ const im = new Image(); im.onload = () => { if (L.last < 0) L.x.drawImage(im, 0, 0, 720, 900); }; im.src = CAM_MEDIA + p.poster; }
@@ -222,7 +222,7 @@ async function loadCam(){
     if (p.report_count || p.hidden) c.appendChild(el("p", "flag", (p.hidden ? "Hidden · " : "") + p.report_count + " report" + (p.report_count === 1 ? "" : "s") + (why[p.id] ? ": " + [...new Set(why[p.id])].join(", ") : "")));
     const row = el("div", "row");
     row.append(p.hidden ? camBtn("Put back up", "ok", { action: "cam_post", post_id: p.id, filter: "show" }) : camBtn("Hide", "", { action: "cam_post", post_id: p.id, filter: "hide" }),
-      camBtn("Delete", "no", { action: "cam_post", post_id: p.id, filter: "delete" }, "Delete this post for good? Its loop, cover and video file are removed too."),
+      camBtn("Delete", "no", { action: "cam_post", post_id: p.id, filter: "delete" }, "Delete this post for good? Its images and video file are removed too."),
       banned ? camBtn("Unban @" + user, "", { action: "cam_ban", user_id: p.user_id, banned: false })
              : camBtn("Ban @" + user, "no", { action: "cam_ban", user_id: p.user_id, banned: true }, "Ban @" + user + "? All their posts come down and they can't post or comment."));
     c.appendChild(row); grid.appendChild(c);
