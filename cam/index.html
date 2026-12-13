@@ -98,6 +98,49 @@ main{max-width:560px;margin:0 auto;padding-bottom:calc(var(--nav) + var(--sb) + 
 .tile img,.tile canvas{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
 .tile canvas{opacity:0}
 .tile.playing canvas{opacity:1}
+/* avatars, follows, feed tabs */
+.av{display:inline-grid;place-items:center;flex:none;border-radius:50%;overflow:hidden;background:#000;border:1px solid var(--line2);color:var(--fg);font-weight:600;line-height:1;-webkit-user-select:none;user-select:none}
+.av img{width:100%;height:100%;object-fit:cover;display:block}
+.p-user{display:inline-flex;align-items:center;gap:10px;min-width:0}
+.p-user > span:not(.av){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p-follow{background:none;border:0;padding:0 2px;min-height:44px;font-size:14px;font-weight:600;color:var(--fg);flex:none}
+.p-follow::before{content:"·";color:var(--g1);font-weight:400;margin-right:8px}
+.ftabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line)}
+.ftabs button{background:none;border:0;min-height:50px;font-size:15px;font-weight:500;color:var(--g1)}
+.ftabs button span{padding-bottom:4px;border-bottom:1px solid transparent}
+.ftabs button[aria-pressed="true"]{color:var(--fg)}
+.ftabs button[aria-pressed="true"] span{border-bottom-color:var(--fg)}
+.prof-top{display:flex;align-items:center;gap:18px}
+.prof-who{min-width:0}
+.prof .stats{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px}
+.stat{background:none;border:0;padding:0;color:inherit;font:inherit;display:inline-block;min-height:36px;line-height:36px}
+.stat b{color:var(--fg);font-weight:600}
+.stat:hover span{text-decoration:underline;text-underline-offset:3px}
+.prof .acts .btn{flex:1;max-width:220px}
+.bio a{text-decoration:underline;text-underline-offset:3px}
+.bio a.mention{text-decoration:none;font-weight:600}
+.ulist{list-style:none;margin:0;padding:0;text-align:left}
+.ulist li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.ulist li:last-child{border-bottom:0}
+.ulist .who{flex:1;min-width:0;display:flex;align-items:center;gap:12px;background:none;border:0;padding:0;text-align:left;min-height:52px;color:var(--fg)}
+.ulist .who > span:not(.av){display:block;min-width:0}
+.ulist .who b,.ulist .who small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ulist .who b{font-weight:600;font-size:15px}
+.ulist .who small{font-size:13px;color:var(--g1);margin-top:1px}
+.btn.fbtn{min-height:38px;padding:0 14px;font-size:14px;flex:none}
+.ulist-more{margin-top:12px}
+.sugg{max-width:420px;margin:26px auto 22px;border-top:1px solid var(--line)}
+.sugg-h{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--g1);margin:22px 0 2px!important;text-align:left}
+.ep-av{display:flex;align-items:center;gap:16px;margin:10px 0 2px}
+.ep-av .opts{display:flex;flex-wrap:wrap;gap:0 16px}
+.ep-av .link{font-size:14px}
+.bio-count{font-size:13px;color:var(--g1);text-align:right;font-variant-numeric:tabular-nums}
+.crop{position:relative;width:min(100%,340px);aspect-ratio:1;margin:8px auto 10px;touch-action:none;background:#0a0a0a;overflow:hidden;cursor:grab;border-radius:2px}
+.crop:active{cursor:grabbing}
+.crop canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.crop::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.62);outline:1px solid rgba(255,255,255,.75);pointer-events:none}
+.zoomrow{display:flex;align-items:center;gap:12px;margin:0 auto 6px;max-width:340px;font-size:13px;color:var(--g1)}
+.zoomrow input{flex:1;accent-color:#fff;min-height:44px}
 
 /* sheets */
 .sheet{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center}
@@ -1430,12 +1473,13 @@ async function postLoop(){
    Accounts
    =================================================================== */
 let me = null;
+const ME_COLS = "id, username, bio, avatar, follower_count, following_count, created_at";
 async function loadMe(){
   const { data } = await sb.auth.getSession();
   const u = data.session && data.session.user;
   if (!u){ me = null; return null; }
-  const { data: p } = await sb.from("cam_profiles").select("id, username, bio").eq("id", u.id).maybeSingle();
-  me = p || { id: u.id, username: (u.user_metadata && u.user_metadata.username) || "you", bio: "" };
+  const { data: p } = await sb.from("cam_profiles").select(ME_COLS).eq("id", u.id).maybeSingle();
+  me = p || { id: u.id, username: (u.user_metadata && u.user_metadata.username) || "you", bio: "", avatar: null, follower_count: 0, following_count: 0, created_at: new Date().toISOString() };
   return me;
 }
 async function needMe(reason){ if (me) return me; return await authSheet(reason); }
@@ -1461,7 +1505,7 @@ function sheet(title, build){
   document.addEventListener("keydown", onKey, true);
   build(card, close, fn => { onClose = fn; });
   wrap.appendChild(card); root.appendChild(wrap);
-  setTimeout(() => { const f = card.querySelector("input:not([type=checkbox]),textarea") || card.querySelector(".menu button, .btn") || x; if (f) f.focus(); }, 40);
+  setTimeout(() => { const f = card.querySelector("input:not([type=checkbox]):not([type=file]),textarea") || card.querySelector(".menu button, .btn") || x; if (f) f.focus(); }, 40);
   return close;
 }
 function rulesSheet(){
@@ -1509,6 +1553,7 @@ function authSheet(reason){
           // a failed check is not "taken": say so, and let sign-up try (the database still blocks duplicates)
           hU.textContent = error ? "Couldn't check this name right now. You can still try." : data ? "@" + iU.value + " is free" : "@" + iU.value + " is taken"; }, 300);
       });
+      let fresh = false;
       form.addEventListener("submit", async e => {
         e.preventDefault(); err.textContent = "";
         if (mode === "up" && !cb.checked){ err.textContent = "Tick the box to agree to the rules."; cb.focus(); return; }
@@ -1521,12 +1566,16 @@ function authSheet(reason){
             const { data, error } = await sb.auth.signUp({ email: iE.value.trim(), password: iP.value, options: { data: { username: iU.value } } });
             if (error) throw error;
             if (!data.session) throw new Error("Check your email to confirm your account, then log in.");
-            hit("cam_signup");
+            hit("cam_signup"); fresh = true;
           } else {
             const { error } = await sb.auth.signInWithPassword({ email: iE.value.trim(), password: iP.value });
             if (error) throw error;
           }
-          await loadMe(); done = true; resolve(me); close(); toast("You're in, @" + me.username);
+          await loadMe(); done = true; close(); toast("You're in, @" + me.username);
+          await refreshFollows();
+          // a new account gets the "Set up your profile" step, then goes back to whatever it was doing
+          if (fresh || needsSetup()) await editProfile(true);
+          resolve(me);
           if (current === "me") route();
         } catch (x){
           let m = (x && x.message) || "Something went wrong.";
@@ -1585,7 +1634,7 @@ function makeLoop(p, label, auto){
    Feed, posts, comments, profiles
    =================================================================== */
 const PAGE = 8;
-const COLS = "id, kind, path, poster, clip, width, height, caption, look, grade, frames, fps, bounce, like_count, comment_count, created_at, user_id, cam_profiles!cam_posts_user_id_fkey(username)";
+const COLS = "id, kind, path, poster, clip, width, height, caption, look, grade, frames, fps, bounce, like_count, comment_count, created_at, user_id, cam_profiles!cam_posts_user_id_fkey(username, avatar)";
 const liked = new Set();
 
 function postCard(p){
@@ -1593,10 +1642,11 @@ function postCard(p){
   const art = el("article", "post"); art.dataset.id = p.id;
   art.setAttribute("aria-label", "Post by @" + user + ", " + agoLong(p.created_at));
   const head = el("div", "p-head");
-  const ub = btn("p-user", "@" + user, () => go("u/" + user));
+  const who = { id: p.user_id, username: user, avatar: (p.cam_profiles || {}).avatar };
+  const ub = btn("p-user", "", () => go("u/" + user)); ub.append(avatarEl(who, 32), el("span", "", "@" + user));
   const when = el("time", "p-when", ago(p.created_at)); when.dateTime = p.created_at; when.title = new Date(p.created_at).toLocaleString();
   const more = btn("icon-btn", "", () => postMenu(p, art), "More options"); more.appendChild(icon(IC.dots));
-  head.append(ub, when, more);
+  head.append(ub, followBtn(who, "feed"), when, more);
   const media = el("div", "p-media");
   const label = "Post by @" + user + ", " + lookName(p.look, p.grade) + (p.caption ? ": " + p.caption : "");
   if (p.kind === "loop"){ const L = makeLoop(p, label, true); media.appendChild(L.cv); }
@@ -1682,13 +1732,13 @@ function comments(p, countEl){
     const form = el("form", "com-form"); const inp = el("input"); inp.maxLength = 300; inp.placeholder = "Add a comment"; inp.setAttribute("aria-label", "Add a comment"); inp.autocomplete = "off";
     const send = el("button", "btn solid", "Post"); send.type = "submit"; form.append(inp, send); card.appendChild(form);
     const load = async () => {
-      const { data } = await sb.from("cam_comments").select("id, body, created_at, user_id, cam_profiles!cam_comments_user_id_fkey(username)").eq("post_id", p.id).order("created_at", { ascending: true }).limit(200);
+      const { data } = await sb.from("cam_comments").select("id, body, created_at, user_id, cam_profiles!cam_comments_user_id_fkey(username, avatar)").eq("post_id", p.id).order("created_at", { ascending: true }).limit(200);
       ul.replaceChildren();
       if (!data || !data.length){ const li = el("li"); const s = el("span", "body", "No comments yet."); s.style.color = "var(--g1)"; li.appendChild(s); ul.appendChild(li); }
       (data || []).forEach(c => {
         const u = (c.cam_profiles && c.cam_profiles.username) || "someone";
         const li = el("li"), body = el("div", "body"); body.append(el("b", "", "@" + u), document.createTextNode(c.body), el("span", "when", ago(c.created_at)));
-        li.appendChild(body);
+        li.append(avatarEl({ id: c.user_id, username: u, avatar: (c.cam_profiles || {}).avatar }, 32), body);
         const mine = me && me.id === c.user_id;
         li.appendChild(btn("x", mine ? "Delete" : "Report", async () => {
           if (mine){ await sb.from("cam_comments").delete().eq("id", c.id); countEl.textContent = String(Math.max(0, +countEl.textContent - 1)); if (countEl._set) countEl._set(); load(); }
@@ -1710,27 +1760,339 @@ function comments(p, countEl){
   });
 }
 
+/* ===================================================================
+   People: profile photos, bios, follows
+   =================================================================== */
+/* A photo is saved twice: 400 × 400 for the profile page, and a 96 × 96 copy ("-s") for small spots. */
+const smallAv = path => path.replace(/\.jpg$/, "-s.jpg");
+function avatarEl(u, size){
+  const s = el("span", "av"); s.style.width = s.style.height = size + "px"; s.style.fontSize = Math.round(size * .42) + "px";
+  s.setAttribute("aria-hidden", "true"); s.dataset.size = size; if (u && u.id) s.dataset.avuid = u.id;
+  const letter = () => { s.replaceChildren(document.createTextNode(((u && u.username) || "?").charAt(0).toUpperCase())); };
+  if (u && u.avatar){
+    const im = el("img"); im.alt = ""; im.loading = "lazy"; im.decoding = "async"; im.width = im.height = size;
+    const small = size <= 48; let tries = small ? 2 : 1;
+    im.onerror = () => { if (--tries > 0) im.src = MEDIA + u.avatar; else letter(); };   // no small copy? use the big one, then the letter
+    im.src = MEDIA + (small ? smallAv(u.avatar) : u.avatar);
+    s.appendChild(im);
+  } else letter();
+  return s;
+}
+function refreshAvatars(u){ document.querySelectorAll('[data-avuid="' + u.id + '"]').forEach(n => n.replaceWith(avatarEl(u, +n.dataset.size))); }
+
+/* Bios: plain text, with @names and web links made into links. Never inserted as HTML. */
+const RICH = /(https?:\/\/[^\s<>"]+|www\.[^\s<>"]+)|(^|[^a-z0-9_.@\/])@([a-z0-9_.]{3,20})/gi;
+function richText(str){
+  const f = document.createDocumentFragment(); let i = 0, m; RICH.lastIndex = 0;
+  while ((m = RICH.exec(str))){
+    if (m[1]){
+      let url = m[1]; const t = url.match(/[.,!?;:)\]}'"]+$/); if (t) url = url.slice(0, -t[0].length);
+      const href = /^www\./i.test(url) ? "https://" + url : url; let ok = false;
+      try { const u = new URL(href); ok = (u.protocol === "https:" || u.protocol === "http:") && !!u.hostname; } catch (_){}
+      f.append(str.slice(i, m.index));
+      if (ok){ const a = el("a", "", url.replace(/^https?:\/\//i, "").replace(/\/$/, "")); a.href = href; a.target = "_blank"; a.rel = "noopener nofollow ugc"; f.append(a); }
+      else f.append(url);
+      i = m.index + url.length; RICH.lastIndex = Math.max(i, m.index + 1);
+    } else {
+      const at = m.index + m[2].length, name = m[3].toLowerCase().replace(/\.+$/, "");
+      if (name.length < 3){ RICH.lastIndex = at + 1; continue; }
+      f.append(str.slice(i, at));
+      const a = el("a", "mention", "@" + name); a.href = "#u/" + encodeURIComponent(name); f.append(a);
+      i = at + 1 + name.length; RICH.lastIndex = i;
+    }
+  }
+  f.append(str.slice(i));
+  return f;
+}
+
+/* Follows. `following` holds the people I follow that are on screen; every Follow button for a person updates together. */
+const following = new Set();
+async function markFollowing(ids){
+  if (!me) return;
+  ids = [...new Set(ids)].filter(id => id && id !== me.id);
+  for (let k = 0; k < ids.length; k += 100){
+    const { data } = await sb.from("cam_follows").select("followee_id").eq("follower_id", me.id).in("followee_id", ids.slice(k, k + 100));
+    (data || []).forEach(r => following.add(r.followee_id));
+  }
+}
+async function refreshFollows(){
+  following.clear();
+  const ids = [...new Set([...document.querySelectorAll("[data-fuid]")].map(b => b.dataset.fuid))];
+  await markFollowing(ids); ids.forEach(syncFollow);
+}
+function syncFollow(uid){ document.querySelectorAll('[data-fuid="' + uid + '"]').forEach(b => b._sync && b._sync()); }
+function bumpCount(uid, kind, d){
+  document.querySelectorAll('[data-cnt="' + kind + ":" + uid + '"]').forEach(b => { b._n = Math.max(0, (b._n || 0) + d); b._draw(); });
+}
+function countBtn(uid, kind, n, fn){
+  const b = btn("stat", "", fn); b.dataset.cnt = kind + ":" + uid; b._n = n || 0;
+  b._draw = () => { const word = kind === "followers" ? (b._n === 1 ? "follower" : "followers") : "following";
+    b.replaceChildren(el("b", "", String(b._n)), document.createTextNode(" "), el("span", "", word)); };
+  b._draw(); return b;
+}
+/* kind: "feed" (small text, hidden once you follow), "list" (small button) or "prof" (big button) */
+function followBtn(u, kind){
+  const b = btn(kind === "feed" ? "p-follow" : kind === "list" ? "btn fbtn" : "btn", "", () => toggleFollow(u));
+  b.dataset.fuid = u.id;
+  b._sync = () => {
+    const on = following.has(u.id), mine = me && me.id === u.id;
+    b.hidden = mine || (kind === "feed" && on);
+    b.textContent = on ? "Following" : "Follow";
+    b.classList.toggle("solid", kind !== "feed" && !on);
+    b.setAttribute("aria-label", (on ? "Following @" : "Follow @") + u.username);
+    if (kind !== "feed") b.setAttribute("aria-pressed", String(on));
+  };
+  b._sync(); return b;
+}
+async function toggleFollow(u){
+  const was = !!me;
+  if (!(await needMe("Sign up to follow @" + u.username + "."))) return;
+  if (!was){ await markFollowing([u.id]); syncFollow(u.id); if (following.has(u.id) || u.id === me.id) return; }
+  if (u.id === me.id) return;
+  if (following.has(u.id)) confirmSheet("Unfollow @" + u.username + "?", "Their posts will stop showing in your Following feed.", "Unfollow", () => setFollow(u, false));
+  else setFollow(u, true);
+}
+async function setFollow(u, on){
+  if (following.has(u.id) === on) return;
+  const apply = v => { if (v) following.add(u.id); else following.delete(u.id);
+    const d = v ? 1 : -1; me.following_count = Math.max(0, (me.following_count || 0) + d);
+    bumpCount(u.id, "followers", d); bumpCount(me.id, "following", d); syncFollow(u.id); };
+  apply(on); announce(on ? "Following @" + u.username : "Unfollowed @" + u.username);
+  const r = on ? await sb.from("cam_follows").insert({ follower_id: me.id, followee_id: u.id })
+               : await sb.from("cam_follows").delete().eq("follower_id", me.id).eq("followee_id", u.id);
+  if (r.error && !(on && /duplicate/i.test(r.error.message))){
+    apply(!on);
+    toast(/200 people/.test(r.error.message) ? "You can follow up to 200 people an hour. Try again later." : on ? "Couldn't follow @" + u.username + ". Try again." : "Couldn't unfollow @" + u.username + ". Try again.");
+  }
+}
+function personRow(u, onOpen){
+  const li = el("li"), who = btn("who", "", () => { if (onOpen) onOpen(); go("u/" + u.username); });
+  const txt = el("span"); txt.append(el("b", "", "@" + u.username));
+  if (u.bio) txt.append(el("small", "", u.bio.replace(/\s+/g, " ")));
+  who.append(avatarEl(u, 44), txt); li.append(who, followBtn(u, "list"));
+  return li;
+}
+const LIST_PAGE = 30;
+function followList(prof, which){
+  sheet(which === "followers" ? "Followers" : "Following", (card, close) => {
+    const ul = el("ul", "ulist"); card.appendChild(ul);
+    const st = el("p", "loading", "Loading…"); st.setAttribute("role", "status"); card.appendChild(st);
+    const more = btn("btn block ulist-more", "Show more", () => load()); more.hidden = true; card.appendChild(more);
+    const side = which === "followers" ? "follower" : "followee", key = which === "followers" ? "followee_id" : "follower_id";
+    let from = 0, busyL = false;
+    const load = async () => {
+      if (busyL) return; busyL = true; more.disabled = true;
+      const { data, error } = await sb.from("cam_follows").select("created_at, p:cam_profiles!cam_follows_" + side + "_id_fkey(id, username, avatar, bio)")
+        .eq(key, prof.id).order("created_at", { ascending: false }).range(from, from + LIST_PAGE - 1);
+      busyL = false; more.disabled = false;
+      if (error){ st.hidden = false; st.textContent = "Couldn't load this list. "; st.appendChild(btn("link", "Try again", load)); return; }
+      const people = (data || []).map(r => r.p).filter(Boolean);
+      await markFollowing(people.map(p => p.id));
+      people.forEach(p => ul.appendChild(personRow(p, close)));
+      from += (data || []).length;
+      st.hidden = from > 0; if (!from) st.textContent = which === "followers" ? "No followers yet." : "Not following anyone yet.";
+      more.hidden = (data || []).length < LIST_PAGE;
+    };
+    load();
+  });
+}
+/* For an empty Following feed: people who posted lately that you don't follow yet, with @21galleries always offered. */
+async function suggestions(){
+  const [{ data: recent }, { data: house }] = await Promise.all([
+    sb.from("cam_posts").select("user_id, cam_profiles!cam_posts_user_id_fkey(id, username, avatar, bio)").eq("hidden", false).order("created_at", { ascending: false }).limit(80),
+    sb.from("cam_profiles").select("id, username, avatar, bio").eq("username", "21galleries").maybeSingle(),
+  ]);
+  const seen = new Set(), list = [];
+  [house, ...(recent || []).map(r => r.cam_profiles)].forEach(p => { if (p && p.id && !seen.has(p.id) && (!me || p.id !== me.id)){ seen.add(p.id); list.push(p); } });
+  await markFollowing(list.map(p => p.id));
+  return list.filter(p => !following.has(p.id)).slice(0, 8);
+}
+
+/* Profile photo: pick or take one, then drag and pinch it into the circle. Gives a 400 × 400 JPEG. */
+function cropPhoto(file){
+  return new Promise(resolve => {
+    if (!file) return resolve(null);
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onerror = () => { URL.revokeObjectURL(url); toast("Couldn't open that photo. Try a JPEG or PNG."); resolve(null); };
+    img.onload = () => {
+      let out = null;
+      sheet("Move and scale", (card, close, onClose) => {
+        onClose(() => { URL.revokeObjectURL(url); resolve(out); });
+        card.appendChild(el("p", "", "Drag to move. Pinch, scroll or use the slider to zoom."));
+        const S = 600, box = el("div", "crop"), cv = canvas(S, S), x = cv.getContext("2d");
+        box.tabIndex = 0; box.setAttribute("role", "img"); box.setAttribute("aria-label", "Photo preview. Arrow keys move it, plus and minus zoom.");
+        box.appendChild(cv); card.appendChild(box);
+        const iw = img.naturalWidth, ih = img.naturalHeight, base = Math.min(iw, ih);
+        let z = 1, cx = iw / 2, cy = ih / 2;
+        const half = () => base / 2 / z;                       // half the visible square, in photo pixels
+        const clamp = () => { const h = half(); cx = Math.min(Math.max(cx, h), iw - h); cy = Math.min(Math.max(cy, h), ih - h); };
+        const draw = () => { clamp(); const h = half(); x.fillStyle = "#000"; x.fillRect(0, 0, S, S); x.drawImage(img, cx - h, cy - h, h * 2, h * 2, 0, 0, S, S); };
+        const zr = el("div", "zoomrow"), zl = el("label", "", "Zoom"), zi = el("input"); zi.type = "range"; zi.min = "100"; zi.max = "500"; zi.value = "100"; zi.id = "cropZoom"; zl.htmlFor = "cropZoom";
+        zr.append(zl, zi); card.appendChild(zr);
+        const setZ = v => { z = Math.min(5, Math.max(1, v)); zi.value = String(Math.round(z * 100)); draw(); };
+        zi.addEventListener("input", () => setZ(+zi.value / 100));
+        const pts = new Map(); let last = null;
+        const perPx = () => (half() * 2) / box.getBoundingClientRect().width;   // photo pixels per screen pixel
+        const snap = () => { const a = [...pts.values()]; if (a.length === 1) return { x: a[0].x, y: a[0].y, d: 0 };
+          return { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2, d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) }; };
+        box.addEventListener("pointerdown", e => { box.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); last = snap(); e.preventDefault(); });
+        box.addEventListener("pointermove", e => {
+          if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          const now = snap(), k = perPx();
+          cx -= (now.x - last.x) * k; cy -= (now.y - last.y) * k;
+          if (now.d && last.d) z = Math.min(5, Math.max(1, z * now.d / last.d)), zi.value = String(Math.round(z * 100));
+          last = now; draw();
+        });
+        const up = e => { pts.delete(e.pointerId); last = pts.size ? snap() : null; };
+        box.addEventListener("pointerup", up); box.addEventListener("pointercancel", up);
+        box.addEventListener("wheel", e => { e.preventDefault(); setZ(z * Math.exp(-e.deltaY * .0015)); }, { passive: false });
+        box.addEventListener("keydown", e => {
+          const step = half() * .08, mv = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+          if (mv){ e.preventDefault(); cx += mv[0]; cy += mv[1]; draw(); }
+          else if (e.key === "+" || e.key === "="){ e.preventDefault(); setZ(z * 1.1); }
+          else if (e.key === "-"){ e.preventDefault(); setZ(z / 1.1); }
+        });
+        draw();
+        const row = el("div", "twobtn"), use = btn("btn solid", "Use photo", async () => {
+          use.disabled = true; clamp(); const h = half(), o = canvas(400, 400), ox = o.getContext("2d");
+          ox.imageSmoothingQuality = "high"; ox.drawImage(img, cx - h, cy - h, h * 2, h * 2, 0, 0, 400, 400);
+          try { out = await toBlob(o, "image/jpeg", .9); } catch (_){ out = null; }
+          close();
+        });
+        row.append(btn("btn", "Cancel", close), use); card.appendChild(row);
+      });
+    };
+    img.src = url;
+  });
+}
+async function smallCopy(blob){
+  const im = await createImageBitmap(blob), c = canvas(96, 96), x = c.getContext("2d");
+  x.imageSmoothingQuality = "high"; x.drawImage(im, 0, 0, 96, 96); if (im.close) im.close();
+  return toBlob(c, "image/jpeg", .86);
+}
+const setupKey = () => "cam-setup-" + me.id;
+function needsSetup(){
+  if (!me || me.avatar || me.bio) return false;
+  try { if (localStorage.getItem(setupKey())) return false; } catch (_){ return false; }
+  return Date.now() - new Date(me.created_at).getTime() < 7 * 864e5;   // only new accounts
+}
+/* Edit profile (and, for new accounts, "Set up your profile"): photo + bio. Nothing changes until Save. */
+function editProfile(setup){
+  if (setup){ try { localStorage.setItem(setupKey(), "1"); } catch (_){} }
+  return new Promise(resolve => {
+    sheet(setup ? "Set up your profile" : "Edit profile", (card, close, onClose) => {
+      onClose(() => { if (pend && pend.url) URL.revokeObjectURL(pend.url); resolve(); });
+      if (setup) card.appendChild(el("p", "", "Add a photo and a few words about you. You can change both any time."));
+      let pend = null;   // { blob, url } for a new photo, "remove" to take it off
+      const wrap = el("div", "ep-av"), slot = el("span"), opts = el("div", "opts");
+      const pick = el("input"), snap = el("input");
+      [pick, snap].forEach(i => { i.type = "file"; i.accept = "image/*"; i.hidden = true; i.addEventListener("change", async () => {
+        const f = i.files && i.files[0]; i.value = ""; const blob = await cropPhoto(f);
+        if (blob){ if (pend && pend.url) URL.revokeObjectURL(pend.url); pend = { blob, url: URL.createObjectURL(blob) }; show(); }
+      }); });
+      snap.setAttribute("capture", "user");
+      const bPick = btn("link", "Choose photo", () => pick.click()), bSnap = btn("link", "Take photo", () => snap.click()), bRm = btn("link", "Remove photo", () => { pend = "remove"; show(); });
+      if (!coarse) bSnap.hidden = true;     // on a computer "Take photo" would only open the file picker
+      opts.append(bPick, bSnap, bRm); wrap.append(slot, opts, pick, snap); card.appendChild(wrap);
+      const show = () => {
+        const has = pend === "remove" ? false : !!(pend || me.avatar);
+        let av;
+        if (pend && pend.url){ av = el("span", "av"); av.style.width = av.style.height = "88px"; const im = el("img"); im.src = pend.url; im.alt = ""; av.appendChild(im); }
+        else av = avatarEl(pend === "remove" ? { username: me.username } : me, 88);
+        slot.replaceChildren(av); bRm.hidden = !has; bPick.textContent = has ? "Change photo" : "Choose photo";
+      };
+      show();
+      const f = el("form"), fl = el("div", "field"), lb = el("label", "", "Bio"), ta = el("textarea"), cnt = el("span", "bio-count");
+      ta.id = "bioIn"; lb.htmlFor = "bioIn"; ta.maxLength = 150; ta.value = me.bio || ""; ta.rows = 3; ta.placeholder = "A few words about you";
+      cnt.id = "bioCount"; cnt.setAttribute("aria-live", "polite"); ta.setAttribute("aria-describedby", "bioCount");
+      const upd = () => { cnt.textContent = ta.value.length + " / 150"; }; ta.addEventListener("input", upd); upd();
+      fl.append(lb, ta, cnt);
+      const err = el("div", "err"); err.setAttribute("role", "alert");
+      const save = el("button", "btn solid" + (setup ? "" : " block"), "Save"); save.type = "submit";
+      f.append(fl, err);
+      if (setup){ const row = el("div", "twobtn"); row.append(btn("btn", "Skip", close), save); f.appendChild(row); } else f.appendChild(save);
+      card.appendChild(f);
+      f.addEventListener("submit", async e => {
+        e.preventDefault(); err.textContent = ""; save.disabled = true; save.textContent = "Saving…";
+        const bio = ta.value.replace(/\r/g, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, 150);
+        const old = me.avatar, put = [];
+        try {
+          const row = { bio };
+          if (pend === "remove") row.avatar = null;
+          else if (pend){
+            const path = me.id + "/avatar-" + Date.now().toString(36) + ".jpg", small = await smallCopy(pend.blob);
+            for (const [p, b] of [[path, pend.blob], [smallAv(path), small]]){
+              const { error } = await sb.storage.from("cam").upload(p, b, { contentType: "image/jpeg", cacheControl: "31536000", upsert: false });
+              if (error) throw new Error("Couldn't upload the photo. " + error.message);
+              put.push(p);
+            }
+            row.avatar = path;
+          }
+          const { error } = await sb.from("cam_profiles").update(row).eq("id", me.id);
+          if (error) throw new Error("Couldn't save your profile. Try again.");
+          if (pend && old) sb.storage.from("cam").remove([old, smallAv(old)]);   // the old photo goes
+          me.bio = bio; if ("avatar" in row) me.avatar = row.avatar;
+          if (pend) refreshAvatars(me);
+          close(); toast(setup ? "Profile set up" : "Profile saved");
+          if (!setup && (current === "me" || current === "u/" + me.username)) route();
+        } catch (x){
+          if (put.length) sb.storage.from("cam").remove(put);
+          err.textContent = x.message || "Couldn't save your profile."; save.disabled = false; save.textContent = "Save";
+        }
+      });
+    });
+  });
+}
+
 function clearMain(){ live.clear(); const m = $("main"); if (hasIO) m.querySelectorAll("canvas").forEach(c => { nearIO.unobserve(c); seeIO.unobserve(c); }); m.replaceChildren(); return m; }
 let feedIO = null;
+function feedTab(){
+  if (!me) return "explore";
+  let t = null; try { t = localStorage.getItem("cam-tab"); } catch (_){}
+  if (t === "following" || t === "explore") return t;
+  return me.following_count > 0 ? "following" : "explore";
+}
+function setFeedTab(t){ try { localStorage.setItem("cam-tab", t); } catch (_){} if (current === "feed") renderFeed(); }
 async function renderFeed(){
-  const main = clearMain();
-  main.appendChild(el("p", "lede", "Press Start. 21 photos become one post."));
-  const h1 = el("h1", "vh", "Feed"); main.prepend(h1);
+  const main = clearMain(), tab = feedTab();
+  const h1 = el("h1", "vh", "Feed"); main.appendChild(h1);
+  const tabs = el("div", "ftabs"); tabs.setAttribute("role", "group"); tabs.setAttribute("aria-label", "Which posts");
+  [["following", "Following"], ["explore", "Explore"]].forEach(([k, label]) => {
+    const b = btn("", "", async () => {
+      if (k === tab) return;
+      if (k === "following" && !(await needMe("Sign up to follow people and see their posts here."))) return;
+      setFeedTab(k);
+    });
+    b.dataset.tab = k; b.setAttribute("aria-pressed", String(k === tab)); b.appendChild(el("span", "", label)); tabs.appendChild(b);
+  });
+  main.appendChild(tabs);
+  if (tab === "explore") main.appendChild(el("p", "lede", "Press Start. 21 photos become one post."));
   const list = el("div"); main.appendChild(list);
   const sentinel = el("div", "sentinel"); main.appendChild(sentinel);
   const loading = el("p", "loading", "Loading…"); loading.setAttribute("role", "status"); main.appendChild(loading);
   let from = 0, done = false, busyF = false;
   const page = async () => {
     if (busyF || done) return; busyF = true;
-    const { data, error } = await sb.from("cam_posts").select(COLS).eq("hidden", false).order("created_at", { ascending: false }).range(from, from + PAGE - 1);
+    let { data, error } = tab === "following"
+      ? await sb.rpc("cam_following_feed", { p_limit: PAGE, p_offset: from })
+      : await sb.from("cam_posts").select(COLS).eq("hidden", false).order("created_at", { ascending: false }).range(from, from + PAGE - 1);
     busyF = false;
     if (!main.contains(list)) return;
+    if (!error && tab === "following") data = data.map(r => Object.assign({}, r, { cam_profiles: { username: r.username, avatar: r.avatar } }));
     if (error){ loading.textContent = "Couldn't load the feed. "; loading.appendChild(btn("link", "Try again", () => { loading.textContent = "Loading…"; page(); })); return; }
+    if (from === 0 && !data.length && tab === "following"){
+      done = true; const e = el("div", "empty"); e.append(el("h2", "", "Follow people to see their posts here"));
+      const sg = await suggestions().catch(() => []);
+      loading.remove();
+      if (sg.length){ const box = el("div", "sugg"); box.append(el("p", "sugg-h", "People posting on 21 Cam")); const ul = el("ul", "ulist"); sg.forEach(p => ul.appendChild(personRow(p))); box.appendChild(ul); e.appendChild(box); }
+      else e.appendChild(el("p", "", "Find people in Explore and follow them."));
+      e.appendChild(btn("btn solid", "Go to Explore", () => setFeedTab("explore"))); list.appendChild(e); return;
+    }
     if (from === 0 && !data.length){
       loading.remove(); const e = el("div", "empty"); e.append(el("h2", "", "No posts yet."), el("p", "", "Be the first to post one."));
       e.appendChild(btn("btn solid", "Start", () => go("camera"))); list.appendChild(e); done = true; return;
     }
-    await markLiked(data.map(d => d.id));
+    await Promise.all([markLiked(data.map(d => d.id)), markFollowing(data.map(d => d.user_id))]);
     data.forEach(p => list.appendChild(postCard(p)));
     from += data.length;
     if (data.length < PAGE){ done = true; loading.remove(); }
@@ -1746,7 +2108,7 @@ async function renderPost(id){
   main.appendChild(el("h1", "vh", "Post"));
   const { data } = await sb.from("cam_posts").select(COLS).eq("id", id).maybeSingle();
   if (!data){ const e = el("div", "empty"); e.append(el("h2", "", "This post isn't here anymore.")); e.appendChild(btn("btn", "See the feed", () => go("feed"))); main.appendChild(e); return; }
-  await markLiked([data.id]); main.appendChild(postCard(data));
+  await Promise.all([markLiked([data.id]), markFollowing([data.user_id])]); main.appendChild(postCard(data));
   const b = el("div", "empty"); b.style.padding = "28px 16px"; b.appendChild(btn("btn", "See the whole feed", () => go("feed"))); main.appendChild(b);
 }
 async function renderProfile(username){
@@ -1758,18 +2120,23 @@ async function renderProfile(username){
     }
     username = me.username;
   }
-  const { data: prof } = await sb.from("cam_profiles").select("id, username, bio, created_at").eq("username", username).maybeSingle();
+  const { data: prof } = await sb.from("cam_profiles").select(ME_COLS).eq("username", username).maybeSingle();
+  if (prof && me && prof.id === me.id) Object.assign(me, prof);
   if (!prof){ const e = el("div", "empty"); e.append(el("h2", "", "No one goes by @" + username + " here.")); main.appendChild(e); return; }
   const { data: posts } = await sb.from("cam_posts").select("id, kind, path, poster, fps, bounce, frames, look, grade, caption, like_count").eq("user_id", prof.id).eq("hidden", false).order("created_at", { ascending: false }).limit(90);
-  const list = posts || [], likes = list.reduce((a, p) => a + (p.like_count || 0), 0);
-  const head = el("section", "prof");
-  head.append(el("h1", "", "@" + prof.username), el("div", "stats", list.length + (list.length === 1 ? " post" : " posts") + " · " + likes + (likes === 1 ? " like" : " likes")));
-  if (prof.bio) head.appendChild(el("p", "bio", prof.bio));
+  const list = posts || [];
+  if (me && me.id !== prof.id) await markFollowing([prof.id]);
+  const head = el("section", "prof"), top = el("div", "prof-top"), who = el("div", "prof-who"), stats = el("div", "stats");
+  const np = el("span", "stat"); np.append(el("b", "", String(list.length)), document.createTextNode(list.length === 1 ? " post" : " posts"));
+  stats.append(np, el("span", "", "·"), countBtn(prof.id, "followers", prof.follower_count, () => followList(prof, "followers")), el("span", "", "·"), countBtn(prof.id, "following", prof.following_count, () => followList(prof, "following")));
+  who.append(el("h1", "", "@" + prof.username), stats);
+  top.append(avatarEl(prof, 88), who); head.appendChild(top);
+  if (prof.bio){ const b = el("p", "bio"); b.appendChild(richText(prof.bio)); head.appendChild(b); }
+  const acts = el("div", "acts");
   if (me && me.id === prof.id){
-    const acts = el("div", "acts");
-    acts.append(btn("btn", "Edit bio", editBio), btn("btn", "Log out", async () => { await sb.auth.signOut(); me = null; liked.clear(); toast("Logged out"); go("feed"); }));
-    head.appendChild(acts);
-  }
+    acts.append(btn("btn", "Edit profile", () => editProfile(false)), btn("btn", "Log out", async () => { await sb.auth.signOut(); me = null; liked.clear(); following.clear(); toast("Logged out"); go("feed"); }));
+  } else acts.appendChild(followBtn(prof, "prof"));
+  head.appendChild(acts);
   main.appendChild(head);
   if (!list.length){ const e = el("div", "empty"); e.appendChild(el("p", "", me && me.id === prof.id ? "You haven't posted yet. Press Start." : "No posts yet.")); main.appendChild(e); return; }
   const grid = el("div", "grid"); grid.setAttribute("role", "list");
@@ -1795,15 +2162,6 @@ async function renderProfile(username){
     grid.appendChild(item);
   });
   main.appendChild(grid);
-}
-function editBio(){
-  sheet("Your bio", (card, close) => {
-    const f = el("form"), fl = el("div", "field"), lb = el("label", "", "Bio (up to 150 characters)"), ta = el("textarea"); ta.id = "bioIn"; lb.htmlFor = "bioIn"; ta.maxLength = 150; ta.value = me.bio || "";
-    fl.append(lb, ta); const save = el("button", "btn solid block", "Save"); save.type = "submit"; f.append(fl, save); card.appendChild(f);
-    f.addEventListener("submit", async e => { e.preventDefault(); const bio = ta.value.trim();
-      const { error } = await sb.from("cam_profiles").update({ bio }).eq("id", me.id);
-      if (error) return toast("Couldn't save it."); me.bio = bio; close(); route(); });
-  });
 }
 
 /* ===================================================================
@@ -1854,9 +2212,9 @@ document.addEventListener("visibilitychange", () => {
 });
 
 hit("cam_view");
-sb.auth.onAuthStateChange(ev => { if (ev === "SIGNED_OUT") me = null; });
+sb.auth.onAuthStateChange(ev => { if (ev === "SIGNED_OUT"){ me = null; following.clear(); } });
 loadMe().catch(() => {}).finally(route);
-window.__cam = { S, P, cam, rv, A, ensureAssets, pickMime, render, fromLibrary, openReview, loadFaces, loadLut, lutId, ensureFaces, frameOpts, needFaces, findSpots, LUTS, get FL(){ return FL; }, get flNote(){ return flNote; }, GL };
+window.__cam = { richText, following, get me(){ return me; }, S, P, cam, rv, A, ensureAssets, pickMime, render, fromLibrary, openReview, loadFaces, loadLut, lutId, ensureFaces, frameOpts, needFaces, findSpots, LUTS, get FL(){ return FL; }, get flNote(){ return flNote; }, GL };
 })();
 </script>
 </body>

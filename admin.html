@@ -64,6 +64,12 @@ dialog::backdrop{background:rgba(20,22,26,.85)}
 .campics .card{margin:0;padding:.7rem}
 .campics img,.campics video,.campics canvas{width:100%;aspect-ratio:4/5;object-fit:cover;background:#111;border-radius:2px;display:block;margin-bottom:.5rem}
 .campics .row .b{min-height:36px;padding:.3rem .7rem;font-size:.82rem}
+.cav{display:inline-grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;overflow:hidden;background:#000;border:1px solid var(--rule);color:#fff;font-size:.75rem;font-weight:600;vertical-align:middle;margin-right:.45rem}
+.cav img{width:100%;height:100%;object-fit:cover;display:block}
+.cwho{display:flex;align-items:center;flex-wrap:wrap;gap:.2rem 0}
+.people li{grid-template-columns:auto 1fr auto;align-items:center}
+.people .cav{width:40px;height:40px;font-size:1rem}
+.people small{display:block;color:var(--dim);white-space:pre-wrap;overflow-wrap:anywhere}
 .flag{color:#8a1f1f;font-weight:500;font-size:.85rem}
 </style>
 </head>
@@ -79,7 +85,7 @@ dialog::backdrop{background:rgba(20,22,26,.85)}
   <p class="msg" id="msg" role="status" aria-live="polite"></p>
   <section id="cam" hidden><h2>21 Cam</h2>
     <p class="meta">Posts go live right away. One that 3 people report is hidden until you look at it. Banning someone hides all their posts and stops them posting.</p>
-    <div class="range" role="group" aria-label="Which posts"><button class="b" type="button" data-cam="reported" aria-pressed="true">Reported</button><button class="b" type="button" data-cam="recent">Newest</button><a class="b" href="cam/" target="_blank" rel="noopener">Open 21 Cam</a></div>
+    <div class="range" role="group" aria-label="Which posts"><button class="b" type="button" data-cam="reported" aria-pressed="true">Reported</button><button class="b" type="button" data-cam="recent">Newest</button><button class="b" type="button" data-cam="people">People</button><a class="b" href="cam/" target="_blank" rel="noopener">Open 21 Cam</a></div>
     <div id="camBody"><p class="empty">Loading…</p></div>
   </section>
   <section id="club" hidden><h2>Print Club</h2><div id="clubBody"></div></section>
@@ -192,6 +198,24 @@ function camLoop(p){
   if (camSee) camSee.observe(cv);
   return cv;
 }
+/* profile photo (the small copy, falling back to the big one, then the first letter) */
+function camAv(u){
+  const s = el("span", "cav"); s.setAttribute("aria-hidden", "true");
+  const letter = () => { s.replaceChildren(document.createTextNode(((u && u.username) || "?").charAt(0).toUpperCase())); };
+  if (u && u.avatar){ const im = el("img"); im.alt = ""; im.loading = "lazy"; let tries = 2;
+    im.onerror = () => { if (--tries > 0) im.src = CAM_MEDIA + u.avatar; else letter(); };
+    im.src = CAM_MEDIA + u.avatar.replace(/\.jpg$/, "-s.jpg"); s.appendChild(im); }
+  else letter();
+  return s;
+}
+const camFollowers = n => (n || 0) + ((n || 0) === 1 ? " follower" : " followers");
+/* "Remove photo" and "Clear bio" for one person */
+function camProfileBtns(u, id){
+  const out = [];
+  if (u.avatar) out.push(camBtn("Remove photo", "", { action: "cam_profile", user_id: id, filter: "avatar" }, "Remove @" + u.username + "'s profile photo?"));
+  if (u.bio) out.push(camBtn("Clear bio", "", { action: "cam_profile", user_id: id, filter: "bio" }, "Clear @" + u.username + "'s bio?"));
+  return out;
+}
 function camBtn(label, cls, body, confirmText){
   const b = el("button", "b " + (cls || ""), label); b.type = "button";
   b.addEventListener("click", async () => {
@@ -206,6 +230,7 @@ async function loadCam(){
   const box = $("camBody"); box.replaceChildren();
   const tiles = el("div", "tiles"); tiles.append(tile(d.users || 0, "people with accounts"), tile(d.total || 0, "posts so far"), tile((d.banned || []).length, "banned"));
   box.appendChild(tiles);
+  if (camFilter === "people"){ camPeople(box, d); $("cam").hidden = false; return; }
   const why = {}; (d.reports || []).forEach(r => { (why[r.post_id] = why[r.post_id] || []).push(r.reason); });
   const posts = d.posts || [];
   box.appendChild(el("h3", "", camFilter === "reported" ? "Reported or hidden posts" : "Newest posts")).style.cssText = "font-family:var(--ui);font-size:.8rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin:1.4rem 0 .6rem";
@@ -217,15 +242,17 @@ async function loadCam(){
     if (p.kind === "loop") c.appendChild(camLoop(p));
     else if (p.kind === "clip"){ const v = el("video"); v.src = CAM_MEDIA + p.path; if (p.poster) v.poster = CAM_MEDIA + p.poster; v.controls = true; v.muted = true; v.playsInline = true; v.preload = "none"; c.appendChild(v); }
     else { const im = el("img"); im.src = CAM_MEDIA + p.path; im.alt = p.caption || "post"; im.loading = "lazy"; im.style.cursor = "zoom-in"; im.addEventListener("click", () => { $("zoomImg").src = im.src; $("zoom").showModal(); }); c.appendChild(im); }
+    const prof = p.cam_profiles || {};
     const u = el("a", "", "@" + user); u.href = "cam/#u/" + user; u.target = "_blank"; u.rel = "noopener";
-    const meta = el("p", "meta"); meta.append(u, " · " + when(p.created_at) + " · " + camLook(p) + " · ♥ " + p.like_count + " · 💬 " + p.comment_count); c.appendChild(meta);
+    const meta = el("p", "meta cwho"); meta.append(camAv(prof), u, " · " + camFollowers(prof.follower_count) + " · " + when(p.created_at) + " · " + camLook(p) + " · ♥ " + p.like_count + " · 💬 " + p.comment_count); c.appendChild(meta);
     if (p.caption) c.appendChild(el("p", "", "“" + p.caption + "”")).style.margin = "0 0 .4rem";
     if (p.report_count || p.hidden) c.appendChild(el("p", "flag", (p.hidden ? "Hidden · " : "") + p.report_count + " report" + (p.report_count === 1 ? "" : "s") + (why[p.id] ? ": " + [...new Set(why[p.id])].join(", ") : "")));
     const row = el("div", "row");
     row.append(p.hidden ? camBtn("Put back up", "ok", { action: "cam_post", post_id: p.id, filter: "show" }) : camBtn("Hide", "", { action: "cam_post", post_id: p.id, filter: "hide" }),
       camBtn("Delete", "no", { action: "cam_post", post_id: p.id, filter: "delete" }, "Delete this post for good? Its images and video file are removed too."),
       banned ? camBtn("Unban @" + user, "", { action: "cam_ban", user_id: p.user_id, banned: false })
-             : camBtn("Ban @" + user, "no", { action: "cam_ban", user_id: p.user_id, banned: true }, "Ban @" + user + "? All their posts come down and they can't post or comment."));
+             : camBtn("Ban @" + user, "no", { action: "cam_ban", user_id: p.user_id, banned: true }, "Ban @" + user + "? All their posts come down and they can't post or comment."),
+      ...camProfileBtns(prof, p.user_id));
     c.appendChild(row); grid.appendChild(c);
   });
   box.appendChild(grid);
@@ -233,7 +260,7 @@ async function loadCam(){
   if (coms.length){
     const h = el("h3", "", "Hidden comments (reported twice)"); h.style.cssText = "font-family:var(--ui);font-size:.8rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin:1.4rem 0 .6rem"; box.appendChild(h);
     const ul = el("ul", "list");
-    coms.forEach(cm => { const li = el("li"); li.append(el("span", "", "@" + ((cm.cam_profiles || {}).username || "?") + ": " + cm.body));
+    coms.forEach(cm => { const li = el("li"), sp = el("span", "cwho"); sp.append(camAv(cm.cam_profiles), "@" + ((cm.cam_profiles || {}).username || "?") + ": " + cm.body); li.append(sp);
       const r = el("span", "row"); r.append(camBtn("Put back", "", { action: "cam_comment", comment_id: cm.id, filter: "show" }), camBtn("Delete", "no", { action: "cam_comment", comment_id: cm.id, filter: "delete" })); li.appendChild(r); ul.appendChild(li); });
     box.appendChild(ul);
   }
@@ -241,10 +268,25 @@ async function loadCam(){
   if (bans.length){
     const h = el("h3", "", "Banned"); h.style.cssText = "font-family:var(--ui);font-size:.8rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin:1.4rem 0 .6rem"; box.appendChild(h);
     const ul = el("ul", "list");
-    bans.forEach(b => { const li = el("li"); li.append(el("span", "", "@" + b.username), camBtn("Unban", "", { action: "cam_ban", user_id: b.id, banned: false })); ul.appendChild(li); });
+    bans.forEach(b => { const li = el("li"), sp = el("span", "cwho"); sp.append(camAv(b), "@" + b.username); li.append(sp, camBtn("Unban", "", { action: "cam_ban", user_id: b.id, banned: false })); ul.appendChild(li); });
     box.appendChild(ul);
   }
   $("cam").hidden = false;
+}
+/* People: newest accounts with their photo, bio and follower count */
+function camPeople(box, d){
+  const h = el("h3", "", "People"); h.style.cssText = "font-family:var(--ui);font-size:.8rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin:1.4rem 0 .6rem"; box.appendChild(h);
+  const people = d.people || [];
+  if (!people.length){ box.appendChild(el("p", "empty", "No accounts yet.")); return; }
+  const ul = el("ul", "list people");
+  people.forEach(u => {
+    const li = el("li"), mid = el("span"), a = el("a", "", "@" + u.username); a.href = "cam/#u/" + u.username; a.target = "_blank"; a.rel = "noopener";
+    mid.append(a, " · " + camFollowers(u.follower_count) + " · " + (u.following_count || 0) + " following · joined " + when(u.created_at) + (u.banned ? " · banned" : ""));
+    if (u.bio) mid.appendChild(el("small", "", u.bio));
+    const r = el("span", "row"); r.append(...camProfileBtns(u, u.id));
+    li.append(camAv(u), mid, r); ul.appendChild(li);
+  });
+  box.appendChild(ul);
 }
 document.querySelectorAll("[data-cam]").forEach(b => b.addEventListener("click", () => {
   camFilter = b.dataset.cam;
