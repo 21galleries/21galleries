@@ -387,6 +387,22 @@ main{max-width:560px;margin:0 auto;padding-bottom:calc(var(--nav) + var(--sb) + 
 .ep-dm{margin:16px 0 4px;padding-top:14px;border-top:1px solid var(--line)}
 .ep-dm h3{margin:0 0 8px;font-size:14px;font-weight:600}
 .ep-dm .link{font-size:14px;margin-top:6px}
+/* early-member badge: "21 · #002" after a username */
+.uname{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;vertical-align:middle}
+.uname > .un-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:inherit}
+.mbadge{position:relative;flex:none;display:inline-flex;align-items:center;height:18px;padding:0 7px;margin:0;border:1px solid #fff;border-radius:999px;background:transparent;color:#fff;font-family:inherit;font-size:11px;font-weight:500;line-height:1;letter-spacing:.02em;white-space:nowrap;font-variant-numeric:tabular-nums;cursor:pointer;min-height:0;text-decoration:none}
+.mbadge::after{content:"";position:absolute;inset:-12px -4px}
+.mbadge[role=img]::after{display:none}   /* inside a row the row keeps its taps; the pill itself still opens the sheet */
+.mbadge.lg{height:24px;padding:0 10px;font-size:14px}
+.mbadge.xl{height:34px;padding:0 16px;font-size:20px;border-width:1.5px}
+.prof h1.uname{display:flex;overflow-wrap:normal}
+.coms .body .uname{margin-right:6px}
+.coms .body .uname b{margin-right:0}
+.p-rp .uname{gap:5px}
+.badge-note{color:var(--fg)!important}
+.mb-sheet{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.mb-sheet .mbadge{cursor:default}
+.mb-sheet .mbadge::after{display:none}
 @media (prefers-reduced-motion:reduce){ .card{animation:none} .burst.go{animation-duration:.01s} }
 </style>
 </head>
@@ -1616,7 +1632,7 @@ async function postLoop(){
    Accounts
    =================================================================== */
 let me = null;
-const ME_COLS = "id, username, bio, avatar, follower_count, following_count, created_at";
+const ME_COLS = "id, username, bio, avatar, follower_count, following_count, created_at, member_no";
 const PROF_COLS = ME_COLS + ", banner, banner_kind, banner_poster, banner_post_id, banner_focus, banner_post:cam_posts!cam_profiles_banner_post_id_fkey(id, kind, path, poster, fps, bounce, frames, user_id)";
 async function loadMe(){
   const { data } = await sb.auth.getSession();
@@ -1670,6 +1686,8 @@ function authSheet(reason){
       card.appendChild(el("p", "", reason || "Pick a username to post, like and comment."));
       const sw = el("div", "seg"); sw.setAttribute("role", "group"); sw.setAttribute("aria-label", "Sign up or log in");
       const bUp = btn("", "Sign up"), bIn = btn("", "Log in"); sw.append(bUp, bIn); card.appendChild(sw);
+      const bNote = el("p", "badge-note", "Sign up before launch to get a numbered early-member badge."); bNote.hidden = true; card.appendChild(bNote);
+      let bOpen = false;
       const form = el("form"); card.appendChild(form);
       const mk = (id, label, type, attrs) => { const f = el("div", "field"), l = el("label", "", label), i = el("input"); l.htmlFor = id; i.id = id; i.type = type; Object.assign(i, attrs || {}); f.append(l, i); return [f, i]; };
       const [fU, iU] = mk("auU", "Username", "text", { autocomplete: "username", autocapitalize: "none", spellcheck: false, maxLength: 20 });
@@ -1687,8 +1705,9 @@ function authSheet(reason){
       let mode = "up";
       const set = m => { mode = m; bUp.setAttribute("aria-pressed", String(m === "up")); bIn.setAttribute("aria-pressed", String(m === "in"));
         fU.hidden = chk.hidden = m === "in"; iU.required = m === "up"; iP.autocomplete = m === "up" ? "new-password" : "current-password";
-        hP.hidden = m === "in"; go_.textContent = m === "up" ? "Create account" : "Log in"; err.textContent = ""; };
+        hP.hidden = m === "in"; go_.textContent = m === "up" ? "Create account" : "Log in"; err.textContent = ""; bNote.hidden = !(bOpen && m === "up"); };
       bUp.addEventListener("click", () => set("up")); bIn.addEventListener("click", () => set("in")); set("up");
+      badgesOpen().then(o => { bOpen = o; bNote.hidden = !(bOpen && mode === "up"); });
       let tmr = 0, n = 0;
       iU.addEventListener("input", () => {
         iU.value = iU.value.toLowerCase().replace(/[^a-z0-9_.]/g, ""); clearTimeout(tmr); hU.textContent = ""; const my = ++n;
@@ -1779,7 +1798,7 @@ function makeLoop(p, label, auto){
    Feed, posts, comments, profiles
    =================================================================== */
 const PAGE = 8;
-const COLS = "id, kind, path, poster, clip, width, height, caption, look, grade, frames, fps, bounce, like_count, comment_count, repost_count, created_at, user_id, cam_profiles!cam_posts_user_id_fkey(username, avatar)";
+const COLS = "id, kind, path, poster, clip, width, height, caption, look, grade, frames, fps, bounce, like_count, comment_count, repost_count, created_at, user_id, cam_profiles!cam_posts_user_id_fkey(username, avatar, member_no)";
 const liked = new Set();
 
 const reposted = new Set();
@@ -1807,13 +1826,15 @@ function postCard(p, single){
   art.setAttribute("aria-label", (p.reposted_by ? "Reposted by @" + p.reposted_by + ". " : "") + "Post by @" + user + ", " + agoLong(p.created_at));
   if (p.reposted_by){
     const line = el("div", "p-rp"), others = p.reposted_others || 0;
-    line.append(icon(IC.repost), btn("link", "@" + p.reposted_by, () => go("u/" + p.reposted_by)),
+    const rpw = el("span", "uname"), rpl = btn("link un-t", "@" + p.reposted_by, () => go("u/" + p.reposted_by)); rpw.appendChild(rpl);
+    const rpb = badgeEl({ username: p.reposted_by, member_no: p.reposted_by_no }); if (rpb) rpw.appendChild(rpb);
+    line.append(icon(IC.repost), rpw,
       document.createTextNode((others ? " and " + others + (others === 1 ? " other" : " others") : "") + " reposted"));
     art.appendChild(line);
   }
   const head = el("div", "p-head");
-  const who = { id: p.user_id, username: user, avatar: (p.cam_profiles || {}).avatar };
-  const ub = btn("p-user", "", () => go("u/" + user)); ub.append(avatarEl(who, 32), el("span", "", "@" + user));
+  const who = { id: p.user_id, username: user, avatar: (p.cam_profiles || {}).avatar, member_no: (p.cam_profiles || {}).member_no };
+  const ub = btn("p-user", "", () => go("u/" + user)); ub.append(avatarEl(who, 32), nameEl("span", who, { inBtn: true }));
   const when = el("time", "p-when", ago(p.created_at)); when.dateTime = p.created_at; when.title = new Date(p.created_at).toLocaleString();
   const more = btn("icon-btn", "", () => postMenu(p, art), "More options"); more.appendChild(icon(IC.dots));
   head.append(ub, followBtn(who, "feed"), when, more);
@@ -1921,12 +1942,12 @@ function comments(p, countEl){
     const form = el("form", "com-form"); const inp = el("input"); inp.maxLength = 300; inp.placeholder = "Add a comment"; inp.setAttribute("aria-label", "Add a comment"); inp.autocomplete = "off";
     const send = el("button", "btn solid", "Post"); send.type = "submit"; form.append(inp, send); card.appendChild(form);
     const load = async () => {
-      const { data } = await sb.from("cam_comments").select("id, body, created_at, user_id, cam_profiles!cam_comments_user_id_fkey(username, avatar)").eq("post_id", p.id).order("created_at", { ascending: true }).limit(200);
+      const { data } = await sb.from("cam_comments").select("id, body, created_at, user_id, cam_profiles!cam_comments_user_id_fkey(username, avatar, member_no)").eq("post_id", p.id).order("created_at", { ascending: true }).limit(200);
       ul.replaceChildren();
       if (!data || !data.length){ const li = el("li"); const s = el("span", "body", "No comments yet."); s.style.color = "var(--g1)"; li.appendChild(s); ul.appendChild(li); }
       (data || []).forEach(c => {
         const u = (c.cam_profiles && c.cam_profiles.username) || "someone";
-        const li = el("li"), body = el("div", "body"); body.append(el("b", "", "@" + u), document.createTextNode(c.body), el("span", "when", ago(c.created_at)));
+        const li = el("li"), body = el("div", "body"); body.append(nameEl("span", { username: u, member_no: (c.cam_profiles || {}).member_no }), document.createTextNode(c.body), el("span", "when", ago(c.created_at)));
         li.append(avatarEl({ id: c.user_id, username: u, avatar: (c.cam_profiles || {}).avatar }, 32), body);
         const mine = me && me.id === c.user_id;
         li.appendChild(btn("x", mine ? "Delete" : "Report", async () => {
@@ -1954,6 +1975,46 @@ function comments(p, countEl){
    =================================================================== */
 /* A photo is saved twice: 400 × 400 for the profile page, and a 96 × 96 copy ("-s") for small spots. */
 const smallAv = path => path.replace(/\.jpg$/, "-s.jpg");
+/* ===================================================================
+   Early-member badge: "21 · #002" after a username, for accounts made before launch
+   =================================================================== */
+const badgeNo = n => n < 1000 ? String(n).padStart(3, "0") : String(n);
+const badgeSay = n => "early member number " + n;
+function badgeSheet(n, u){
+  sheet("Early member #" + badgeNo(n), (card) => {
+    const box = el("div", "mb-sheet"), pill = el("span", "mbadge xl", "21 · #" + badgeNo(n)); pill.setAttribute("aria-hidden", "true");
+    const p = el("p", "", "Joined …, before 21 Cam launched."); box.append(pill, p); card.appendChild(box);
+    const say = d => { p.textContent = "Joined " + new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) + ", before 21 Cam launched."; };
+    if (u && u.created_at) say(u.created_at);
+    else sb.from("cam_profiles").select("username, created_at").eq("member_no", n).maybeSingle().then(({ data }) => {
+      if (data){ u = Object.assign({}, u, data); say(data.created_at); } else p.textContent = "Joined before 21 Cam launched."; });
+  });
+}
+/* the pill itself. Inside another button it's a labelled span that still opens the sheet when tapped. */
+function badgeEl(u, opts){
+  const n = u && u.member_no; if (n == null) return null;
+  opts = opts || {};
+  const cls = "mbadge" + (opts.size ? " " + opts.size : ""), text = "21 · #" + badgeNo(n);
+  let b;
+  if (opts.inBtn){ b = el("span", cls, text); b.setAttribute("role", "img"); b.setAttribute("aria-label", badgeSay(n)); }
+  else { b = el("button", cls, text); b.type = "button"; b.setAttribute("aria-label", badgeSay(n)); }
+  b.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); badgeSheet(n, u); });
+  return b;
+}
+/* @username followed by the badge. The name gets cut short first; the badge never wraps or slides off. */
+function nameEl(tag, u, opts){
+  const w = el(tag, "uname" + (opts && opts.cls ? " " + opts.cls : "")), t = el("b", "un-t", "@" + u.username);
+  w.appendChild(t); const b = badgeEl(u, opts); if (b) w.appendChild(b);
+  return w;
+}
+/* are badges still being handed out? (asked once in a while, for the sign-up sheet) */
+let badgesOpenP = null, badgesOpenAt = 0;
+function badgesOpen(){
+  if (!badgesOpenP || Date.now() - badgesOpenAt > 5 * 60000){ badgesOpenAt = Date.now();
+    badgesOpenP = sb.rpc("cam_badges_open").then(({ data, error }) => !error && data === true, () => false); }
+  return badgesOpenP;
+}
+
 function avatarEl(u, size){
   const s = el("span", "av"); s.style.width = s.style.height = size + "px"; s.style.fontSize = Math.round(size * .42) + "px";
   s.setAttribute("aria-hidden", "true"); s.dataset.size = size; if (u && u.id) s.dataset.avuid = u.id;
@@ -2056,7 +2117,7 @@ async function setFollow(u, on){
 }
 function personRow(u, onOpen, counts){
   const li = el("li"), who = btn("who", "", () => { if (onOpen) onOpen(); go("u/" + u.username); });
-  const txt = el("span"); txt.append(el("b", "", "@" + u.username));
+  const txt = el("span"); txt.append(nameEl("span", u, { inBtn: true }));
   const n = u.follower_count || 0, line1 = (u.bio || "").split("\n")[0].trim();
   if (counts) txt.append(el("small", "", (n === 1 ? "1 follower" : n + " followers") + (line1 ? " · " + line1 : "")));
   else if (u.bio) txt.append(el("small", "", u.bio.replace(/\s+/g, " ")));
@@ -2067,11 +2128,11 @@ const LIST_PAGE = 30;
 function followList(prof, which){
   const side = which === "followers" ? "follower" : "followee", key = which === "followers" ? "followee_id" : "follower_id";
   peopleSheet(which === "followers" ? "Followers" : "Following", which === "followers" ? "No followers yet." : "Not following anyone yet.",
-    (from, to) => sb.from("cam_follows").select("created_at, p:cam_profiles!cam_follows_" + side + "_id_fkey(id, username, avatar, bio)").eq(key, prof.id).order("created_at", { ascending: false }).range(from, to));
+    (from, to) => sb.from("cam_follows").select("created_at, p:cam_profiles!cam_follows_" + side + "_id_fkey(id, username, avatar, bio, member_no)").eq(key, prof.id).order("created_at", { ascending: false }).range(from, to));
 }
 function whoReposted(p){
   peopleSheet("Reposted by", "No reposts yet.",
-    (from, to) => sb.from("cam_reposts").select("created_at, p:cam_profiles!cam_reposts_user_id_fkey(id, username, avatar, bio)").eq("post_id", p.id).order("created_at", { ascending: false }).range(from, to));
+    (from, to) => sb.from("cam_reposts").select("created_at, p:cam_profiles!cam_reposts_user_id_fkey(id, username, avatar, bio, member_no)").eq("post_id", p.id).order("created_at", { ascending: false }).range(from, to));
 }
 function peopleSheet(title, emptyText, fetchPage){
   sheet(title, (card, close) => {
@@ -2096,7 +2157,7 @@ function peopleSheet(title, emptyText, fetchPage){
 }
 /* For an empty Following feed: people who posted lately that you don't follow yet, with @21galleries always offered. */
 async function suggestions(max){
-  const PF = "id, username, avatar, bio, follower_count";
+  const PF = "id, username, avatar, bio, follower_count, member_no";
   const [{ data: recent }, { data: house }, { data: top }] = await Promise.all([
     sb.from("cam_posts").select("user_id, cam_profiles!cam_posts_user_id_fkey(" + PF + ")").eq("hidden", false).order("created_at", { ascending: false }).limit(80),
     sb.from("cam_profiles").select(PF).eq("username", "21galleries").maybeSingle(),
@@ -2112,7 +2173,7 @@ async function suggestions(max){
 /* Search for people: #search */
 const RECENT = "cam-recent";
 function recentGet(){ try { const l = JSON.parse(localStorage.getItem(RECENT) || "[]"); return Array.isArray(l) ? l : []; } catch (_){ return []; } }
-function recentAdd(u){ const l = recentGet().filter(x => x.id !== u.id); l.unshift({ id: u.id, username: u.username, avatar: u.avatar || null, bio: u.bio || "", follower_count: u.follower_count || 0 });
+function recentAdd(u){ const l = recentGet().filter(x => x.id !== u.id); l.unshift({ id: u.id, username: u.username, avatar: u.avatar || null, bio: u.bio || "", follower_count: u.follower_count || 0, member_no: u.member_no == null ? null : u.member_no });
   try { localStorage.setItem(RECENT, JSON.stringify(l.slice(0, 10))); } catch (_){} }
 let searchText = "";
 async function renderSearch(){
@@ -2642,7 +2703,7 @@ async function renderFeed(){
       : await sb.from("cam_posts").select(COLS).eq("hidden", false).order("created_at", { ascending: false }).range(from, from + PAGE - 1);
     busyF = false;
     if (!main.contains(list)) return;
-    if (!error && tab === "following") data = data.map(r => Object.assign({}, r, { cam_profiles: { username: r.username, avatar: r.avatar } }));
+    if (!error && tab === "following") data = data.map(r => Object.assign({}, r, { cam_profiles: { username: r.username, avatar: r.avatar, member_no: r.member_no } }));
     if (error){ loading.textContent = "Couldn't load the feed. "; loading.appendChild(btn("link", "Try again", () => { loading.textContent = "Loading…"; page(); })); return; }
     if (from === 0 && !data.length && tab === "following"){
       done = true; const e = el("div", "empty"); e.append(el("h2", "", "Follow people to see their posts here"));
@@ -2694,7 +2755,7 @@ async function renderProfile(username){
   const head = el("section", "prof"), top = el("div", "prof-top"), who = el("div", "prof-who"), stats = el("div", "stats");
   const np = el("span", "stat"); np.append(el("b", "", String(list.length)), document.createTextNode(list.length === 1 ? " post" : " posts"));
   stats.append(np, el("span", "", "·"), countBtn(prof.id, "followers", prof.follower_count, () => followList(prof, "followers")), el("span", "", "·"), countBtn(prof.id, "following", prof.following_count, () => followList(prof, "following")));
-  who.append(el("h1", "", "@" + prof.username), stats);
+  who.append(nameEl("h1", prof, { size: "lg" }), stats);
   const bn = bannerEl(prof); if (bn){ head.classList.add("has-bn"); head.append(bn, el("div", "bn-sp")); }
   top.append(avatarEl(prof, 88), who); head.appendChild(top);
 
@@ -2863,13 +2924,13 @@ function blockedSheet(){
     const ul = el("ul", "ulist"), st = el("p", "loading", "Loading…"); st.setAttribute("role", "status"); card.append(ul, st);
     const none = () => { st.hidden = false; st.textContent = "You haven't blocked anyone."; };
     (async () => {
-      const { data, error } = await sb.from("cam_blocks").select("created_at, p:cam_profiles!cam_blocks_blocked_id_fkey(id, username, avatar)").order("created_at", { ascending: false }).limit(200);
+      const { data, error } = await sb.from("cam_blocks").select("created_at, p:cam_profiles!cam_blocks_blocked_id_fkey(id, username, avatar, member_no)").order("created_at", { ascending: false }).limit(200);
       if (error){ st.textContent = "Couldn't load the list. Try again later."; return; }
       const list = (data || []).map(r => r.p).filter(Boolean);
       if (!list.length) return none();
       st.hidden = true;
       list.forEach(u => {
-        const li = el("li"), w = el("span", "who"); w.append(avatarEl(u, 44), el("b", "", "@" + u.username));
+        const li = el("li"), w = el("span", "who"); w.append(avatarEl(u, 44), nameEl("span", u));
         const ub = btn("btn fbtn", "Unblock", async () => { ub.disabled = true; if (await setBlock(u, false)){ li.remove(); if (!ul.children.length) none(); } else ub.disabled = false; }, "Unblock @" + u.username);
         li.append(w, ub); ul.appendChild(li);
       });
@@ -2886,14 +2947,14 @@ function pickPerson(title, onPick){
     form.appendChild(inp); card.appendChild(form);
     const box = el("div", "pp-body"), st = el("p", "vh"); st.setAttribute("role", "status"); card.append(box, st);
     const row = u => { const li = el("li"), w = btn("who", "", () => { close(); onPick(u); }, "Choose @" + u.username), t = el("span");
-      t.appendChild(el("b", "", "@" + u.username)); if (u.sub) t.appendChild(el("small", "", u.sub)); w.append(avatarEl(u, 44), t); li.appendChild(w); return li; };
+      t.appendChild(nameEl("span", u, { inBtn: true })); if (u.sub) t.appendChild(el("small", "", u.sub)); w.append(avatarEl(u, 44), t); li.appendChild(w); return li; };
     let n = 0, tmr = 0;
     const run = async () => {
       const q = inp.value.trim().replace(/^@+/, "").toLowerCase().slice(0, 30), k = ++n;
       let list = [], head = "Recent", failed = false;
-      if (!q){ const { data, error } = await sb.rpc("cam_inbox", { p_folder: "primary" }); failed = !!error; list = (data || []).slice(0, 8).map(c => ({ id: c.other_id, username: c.username, avatar: c.avatar })); }
+      if (!q){ const { data, error } = await sb.rpc("cam_inbox", { p_folder: "primary" }); failed = !!error; list = (data || []).slice(0, 8).map(c => ({ id: c.other_id, username: c.username, avatar: c.avatar, member_no: c.member_no })); }
       else { const { data, error } = await sb.rpc("cam_search_people", { q, p_limit: 20 }); failed = !!error; head = "People";
-        list = (data || []).filter(u => u.id !== me.id).map(u => ({ id: u.id, username: u.username, avatar: u.avatar, sub: u.follower_count === 1 ? "1 follower" : (u.follower_count || 0) + " followers" })); }
+        list = (data || []).filter(u => u.id !== me.id).map(u => ({ id: u.id, username: u.username, avatar: u.avatar, member_no: u.member_no, sub: u.follower_count === 1 ? "1 follower" : (u.follower_count || 0) + " followers" })); }
       if (k !== n) return;
       box.replaceChildren();
       if (failed){ box.appendChild(el("p", "loading", "Couldn't search right now.")); return; }
@@ -2976,7 +3037,7 @@ function inboxRow(c){
   const txt = el("span", "dm-txt"), line = el("small");
   const prev = (c.from_me ? "You: " : "") + (c.has_post ? "Sent a post" : c.body.replace(/\s+/g, " "));
   line.append(el("span", "dm-pv", prev), el("span", "dm-when", " · " + ago(c.last_at)));
-  txt.append(el("b", "", "@" + c.username), line);
+  txt.append(nameEl("span", { username: c.username, member_no: c.member_no }, { inBtn: true }), line);
   b.append(avatarEl({ id: c.other_id, username: c.username, avatar: c.avatar }, 52), txt);
   if (c.muted){ const mi = icon(IC.muted); mi.classList.add("dm-muted"); b.appendChild(mi); }
   if (c.unread) b.appendChild(el("span", "dm-dot"));
@@ -3019,7 +3080,7 @@ async function renderChat(cid){
     e.appendChild(btn("btn", "Back to messages", () => go("messages"))); main.appendChild(e); return;
   }
   document.body.classList.add("in-chat");
-  const other = { id: info.other_id, username: info.username, avatar: info.avatar };
+  const other = { id: info.other_id, username: info.username, avatar: info.avatar, member_no: info.member_no };
   if (info.i_blocked) dmBlocked.add(other.id); else dmBlocked.delete(other.id);
   const msgs = new Map(), nodes = new Map(), queue = [];
   let oldest = null, done = false, busy = false, loaded = false, pending = 0, tmpN = 0, typingT = 0, readT = 0, pollT = 0, lastPing = 0, atBottom = true;
@@ -3027,7 +3088,7 @@ async function renderChat(cid){
   /* header */
   const head = el("div", "chat-head");
   const back = btn("icon-btn", "", () => go("messages"), "Back to messages"); back.appendChild(icon(IC.back));
-  const who = btn("chat-who", "", () => go("u/" + other.username), "@" + other.username + ", open profile"); who.append(avatarEl(other, 32), el("span", "", "@" + other.username));
+  const who = btn("chat-who", "", () => go("u/" + other.username), "@" + other.username + ", open profile"); who.append(avatarEl(other, 32), nameEl("span", other, { inBtn: true }));
   const more = btn("icon-btn", "", () => chatMenu(), "Conversation options"); more.appendChild(icon(IC.dots));
   head.append(back, who, more);
   const older = el("p", "loading chat-older", "Loading earlier messages…"); older.setAttribute("role", "status"); older.hidden = true;
@@ -3100,7 +3161,7 @@ async function renderChat(cid){
   const relayout = () => {
     const arr = [...msgs.values()].sort(byTime), out = [];
     if (done && !arr.length){
-      const s = el("li", "chat-start"); s.append(avatarEl(other, 72), el("b", "", "@" + other.username));
+      const s = el("li", "chat-start"); s.append(avatarEl(other, 72), nameEl("span", other));
       s.appendChild(el("span", "", info.their_status === "request" ? "Your first message goes to their requests." : "Say hi to @" + other.username + "."));
       out.push(s);
     }

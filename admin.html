@@ -81,6 +81,11 @@ dialog::backdrop{background:rgba(20,22,26,.85)}
 .people .cav{width:40px;height:40px;font-size:1rem}
 .people small{display:block;color:var(--dim);white-space:pre-wrap;overflow-wrap:anywhere}
 .flag{color:#8a1f1f;font-weight:500;font-size:.85rem}
+.cbadge{display:inline-block;border:1px solid currentColor;border-radius:999px;padding:.05em .5em;margin:0 .3rem;font-size:.72rem;font-weight:500;line-height:1.4;white-space:nowrap;font-variant-numeric:tabular-nums}
+.badges{margin:1rem 0 .4rem;padding:1rem;border:1px solid var(--rule);border-radius:2px;background:rgba(255,255,255,.45)}
+.badges p{margin:0 0 .7rem}
+.badges .row + .row{margin-top:.6rem}
+.badges input[type=datetime-local]{width:auto;min-width:14rem}
 </style>
 </head>
 <body>
@@ -218,6 +223,37 @@ function camAv(u){
   else letter();
   return s;
 }
+/* early-member number: "21 · #002" (3 digits up to #999, then just the number) */
+function camNo(u){
+  const n = u && u.member_no; if (n == null) return null;
+  const s = el("span", "cbadge", "21 · #" + (n < 1000 ? String(n).padStart(3, "0") : n)); s.setAttribute("aria-label", "early member number " + n); return s;
+}
+const camWithNo = (node, u) => { const b = camNo(u); return b ? [node, b] : [node]; };
+/* Early-member badges: how many, and the button that stops them (for good) */
+function camBadges(box, b){
+  if (!b) return;
+  const wrap = el("div", "badges"); wrap.id = "camBadges";
+  const n = b.count || 0, many = n + " early member" + (n === 1 ? "" : "s");
+  const day = t => new Date(t).toLocaleString([], { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+  if (!b.open){ wrap.appendChild(el("p", "", "Badges closed on " + day(b.cutoff) + ", " + many + ".")); box.appendChild(wrap); return; }
+  wrap.appendChild(el("p", "", (b.cutoff ? "Badges close on " + day(b.cutoff) + ". " : "Everyone who signs up now gets a numbered badge. ") + many + " so far."));
+  const r1 = el("div", "row");
+  r1.appendChild(camBtn("Stop giving badges", "no", { action: "cam_badges", filter: "stop" }, "This can't be undone. Accounts made after now won't get a badge."));
+  const r2 = el("div", "row"), lab = el("label", "", (b.cutoff ? "Or change the launch time" : "Or close them at launch") + ":"), inp = el("input");
+  inp.type = "datetime-local"; inp.id = "badgeAt"; lab.htmlFor = "badgeAt";
+  if (b.cutoff){ const d = new Date(b.cutoff); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); inp.value = d.toISOString().slice(0, 16); }
+  const set = el("button", "b", "Close badges at this time"); set.type = "button";
+  set.addEventListener("click", async () => {
+    if (!inp.value){ $("msg").textContent = "Choose a date and time first."; inp.focus(); return; }
+    const at = new Date(inp.value);
+    if (!(at > new Date())){ $("msg").textContent = "Choose a time in the future, or use Stop giving badges."; return; }
+    if (!confirm("This can't be undone once " + day(at) + " comes. Accounts made after then won't get a badge.")) return;
+    set.disabled = true;
+    try { await call({ action: "cam_badges", filter: "at", at: at.toISOString() }); $("msg").textContent = "Done."; await loadCam(); } catch (e){ $("msg").textContent = e.message; set.disabled = false; }
+  });
+  r2.append(lab, inp, set);
+  wrap.append(r1, r2); box.appendChild(wrap);
+}
 const camFollowers = n => (n || 0) + ((n || 0) === 1 ? " follower" : " followers");
 /* "Remove photo" and "Clear bio" for one person */
 function camProfileBtns(u, id){
@@ -240,7 +276,7 @@ async function loadCam(){
   const d = await call({ action: "cam_list", filter: camFilter });
   const box = $("camBody"); box.replaceChildren();
   const tiles = el("div", "tiles"); tiles.append(tile(d.users || 0, "people with accounts"), tile(d.total || 0, "posts so far"), tile((d.banned || []).length, "banned"));
-  box.appendChild(tiles);
+  box.appendChild(tiles); camBadges(box, d.badges);
   if (camFilter === "people"){ camPeople(box, d); $("cam").hidden = false; return; }
   const why = {}; (d.reports || []).forEach(r => { (why[r.post_id] = why[r.post_id] || []).push(r.reason); });
   const posts = d.posts || [];
@@ -255,7 +291,7 @@ async function loadCam(){
     else { const im = el("img"); im.src = CAM_MEDIA + p.path; im.alt = p.caption || "post"; im.loading = "lazy"; im.style.cursor = "zoom-in"; im.addEventListener("click", () => { $("zoomImg").src = im.src; $("zoom").showModal(); }); c.appendChild(im); }
     const prof = p.cam_profiles || {};
     const u = el("a", "", "@" + user); u.href = "cam/#u/" + user; u.target = "_blank"; u.rel = "noopener";
-    const meta = el("p", "meta cwho"); meta.append(camAv(prof), u, " · " + camFollowers(prof.follower_count) + " · " + when(p.created_at) + " · " + camLook(p) + " · ♥ " + p.like_count + " · 💬 " + p.comment_count + " · ↻ " + (p.repost_count || 0)); c.appendChild(meta);
+    const meta = el("p", "meta cwho"); meta.append(camAv(prof), ...camWithNo(u, prof), " · " + camFollowers(prof.follower_count) + " · " + when(p.created_at) + " · " + camLook(p) + " · ♥ " + p.like_count + " · 💬 " + p.comment_count + " · ↻ " + (p.repost_count || 0)); c.appendChild(meta);
     if (p.caption) c.appendChild(el("p", "", "“" + p.caption + "”")).style.margin = "0 0 .4rem";
     if (p.report_count || p.hidden) c.appendChild(el("p", "flag", (p.hidden ? "Hidden · " : "") + p.report_count + " report" + (p.report_count === 1 ? "" : "s") + (why[p.id] ? ": " + [...new Set(why[p.id])].join(", ") : "")));
     const row = el("div", "row");
@@ -272,7 +308,7 @@ async function loadCam(){
   if (coms.length){
     const h = el("h3", "", "Hidden comments (reported twice)"); h.style.cssText = "font-family:var(--ui);font-size:.8rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin:1.4rem 0 .6rem"; box.appendChild(h);
     const ul = el("ul", "list");
-    coms.forEach(cm => { const li = el("li"), sp = el("span", "cwho"); sp.append(camAv(cm.cam_profiles), "@" + ((cm.cam_profiles || {}).username || "?") + ": " + cm.body); li.append(sp);
+    coms.forEach(cm => { const li = el("li"), sp = el("span", "cwho"); sp.append(camAv(cm.cam_profiles), ...camWithNo(document.createTextNode("@" + ((cm.cam_profiles || {}).username || "?")), cm.cam_profiles), ": " + cm.body); li.append(sp);
       const r = el("span", "row"); r.append(camBtn("Put back", "", { action: "cam_comment", comment_id: cm.id, filter: "show" }), camBtn("Delete", "no", { action: "cam_comment", comment_id: cm.id, filter: "delete" })); li.appendChild(r); ul.appendChild(li); });
     box.appendChild(ul);
   }
@@ -280,7 +316,7 @@ async function loadCam(){
   if (bans.length){
     const h = el("h3", "", "Banned"); h.style.cssText = "font-family:var(--ui);font-size:.8rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin:1.4rem 0 .6rem"; box.appendChild(h);
     const ul = el("ul", "list");
-    bans.forEach(b => { const li = el("li"), sp = el("span", "cwho"); sp.append(camAv(b), "@" + b.username); li.append(sp, camBtn("Unban", "", { action: "cam_ban", user_id: b.id, banned: false })); ul.appendChild(li); });
+    bans.forEach(b => { const li = el("li"), sp = el("span", "cwho"); sp.append(camAv(b), ...camWithNo(document.createTextNode("@" + b.username), b)); li.append(sp, camBtn("Unban", "", { action: "cam_ban", user_id: b.id, banned: false })); ul.appendChild(li); });
     box.appendChild(ul);
   }
   $("cam").hidden = false;
@@ -301,7 +337,7 @@ function camProfiles(box, list){
   list.forEach(u => {
     const c = el("div", "card"); c.appendChild(camBanner(u));
     const a = el("a", "", "@" + u.username); a.href = "cam/#u/" + u.username; a.target = "_blank"; a.rel = "noopener";
-    const meta = el("p", "meta cwho"); meta.append(camAv(u), a, " · " + camFollowers(u.follower_count) + " · joined " + when(u.created_at) + (u.banned ? " · banned" : "")); c.appendChild(meta);
+    const meta = el("p", "meta cwho"); meta.append(camAv(u), ...camWithNo(a, u), " · " + camFollowers(u.follower_count) + " · joined " + when(u.created_at) + (u.banned ? " · banned" : "")); c.appendChild(meta);
     c.appendChild(el("p", "", u.bio ? "“" + u.bio + "”" : "No bio")).style.margin = "0 0 .4rem";
     const r = u.reasons || []; c.appendChild(el("p", "flag", r.length + " report" + (r.length === 1 ? "" : "s") + (r.length ? ": " + [...new Set(r)].join(", ") : "")));
     const row = el("div", "row");
@@ -325,7 +361,7 @@ function camMessages(box, list){
     const s = m.sender || { username: "?" }, to = m.recipient || { username: "?" };
     const c = el("div", "card");
     const link = u => { const a = el("a", "", "@" + u.username); a.href = "cam/#u/" + u.username; a.target = "_blank"; a.rel = "noopener"; return a; };
-    const meta = el("p", "meta cwho"); meta.append(camAv(s), link(s), "\u00a0to\u00a0", link(to), "\u00a0· " + when(m.created_at) + (s.banned ? " · sender banned" : "")); c.appendChild(meta);
+    const meta = el("p", "meta cwho"); meta.append(camAv(s), ...camWithNo(link(s), s), "\u00a0to\u00a0", ...camWithNo(link(to), to), "\u00a0· " + when(m.created_at) + (s.banned ? " · sender banned" : "")); c.appendChild(meta);
     const ol = el("ol", "dmctx"); ol.setAttribute("aria-label", "The reported message and the messages around it");
     const line = (x, rep) => { const li = el("li", (x.mine ? "by" : "other") + (rep ? " rep" : "")); li.append(el("b", "", "@" + x.from), x.body); if (rep) li.setAttribute("aria-label", "Reported: @" + x.from + ": " + x.body); return li; };
     (m.before || []).forEach(x => ol.appendChild(line(x)));
@@ -350,7 +386,7 @@ function camPeople(box, d){
   const ul = el("ul", "list people");
   people.forEach(u => {
     const li = el("li"), mid = el("span"), a = el("a", "", "@" + u.username); a.href = "cam/#u/" + u.username; a.target = "_blank"; a.rel = "noopener";
-    mid.append(a, " · " + camFollowers(u.follower_count) + " · " + (u.following_count || 0) + " following · joined " + when(u.created_at) + (u.banned ? " · banned" : ""));
+    mid.append(...camWithNo(a, u), " · " + camFollowers(u.follower_count) + " · " + (u.following_count || 0) + " following · joined " + when(u.created_at) + (u.banned ? " · banned" : ""));
     if (u.bio) mid.appendChild(el("small", "", u.bio));
     const r = el("span", "row"); r.append(...camProfileBtns(u, u.id));
     li.append(camAv(u), mid, r); ul.appendChild(li);
