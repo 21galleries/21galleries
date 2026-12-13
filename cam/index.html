@@ -1505,8 +1505,9 @@ function authSheet(reason){
         iU.value = iU.value.toLowerCase().replace(/[^a-z0-9_.]/g, ""); clearTimeout(tmr); hU.textContent = ""; const my = ++n;
         if (iU.value.length < 3){ if (iU.value) hU.textContent = "At least 3 characters: letters, numbers, _ and ."; return; }
         hU.textContent = "Checking…";
-        tmr = setTimeout(async () => { const { data } = await sb.rpc("cam_username_available", { u: iU.value }); if (my !== n) return;
-          hU.textContent = data ? "@" + iU.value + " is free" : "@" + iU.value + " is taken"; }, 300);
+        tmr = setTimeout(async () => { const { data, error } = await sb.rpc("cam_username_available", { u: iU.value }); if (my !== n) return;
+          // a failed check is not "taken": say so, and let sign-up try (the database still blocks duplicates)
+          hU.textContent = error ? "Couldn't check this name right now. You can still try." : data ? "@" + iU.value + " is free" : "@" + iU.value + " is taken"; }, 300);
       });
       form.addEventListener("submit", async e => {
         e.preventDefault(); err.textContent = "";
@@ -1515,8 +1516,8 @@ function authSheet(reason){
         try {
           if (mode === "up"){
             if (iU.value.length < 3) throw new Error("Pick a username of at least 3 characters.");
-            const { data: free } = await sb.rpc("cam_username_available", { u: iU.value });
-            if (!free) throw new Error("That username is taken. Try another.");
+            const { data: free, error: chkErr } = await sb.rpc("cam_username_available", { u: iU.value });
+            if (!chkErr && !free) throw new Error("That username is taken. Try another.");
             const { data, error } = await sb.auth.signUp({ email: iE.value.trim(), password: iP.value, options: { data: { username: iU.value } } });
             if (error) throw error;
             if (!data.session) throw new Error("Check your email to confirm your account, then log in.");
@@ -1533,6 +1534,7 @@ function authSheet(reason){
           if (/already registered/i.test(m)) m = "That email already has an account. Log in instead.";
           if (/Database error saving new user/i.test(m)) m = "That username is taken. Try another.";
           if (/Password should be/i.test(m)) m = "Use at least 8 characters for your password.";
+          if (/Failed to fetch|NetworkError|Load failed/i.test(m)) m = "Couldn't reach 21 Cam's server. Check your connection, or turn off any ad or tracker blocker for this page, then try again.";
           err.textContent = m; go_.disabled = false;
         }
       });
