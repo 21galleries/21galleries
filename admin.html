@@ -71,6 +71,12 @@ dialog::backdrop{background:rgba(20,22,26,.85)}
 .cav{display:inline-grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;overflow:hidden;background:#000;border:1px solid var(--rule);color:#fff;font-size:.75rem;font-weight:600;vertical-align:middle;margin-right:.45rem}
 .cav img{width:100%;height:100%;object-fit:cover;display:block}
 .cwho{display:flex;align-items:center;flex-wrap:wrap;gap:.2rem 0}
+.dmctx{list-style:none;margin:.2rem 0 .8rem;padding:0;display:flex;flex-direction:column;gap:.3rem;font-size:.92rem}
+.dmctx li{max-width:85%;padding:.4rem .6rem;border:1px solid var(--rule);border-radius:2px;color:var(--dim);overflow-wrap:anywhere;white-space:pre-wrap}
+.dmctx li.by{align-self:flex-start}
+.dmctx li.other{align-self:flex-end;text-align:right}
+.dmctx li.rep{color:inherit;border-color:currentColor;border-width:2px}
+.dmctx b{font-weight:600;margin-right:.3rem}
 .people li{grid-template-columns:auto 1fr auto;align-items:center}
 .people .cav{width:40px;height:40px;font-size:1rem}
 .people small{display:block;color:var(--dim);white-space:pre-wrap;overflow-wrap:anywhere}
@@ -261,7 +267,7 @@ async function loadCam(){
     c.appendChild(row); grid.appendChild(c);
   });
   box.appendChild(grid);
-  if (camFilter === "reported") camProfiles(box, d.profiles || []);
+  if (camFilter === "reported"){ camProfiles(box, d.profiles || []); camMessages(box, d.messages || []); }
   const coms = d.comments || [];
   if (coms.length){
     const h = el("h3", "", "Hidden comments (reported twice)"); h.style.cssText = "font-family:var(--ui);font-size:.8rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin:1.4rem 0 .6rem"; box.appendChild(h);
@@ -305,6 +311,33 @@ function camProfiles(box, list){
     row.appendChild(u.banned ? camBtn("Unban @" + u.username, "", { action: "cam_ban", user_id: u.id, banned: false })
       : camBtn("Ban @" + u.username, "no", { action: "cam_ban", user_id: u.id, banned: true }, "Ban @" + u.username + "? All their posts come down and they can't post or comment."));
     row.appendChild(camBtn("Clear reports", "ok", { action: "cam_profile", user_id: u.id, filter: "dismiss" }, "Clear the reports on @" + u.username + "? Their profile stays as it is."));
+    c.appendChild(row); grid.appendChild(c);
+  });
+  box.appendChild(grid);
+}
+/* Reported messages: only messages someone reported, each with up to 3 messages before and after it */
+function camMessages(box, list){
+  const h = el("h3", "", "Reported messages"); h.style.cssText = "font-family:var(--ui);font-size:.8rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin:1.4rem 0 .6rem"; box.appendChild(h);
+  box.appendChild(el("p", "meta", "Only messages someone reported show up here, with a few around them. Nobody's other messages can be opened from this page."));
+  if (!list.length){ box.appendChild(el("p", "empty", "No messages reported.")); return; }
+  const grid = el("div", "campics camprofs");
+  list.forEach(m => {
+    const s = m.sender || { username: "?" }, to = m.recipient || { username: "?" };
+    const c = el("div", "card");
+    const link = u => { const a = el("a", "", "@" + u.username); a.href = "cam/#u/" + u.username; a.target = "_blank"; a.rel = "noopener"; return a; };
+    const meta = el("p", "meta cwho"); meta.append(camAv(s), link(s), "\u00a0to\u00a0", link(to), "\u00a0· " + when(m.created_at) + (s.banned ? " · sender banned" : "")); c.appendChild(meta);
+    const ol = el("ol", "dmctx"); ol.setAttribute("aria-label", "The reported message and the messages around it");
+    const line = (x, rep) => { const li = el("li", (x.mine ? "by" : "other") + (rep ? " rep" : "")); li.append(el("b", "", "@" + x.from), x.body); if (rep) li.setAttribute("aria-label", "Reported: @" + x.from + ": " + x.body); return li; };
+    (m.before || []).forEach(x => ol.appendChild(line(x)));
+    ol.appendChild(line({ from: s.username, mine: true, body: m.body + (m.unsent ? "  (unsent; this is the copy kept with the report)" : "") }, true));
+    (m.after || []).forEach(x => ol.appendChild(line(x)));
+    c.appendChild(ol);
+    const r = m.reasons || []; c.appendChild(el("p", "flag", r.length + " report" + (r.length === 1 ? "" : "s") + (r.length ? ": " + [...new Set(r)].join(", ") : "")));
+    const row = el("div", "row");
+    row.appendChild(camBtn("Delete message", "no", { action: "cam_message", message_id: m.id, filter: "delete" }, "Delete this message from @" + s.username + " for good? It disappears for both people."));
+    row.appendChild(s.banned ? camBtn("Unban @" + s.username, "", { action: "cam_ban", user_id: s.id, banned: false })
+      : camBtn("Ban @" + s.username, "no", { action: "cam_ban", user_id: s.id, banned: true }, "Ban @" + s.username + "? Their posts come down, they can't post, comment or message, and their conversations disappear for everyone."));
+    row.appendChild(camBtn("Clear reports", "ok", { action: "cam_message", message_id: m.id, filter: "dismiss" }, "Clear the reports on this message? It stays in the conversation."));
     c.appendChild(row); grid.appendChild(c);
   });
   box.appendChild(grid);
