@@ -3,243 +3,995 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>21 Cam | 21 Galleries</title>
-<meta name="description" content="Shoot it like 21 Galleries. A camera with Ben Tipper's looks, and a feed of what everyone made with it.">
-<meta name="theme-color" content="#0e0f11">
+<title>21 Cam</title>
+<meta name="description" content="Press Start. The camera takes 21 photos of you and turns them into a loop. Pick a filter, post it to the feed.">
+<meta name="theme-color" content="#000000">
 <meta property="og:title" content="21 Cam">
-<meta property="og:description" content="Shoot it like 21 Galleries. Seven looks, one feed.">
+<meta property="og:description" content="21 photos. One loop.">
 <meta property="og:image" content="https://21galleries.github.io/21galleries/cam/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&family=VT323&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=VT323&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0e0f11;--bg2:#17181b;--bg3:#202227;--fg:#ececee;--dim:#a2a4aa;--soft:#7c7f86;--rule:rgba(255,255,255,.09);--accent:#fff;--danger:#ff6b6b;
-  --nav:64px;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);--serif:"Instrument Serif",Georgia,serif;--ui:"Archivo",system-ui,sans-serif}
+:root{
+  --bg:#000;--fg:#fff;--g1:#9b9b9b;--line:#262626;--line2:#404040;
+  --nav:72px;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px);
+  --f:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--ui);font-weight:400;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+html.locked,html.locked body{overflow:hidden}
 button,input,textarea{font:inherit;color:inherit}
-button{cursor:pointer}
+button{cursor:pointer;-webkit-user-select:none;user-select:none}
+button:disabled{cursor:default;opacity:.45}
 a{color:inherit}
-.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus{outline:none}
 :focus-visible{outline:2px solid #fff;outline-offset:2px}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 [hidden]{display:none!important}
 
 /* top bar */
-.bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:calc(var(--safe-t) + .7rem) 1rem .7rem;background:rgba(14,15,17,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--rule)}
-.mark{font-family:var(--ui);font-weight:500;font-size:.95rem;letter-spacing:.32em;text-decoration:none}
-.mark b{font-weight:500;color:var(--dim)}
-.bar a.home{font-size:.82rem;color:var(--dim);text-decoration:none;padding:.4rem 0}
+.top{position:sticky;top:0;z-index:20;height:calc(56px + var(--st));padding:var(--st) 16px 0;display:flex;align-items:center;justify-content:space-between;background:var(--bg);border-bottom:1px solid var(--line)}
+.logo{font-weight:600;font-size:22px;letter-spacing:-.02em;text-decoration:none;line-height:1;display:inline-flex;align-items:center;min-height:44px;min-width:44px}
 
-/* bottom nav */
-.nav{position:fixed;left:0;right:0;bottom:0;z-index:30;height:calc(var(--nav) + var(--safe-b));padding-bottom:var(--safe-b);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;background:rgba(14,15,17,.96);border-top:1px solid var(--rule)}
-.nav button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.7rem;color:var(--soft);padding:.4rem;min-height:48px}
-.nav button[aria-current="page"]{color:var(--fg)}
-.nav svg{width:24px;height:24px}
-.nav .shoot{width:58px;height:58px;border-radius:50%;background:#fff;color:#000;justify-content:center;margin:0 2.2rem;border:4px solid #2c2e33;box-shadow:0 0 0 2px #fff}
-.nav .shoot svg{width:26px;height:26px}
+/* bottom bar */
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:30;height:calc(var(--nav) + var(--sb));padding-bottom:var(--sb);background:var(--bg);border-top:1px solid var(--line)}
+.nav-in{max-width:560px;height:var(--nav);margin:0 auto;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.nav-tab{background:none;border:0;height:100%;min-height:44px;font-size:14px;font-weight:500;color:var(--g1);letter-spacing:.01em}
+.nav-tab[aria-current="page"]{color:var(--fg)}
+.nav-tab span{padding-bottom:3px;border-bottom:1px solid transparent}
+.nav-tab[aria-current="page"] span{border-bottom-color:var(--fg)}
+.big{width:60px;height:60px;border-radius:50%;background:#fff;border:0;padding:0;position:relative;flex:none}
+.big::after{content:"";position:absolute;inset:4px;border-radius:50%;border:1px solid #000}
+.big:focus-visible{outline-offset:4px}
 
-main{padding-bottom:calc(var(--nav) + var(--safe-b) + 1rem);max-width:620px;margin:0 auto}
+main{max-width:560px;margin:0 auto;padding-bottom:calc(var(--nav) + var(--sb) + 24px);min-height:60vh}
 
 /* feed */
-.post{border-bottom:1px solid var(--rule);padding:0 0 .9rem}
-.p-head{display:flex;align-items:center;gap:.6rem;padding:.8rem 1rem}
-.ava{width:32px;height:32px;border-radius:50%;background:var(--bg3);display:grid;place-items:center;font-size:.8rem;font-weight:600;color:var(--dim);flex:none;text-transform:uppercase}
-.p-user{font-weight:500;font-size:.92rem;background:none;border:0;padding:0;text-align:left}
-.p-meta{font-size:.78rem;color:var(--soft)}
-.p-more{margin-left:auto;background:none;border:0;color:var(--dim);width:40px;height:40px;display:grid;place-items:center;border-radius:50%}
-.p-media{position:relative;background:#000;width:100%;overflow:hidden;user-select:none;-webkit-user-select:none}
-.p-media img,.p-media video{display:block;width:100%;height:auto}
-.p-media .burst{position:absolute;left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px;color:#fff;opacity:0;transform:scale(.4);pointer-events:none;filter:drop-shadow(0 4px 16px rgba(0,0,0,.5))}
-.p-media .burst.go{animation:burst .9s ease forwards}
-@keyframes burst{15%{opacity:1;transform:scale(1.1)}30%{transform:scale(.95)}70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.1)}}
-.p-media .sound{position:absolute;right:.7rem;bottom:.7rem;width:32px;height:32px;border-radius:50%;background:rgba(0,0,0,.55);border:0;color:#fff;display:grid;place-items:center}
-.p-media .sound svg{width:16px;height:16px}
-.p-actions{display:flex;align-items:center;gap:.3rem;padding:.4rem .6rem 0}
-.p-actions button{background:none;border:0;display:flex;align-items:center;gap:.35rem;padding:.45rem .45rem;min-height:44px;color:var(--fg);font-size:.88rem}
-.p-actions svg{width:24px;height:24px}
-.p-actions .liked svg{color:#ff4d6d;fill:#ff4d6d}
-.p-look{margin-left:auto;font-family:"VT323",monospace;font-size:1rem;letter-spacing:.08em;color:var(--soft);text-transform:uppercase;padding-right:.5rem}
-.p-cap{padding:.1rem 1rem 0;font-size:.92rem;line-height:1.45;overflow-wrap:anywhere}
-.p-cap b{font-weight:500;margin-right:.35rem}
-.p-com{padding:.35rem 1rem 0;font-size:.85rem;color:var(--soft);background:none;border:0;text-align:left}
-.empty{padding:4rem 1.5rem;text-align:center;color:var(--dim)}
-.empty h2{font-family:var(--serif);font-weight:400;font-size:2rem;margin:0 0 .5rem;color:var(--fg)}
-.more{display:block;margin:1.2rem auto;background:none;border:1px solid var(--rule);color:var(--dim);border-radius:999px;padding:.6rem 1.2rem;min-height:44px}
-.intro{padding:1.4rem 1rem 1rem;border-bottom:1px solid var(--rule)}
-.intro h1{font-family:var(--serif);font-weight:400;font-size:2.2rem;line-height:1;margin:0 0 .4rem}
-.intro p{margin:0;color:var(--dim);font-size:.92rem;line-height:1.5}
-.looks-row{display:flex;gap:.4rem;overflow-x:auto;margin-top:.9rem;scrollbar-width:none}
-.looks-row::-webkit-scrollbar{display:none}
-.looks-row span{font-family:"VT323",monospace;font-size:1rem;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--rule);border-radius:999px;padding:.2rem .7rem;color:var(--dim);white-space:nowrap}
+.lede{padding:18px 16px 14px;border-bottom:1px solid var(--line);font-size:14px;color:var(--g1);margin:0}
+.post{border-bottom:1px solid var(--line);padding-bottom:14px}
+.p-head{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 16px;min-height:56px}
+.p-user{background:none;border:0;padding:0;font-weight:600;font-size:15px;text-align:left;min-height:44px}
+.p-when{font-size:13px;color:var(--g1)}
+.icon-btn{background:none;border:0;width:44px;height:44px;display:grid;place-items:center;color:var(--fg);padding:0;flex:none}
+.icon-btn svg{width:22px;height:22px}
+.p-head .icon-btn{margin-left:auto}
+.p-media{position:relative;background:#0a0a0a;aspect-ratio:4/5;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.p-media canvas,.p-media img{display:block;width:100%;height:100%}
+@media (min-width:700px){.p-media{width:min(100%,calc((100vh - 330px)*.8));min-width:360px;margin:0 auto}}
+.burst{position:absolute;left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px;color:#fff;opacity:0;pointer-events:none}
+.burst.go{animation:burst .8s ease-out forwards}
+@keyframes burst{15%{opacity:1;transform:scale(1.08)}30%{transform:scale(.96)}70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.05)}}
+.p-acts{display:flex;align-items:center;padding:4px 8px 0}
+.act{background:none;border:0;display:flex;align-items:center;gap:6px;min-height:44px;min-width:44px;padding:0 8px;font-size:14px;font-variant-numeric:tabular-nums}
+.act svg{width:24px;height:24px}
+.act.on svg{fill:currentColor}
+.p-look{margin-left:auto;padding-right:8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--g1);text-align:right}
+.p-cap{margin:4px 16px 0;font-size:15px;overflow-wrap:anywhere}
+.p-cap b{font-weight:600;margin-right:6px}
+.p-com{display:block;background:none;border:0;padding:0 16px;margin:2px 0 0;font-size:14px;color:var(--g1);min-height:44px;text-align:left}
+.empty{padding:72px 24px;text-align:center;color:var(--g1)}
+.empty h2{color:var(--fg);font-weight:600;font-size:22px;margin:0 0 6px;letter-spacing:-.01em}
+.empty p{margin:0 0 20px}
+.sentinel{height:1px}
+.loading{padding:40px 0;text-align:center;color:var(--g1);font-size:14px;margin:0}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:2px;border:1px solid var(--line2);background:var(--bg);color:var(--fg);font-size:15px;font-weight:500;text-decoration:none}
+.btn.solid{background:#fff;color:#000;border-color:#fff}
+.btn.block{width:100%}
+.link{background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px;color:inherit;min-height:44px}
 
 /* profile */
-.prof{padding:1.4rem 1rem 1rem;display:grid;grid-template-columns:auto 1fr;gap:.2rem 1rem;align-items:center;border-bottom:1px solid var(--rule)}
-.prof .ava{width:72px;height:72px;font-size:1.6rem;grid-row:span 3}
-.prof h1{margin:0;font-size:1.2rem;font-weight:500}
-.prof .stats{font-size:.85rem;color:var(--dim)}
-.prof .bio{grid-column:1 / -1;margin:.8rem 0 0;font-size:.92rem;line-height:1.45;color:var(--fg);white-space:pre-wrap;overflow-wrap:anywhere}
-.prof .acts{grid-column:1 / -1;display:flex;gap:.5rem;margin-top:.8rem}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:44px;padding:.6rem 1.1rem;border-radius:8px;border:1px solid var(--rule);background:var(--bg2);color:var(--fg);font-size:.9rem;font-weight:500;text-decoration:none}
-.btn.primary{background:#fff;color:#000;border-color:#fff}
-.btn.block{width:100%}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
-.grid button{position:relative;aspect-ratio:4/5;border:0;padding:0;background:#000;overflow:hidden}
-.grid img{width:100%;height:100%;object-fit:cover;display:block}
-.grid .clip{position:absolute;right:6px;top:6px;width:18px;height:18px;color:#fff;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
+.prof{padding:24px 16px 20px;border-bottom:1px solid var(--line)}
+.prof h1{margin:0;font-size:24px;font-weight:600;letter-spacing:-.01em;overflow-wrap:anywhere}
+.prof .stats{margin-top:4px;font-size:14px;color:var(--g1)}
+.prof .bio{margin:12px 0 0;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+.prof .acts{display:flex;gap:8px;margin-top:16px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px}
+.tile{position:relative;aspect-ratio:4/5;border:0;padding:0;background:#0a0a0a;overflow:hidden}
+.tile img,.tile canvas{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
+.tile canvas{opacity:0}
+.tile.playing canvas{opacity:1}
 
 /* sheets */
-.sheet{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
-.sheet .card{width:100%;max-width:560px;max-height:88vh;overflow:auto;background:var(--bg2);border-radius:16px 16px 0 0;padding:1rem 1rem calc(1rem + var(--safe-b));animation:up .22s ease}
-@keyframes up{from{transform:translateY(30px);opacity:.4}}
-.card h2{font-family:var(--serif);font-weight:400;font-size:1.8rem;margin:.2rem 0 .3rem}
-.card p{color:var(--dim);font-size:.9rem;line-height:1.5;margin:.3rem 0 .8rem}
-.grab{width:40px;height:4px;border-radius:2px;background:var(--bg3);margin:0 auto .8rem}
-.field{display:flex;flex-direction:column;gap:.3rem;margin:.7rem 0}
-.field label{font-size:.82rem;color:var(--dim)}
-.field input,.field textarea{width:100%;min-height:46px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);padding:.65rem .8rem;font-size:1rem}
-.field textarea{min-height:80px;resize:vertical}
-.hint{font-size:.8rem;color:var(--soft);min-height:1.1em}
-.hint.ok{color:#7ddc9b}.hint.bad{color:var(--danger)}
-.check{display:flex;gap:.6rem;align-items:flex-start;font-size:.86rem;color:var(--dim);margin:.8rem 0;line-height:1.4}
-.check input{width:20px;height:20px;margin-top:1px;flex:none}
-.err{color:var(--danger);font-size:.88rem;min-height:1.2em;margin:.4rem 0}
-.tabsw{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-radius:8px;padding:3px;margin:.4rem 0 .6rem}
-.tabsw button{border:0;background:none;border-radius:6px;min-height:40px;color:var(--dim)}
-.tabsw button[aria-pressed="true"]{background:var(--bg3);color:var(--fg)}
-.menu button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--rule);padding:1rem .3rem;font-size:1rem;min-height:52px}
-.menu button.danger{color:var(--danger)}
-.menu button:last-child{border-bottom:0;color:var(--dim)}
+.sheet{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center}
+.card{width:100%;max-width:560px;max-height:88vh;overflow:auto;background:var(--bg);border-top:1px solid var(--line2);padding:8px 20px calc(20px + var(--sb));animation:up .2s ease-out}
+@media (min-width:600px){.sheet{align-items:center}.card{border:1px solid var(--line2);max-height:80vh}}
+@keyframes up{from{transform:translateY(24px);opacity:.3}}
+.card-top{display:flex;align-items:center;justify-content:space-between;margin:0 -10px 4px 0}
+.card h2{font-size:20px;font-weight:600;margin:0;letter-spacing:-.01em}
+.card p{color:var(--g1);font-size:14px;margin:6px 0 14px}
+.field{display:flex;flex-direction:column;gap:6px;margin:14px 0}
+.field label{font-size:13px;color:var(--g1)}
+.field input,.field textarea{width:100%;min-height:48px;border-radius:2px;border:1px solid var(--line2);background:var(--bg);padding:12px;font-size:16px}
+.field input:focus-visible,.field textarea:focus-visible{outline:none;border-color:#fff;box-shadow:inset 0 0 0 1px #fff}
+.field textarea{min-height:88px;resize:vertical}
+.hint{font-size:13px;color:var(--g1);min-height:1.2em}
+.check{display:flex;gap:12px;align-items:flex-start;font-size:14px;color:var(--g1);margin:16px 0;cursor:pointer}
+.check input{width:22px;height:22px;margin:11px 0 0;flex:none;accent-color:#fff}
+.check span{line-height:44px}
+.check .link{min-height:0;line-height:inherit}
+.err{color:var(--fg);font-size:14px;min-height:1.3em;margin:6px 0}
+.err:not(:empty)::before{content:"! ";font-weight:600}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line2);border-radius:2px;margin:10px 0 4px}
+.seg button{background:none;border:0;min-height:44px;color:var(--g1);font-size:14px;font-weight:500}
+.seg button+button{border-left:1px solid var(--line2)}
+.seg button[aria-pressed="true"]{background:#fff;color:#000}
+.menu button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:0 4px;min-height:54px;font-size:16px}
+.menu button:last-child{border-bottom:0;color:var(--g1)}
 .coms{list-style:none;margin:0;padding:0}
-.coms li{display:flex;gap:.6rem;padding:.6rem 0;border-bottom:1px solid var(--rule)}
-.coms .ava{width:28px;height:28px;font-size:.7rem}
-.coms .body{flex:1;font-size:.9rem;line-height:1.4;overflow-wrap:anywhere}
-.coms .body b{font-weight:500;margin-right:.3rem}
-.coms .when{display:block;font-size:.75rem;color:var(--soft);margin-top:.15rem}
-.coms .x{background:none;border:0;color:var(--soft);font-size:.78rem;padding:.2rem .3rem;min-height:32px}
-.com-form{display:flex;gap:.5rem;position:sticky;bottom:calc(-1rem - var(--safe-b));background:var(--bg2);padding:.8rem 0 0}
-.com-form input{flex:1;min-height:46px;border-radius:999px;border:1px solid var(--rule);background:var(--bg);padding:.6rem 1rem;font-size:1rem}
-.com-form button{border:0;background:none;color:#fff;font-weight:600;padding:0 .6rem}
-.rules li{margin:.3rem 0;color:var(--dim);font-size:.9rem;line-height:1.45}
-.toast{position:fixed;left:50%;bottom:calc(var(--nav) + var(--safe-b) + 16px);transform:translateX(-50%);z-index:90;background:#fff;color:#000;border-radius:999px;padding:.6rem 1.1rem;font-size:.88rem;font-weight:500;box-shadow:0 8px 30px rgba(0,0,0,.4);max-width:90vw;text-align:center}
+.coms li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.coms .body{flex:1;font-size:15px;overflow-wrap:anywhere;padding-top:2px}
+.coms .body b{font-weight:600;margin-right:6px}
+.coms .when{display:block;font-size:12px;color:var(--g1);margin-top:2px}
+.coms .x{background:none;border:0;color:var(--g1);font-size:13px;min-height:44px;padding:0 4px}
+.com-form{display:flex;gap:8px;position:sticky;bottom:calc(-20px - var(--sb));background:var(--bg);padding:12px 0 4px}
+.com-form input{flex:1;min-width:0;min-height:48px;border-radius:2px;border:1px solid var(--line2);background:var(--bg);padding:0 12px;font-size:16px}
+.com-form input:focus-visible{outline:none;border-color:#fff}
+.rules{padding-left:20px;margin:8px 0 16px}
+.rules li{margin:6px 0;font-size:15px}
+.twobtn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.toast{position:fixed;left:50%;bottom:calc(var(--nav) + var(--sb) + 16px);transform:translateX(-50%);z-index:120;background:#fff;color:#000;padding:12px 16px;font-size:14px;font-weight:500;max-width:calc(100vw - 32px);text-align:center;border-radius:2px}
+
+/* chips */
+.chips{display:flex;gap:6px;overflow-x:auto;padding:0 16px;scrollbar-width:none;scroll-padding:0 16px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:44px;padding:0 14px;border-radius:2px;border:1px solid var(--line2);background:transparent;color:var(--fg);font-size:14px;font-weight:500;white-space:nowrap}
+.chip[aria-pressed="true"]{background:#fff;color:#000;border-color:#fff}
+.chips.sub .chip{font-size:13px;color:var(--g1);border-color:var(--line)}
+.chips.sub .chip[aria-pressed="true"]{color:#000;border-color:#fff}
+.chips.sub:empty::before{content:"";display:block;height:44px}
 
 /* camera */
-.cam{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column}
-.cam-top{display:flex;justify-content:space-between;align-items:center;padding:calc(var(--safe-t) + .6rem) .8rem .4rem}
-.cam-top button,.cam-side{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;display:grid;place-items:center}
-.cam-top svg,.cam-side svg{width:22px;height:22px}
-.cam-stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;position:relative;touch-action:pan-y}
-.cam-stage canvas{max-width:100%;max-height:100%;aspect-ratio:4/5;width:auto;height:100%;display:block;background:#000}
-@media (max-aspect-ratio:4/5){.cam-stage canvas{width:100%;height:auto}}
-.cam-msg{position:absolute;inset:0;display:grid;place-items:center;padding:2rem;text-align:center;color:var(--dim);font-size:.95rem;line-height:1.5}
-.cam-msg .btn{margin-top:1rem}
-.cam-rec{position:absolute;top:.8rem;left:50%;transform:translateX(-50%);background:rgba(220,40,50,.9);color:#fff;font-family:"VT323",monospace;font-size:1.2rem;padding:.1rem .6rem;border-radius:4px;letter-spacing:.08em}
-.looks{display:flex;gap:.4rem;overflow-x:auto;padding:.7rem 1rem .3rem;scroll-snap-type:x mandatory;scrollbar-width:none}
-.looks::-webkit-scrollbar{display:none}
-.looks button{flex:none;scroll-snap-align:center;font-family:"VT323",monospace;font-size:1.15rem;letter-spacing:.08em;text-transform:uppercase;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#cfd0d4;border-radius:999px;padding:.25rem .9rem;min-height:38px}
-.looks button[aria-pressed="true"]{background:#fff;color:#000;border-color:#fff}
-.cam-bottom{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:.6rem 1.4rem calc(1.2rem + var(--safe-b))}
-.cam-bottom .cam-side:last-child{justify-self:end}
-.shutter{width:78px;height:78px;border-radius:50%;border:5px solid #fff;background:rgba(255,255,255,.25);position:relative;touch-action:none;-webkit-user-select:none;user-select:none}
-.shutter::after{content:"";position:absolute;inset:6px;border-radius:50%;background:#fff;transition:transform .15s, border-radius .15s, background .15s}
-.shutter.rec::after{background:#e52a3a;transform:scale(.55);border-radius:10px}
-.shutter svg{position:absolute;inset:-5px;width:78px;height:78px;transform:rotate(-90deg)}
-.cam-tip{text-align:center;font-size:.78rem;color:#8a8d93;padding-bottom:.2rem}
+.screen{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column}
+.s-top{flex:none;height:calc(56px + var(--st));padding:var(--st) 6px 0 16px;display:flex;align-items:center;justify-content:space-between}
+.s-top .right{display:flex}
+.stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative;touch-action:pan-y;padding:0 8px;container-type:size}
+.stage-in{position:relative;width:min(100cqw,80cqh);aspect-ratio:4/5}
+.stage-in canvas{display:block;width:100%;height:100%;background:#0a0a0a}
+.count3{position:absolute;inset:0;display:grid;place-items:center;font-size:120px;font-weight:400;line-height:1;pointer-events:none;font-variant-numeric:tabular-nums}
+.counter{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:#000;color:#fff;border:1px solid #fff;padding:4px 10px;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.flash.go{animation:fl .09s linear}
+@keyframes fl{0%{opacity:.55}100%{opacity:0}}
+.pill{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:#000;border:1px solid var(--line2);color:#fff;padding:6px 12px;font-size:13px;white-space:nowrap}
+.cam-msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:#000}
+.cam-msg p{margin:0 0 4px;max-width:30ch}
+.cam-msg small{color:var(--g1);font-size:13px;max-width:34ch;margin-bottom:8px}
+.s-chips{flex:none;padding:12px 0 0;display:flex;flex-direction:column;gap:6px}
+.s-bottom{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:12px 16px calc(16px + var(--sb))}
+.s-bottom .left{justify-self:start}
+.start{width:76px;height:76px}
+.start::after{inset:5px}
+.side{background:none;border:1px solid var(--line2);border-radius:2px;min-height:44px;padding:0 14px;font-size:13px;font-weight:500}
 
 /* review */
-.review{position:fixed;inset:0;z-index:55;background:#000;display:flex;flex-direction:column;overflow:auto}
-.review .rv-media{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:calc(var(--safe-t) + .5rem) .5rem 0}
-.review .rv-media img,.review .rv-media video{max-width:100%;max-height:62vh;display:block}
-.review .rv-form{padding:.9rem 1rem calc(1rem + var(--safe-b));background:var(--bg);border-top:1px solid var(--rule)}
-.review .rv-row{display:grid;grid-template-columns:1fr 1fr 2fr;gap:.5rem;margin-top:.6rem}
-.count{font-size:.75rem;color:var(--soft);text-align:right}
+.review{overflow-y:auto;display:block}
+.rv-wrap{max-width:1100px;margin:0 auto;padding:0 0 calc(96px + var(--sb))}
+.rv-media{padding:0 16px;display:flex;justify-content:center;touch-action:pan-y}
+.rv-media canvas{display:block;width:min(100%, calc(56vh * .8));height:auto;background:#0a0a0a}
+.rv-panel{padding:8px 0 0}
+.rv-panel h3{margin:18px 16px 8px;font-size:12px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--g1)}
+.rv-panel .chips+.chips{margin-top:6px}
+.rv-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:0 16px}
+.rv-row h3{margin-left:0}
+.rv-row .seg{margin:0}
+.rv-cap{padding:0 16px}
+.rv-cap .field{margin:0}
+.rv-cap .meta{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--g1)}
+.rv-cap .meta .err{margin:0;font-size:13px}
+.rv-bar{position:fixed;left:0;right:0;bottom:0;background:#000;border-top:1px solid var(--line);padding:12px 16px calc(12px + var(--sb));z-index:5}
+.rv-bar-in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px}
+.rv-status{font-size:13px;color:var(--g1);text-align:center;min-height:1.3em;margin:10px 16px 0}
+@media (min-width:900px){
+  .rv-wrap{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:24px;align-items:start;padding-top:8px}
+  .rv-media{position:sticky;top:0}
+  .rv-media canvas{width:min(100%, calc((100vh - 56px - 100px) * .8))}
+  .rv-panel{padding-top:0}
+  .rv-panel>h3:first-child{margin-top:0}
+  .rv-bar-in{max-width:1100px;grid-template-columns:minmax(0,1fr) 120px 120px 160px}
+  .rv-bar-in::before{content:""}
+}
+@media (min-width:700px){ .stage{padding:0 24px} }
+@media (prefers-reduced-motion:reduce){ .card{animation:none} .burst.go{animation-duration:.01s} }
 </style>
 </head>
 <body>
 <a class="vh" href="#main">Skip to content</a>
-<header class="bar">
-  <a class="mark" href="#feed" data-go="feed">21 <b>CAM</b></a>
-  <a class="home" href="../">21 Galleries ↗</a>
+<header class="top">
+  <a class="logo" href="#feed" aria-label="21 Cam home">21</a>
 </header>
 <main id="main" tabindex="-1"></main>
 
-<nav class="nav" aria-label="21 Cam">
-  <button type="button" data-go="feed" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>Feed</button>
-  <button type="button" class="shoot" data-go="camera" aria-label="Open the camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
-  <button type="button" data-go="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Profile</button>
+<nav class="nav" aria-label="Main">
+  <div class="nav-in">
+    <button type="button" class="nav-tab" data-go="feed" aria-current="page"><span>Feed</span></button>
+    <button type="button" class="big" data-go="camera" aria-label="Start: open the camera"></button>
+    <button type="button" class="nav-tab" data-go="me"><span>Profile</span></button>
+  </div>
 </nav>
 
 <!-- camera -->
-<section class="cam" id="cam" hidden aria-label="Camera">
-  <div class="cam-top">
-    <button type="button" id="camClose" aria-label="Close the camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-    <button type="button" id="camFlip" aria-label="Switch camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9.5 12.5a2.5 2.5 0 0 1 4.6-1.4M14.5 13.5a2.5 2.5 0 0 1-4.6 1.4M14 9.5v2h-2M10 16.5v-2h2"/></svg></button>
+<section class="screen" id="cam" hidden aria-labelledby="camTitle">
+  <h2 class="vh" id="camTitle">Camera</h2>
+  <div class="s-top">
+    <a class="logo" href="#feed" aria-label="21 Cam home">21</a>
+    <div class="right">
+      <button type="button" class="icon-btn" id="camFlip" aria-label="Switch to the back camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 7h3l2-2.5h6L17 7h3v12H4z"/><path d="M9 12.5a3 3 0 0 1 5.4-1.8M15 13.5a3 3 0 0 1-5.4 1.8M14.6 8.9v1.9h-1.9M9.4 17.1v-1.9h1.9"/></svg></button>
+      <button type="button" class="icon-btn" id="camClose" aria-label="Close the camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
   </div>
-  <div class="cam-stage" id="camStage">
-    <canvas id="camCanvas" width="1080" height="1350" aria-label="Camera preview"></canvas>
-    <div class="cam-msg" id="camMsg" hidden></div>
-    <div class="cam-rec" id="camRec" hidden>● REC 0:00</div>
+  <div class="stage" id="stage">
+    <div class="stage-in" id="stageIn" tabindex="0" aria-label="Live preview. Swipe sideways, or use the left and right arrow keys, to change the filter.">
+      <canvas id="camCanvas" width="720" height="900" aria-hidden="true"></canvas>
+      <div class="flash" id="flash"></div>
+      <div class="count3" id="count3" aria-hidden="true" hidden></div>
+      <div class="counter" id="counter" aria-hidden="true" hidden></div>
+      <div class="pill" id="camHint" role="status" hidden></div>
+      <div class="cam-msg" id="camMsg" hidden></div>
+    </div>
   </div>
-  <div class="looks" id="looks" role="group" aria-label="Looks"></div>
-  <div class="cam-tip">Tap for a photo · hold for a clip (10s)</div>
-  <div class="cam-bottom">
-    <button type="button" class="cam-side" id="camLib" aria-label="Use a photo or video from your library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg></button>
-    <button type="button" class="shutter" id="shutter" aria-label="Take a photo. Hold to record a clip."><svg viewBox="0 0 78 78" aria-hidden="true"><circle id="ring" cx="39" cy="39" r="36" fill="none" stroke="#e52a3a" stroke-width="5" stroke-dasharray="226" stroke-dashoffset="226"/></svg></button>
+  <div class="s-chips">
+    <div class="chips" id="camLooks" role="group" aria-label="Filter"></div>
+    <div class="chips sub" id="camSub" role="group" aria-label="Filter options"></div>
+  </div>
+  <div class="s-bottom">
+    <button type="button" class="side left" id="camLib">Library</button>
+    <button type="button" class="big start" id="startBtn" aria-label="Start: count down, then take 21 photos"></button>
     <span></span>
   </div>
+  <video id="camVideo" playsinline muted autoplay hidden></video>
   <input type="file" id="libFile" accept="image/*,video/*" hidden>
 </section>
 
 <!-- review -->
-<section class="review" id="review" hidden aria-label="Your shot">
-  <div class="rv-media" id="rvMedia"></div>
-  <form class="rv-form" id="rvForm">
-    <div class="field"><label for="rvCap">Caption</label><textarea id="rvCap" maxlength="220" placeholder="Say something about it (optional)"></textarea><span class="count" id="rvCount">0 / 220</span></div>
-    <div class="err" id="rvErr" role="alert"></div>
-    <div class="rv-row">
-      <button type="button" class="btn" id="rvBack">Retake</button>
-      <button type="button" class="btn" id="rvSave">Save</button>
-      <button type="submit" class="btn primary" id="rvPost">Post</button>
+<section class="screen review" id="review" hidden aria-labelledby="rvTitle">
+  <div class="s-top">
+    <a class="logo" href="#feed" aria-label="21 Cam home">21</a>
+    <h2 class="vh" id="rvTitle" tabindex="-1">Your loop</h2>
+    <div class="right"><button type="button" class="icon-btn" id="rvClose" aria-label="Discard this loop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  </div>
+  <div class="rv-wrap">
+    <div class="rv-media" id="rvMedia"><canvas id="rvCanvas" width="720" height="900" role="img" aria-label="Your loop"></canvas></div>
+    <div class="rv-panel">
+      <h3 id="rvFilterH">Filter</h3>
+      <div class="chips" id="rvLooks" role="group" aria-labelledby="rvFilterH"></div>
+      <div class="chips sub" id="rvSub" role="group" aria-label="Filter options"></div>
+      <p class="rv-status" id="rvHint" role="status"></p>
+      <div class="rv-row">
+        <div><h3 id="rvSpeedH">Speed</h3><div class="seg" id="rvSpeed" role="group" aria-labelledby="rvSpeedH"></div></div>
+        <div><h3 id="rvModeH">Playback</h3><div class="seg" id="rvMode" role="group" aria-labelledby="rvModeH"></div></div>
+      </div>
+      <h3 id="rvCapH">Caption</h3>
+      <div class="rv-cap">
+        <div class="field"><label class="vh" for="rvCapIn">Caption</label><textarea id="rvCapIn" maxlength="220" placeholder="Write a caption (optional)" aria-describedby="rvCount"></textarea>
+          <div class="meta"><span class="err" id="rvErr" role="alert"></span><span id="rvCount">0 / 220</span></div></div>
+      </div>
+      <p class="rv-status" id="rvStatus" aria-live="polite"></p>
     </div>
-  </form>
+  </div>
+  <div class="rv-bar"><div class="rv-bar-in">
+    <button type="button" class="btn" id="rvRetake">Retake</button>
+    <button type="button" class="btn" id="rvSave">Save</button>
+    <button type="button" class="btn solid" id="rvPost">Post</button>
+  </div></div>
 </section>
 
 <div id="sheetRoot"></div>
+<p class="vh" id="live" aria-live="polite"></p>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 (function(){
 "use strict";
+
+/* ===================================================================
+   Setup
+   =================================================================== */
 const SB_URL = "https://pkdktfsqtlunuskpdnov.supabase.co";
-const SB_KEY = "sb_publishable_90vBwmQVAi1EyeSLVaafBg_zE7qmJwp";
+const SB_KEY = "sb_publishable_90vBwmQVAi1EyeSLVaafBg_zE7qmJwp";   // publishable key: safe in the page
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, storageKey: "21cam-auth" } });
 const MEDIA = SB_URL + "/storage/v1/object/public/cam/";
+const VISION = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0";
+const FACE_MODEL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+
+const W = 720, H = 900, N = 21, SHOT_MS = 120, SX = 7, SY = 3;
+const SPEEDS = [["Slow", 6], ["Normal", 10], ["Fast", 14]];
+const LOOKS = [
+  { id: "cinematic", name: "Cinematic" }, { id: "vhs", name: "VHS" }, { id: "nightshot", name: "VHS Nightshot" },
+  { id: "greenblack", name: "Green & Black" }, { id: "pixel", name: "Pixelated" }, { id: "hearteyes", name: "Heart Eyes" },
+  { id: "poster", name: "Poster Frame" }
+];
+const GRADES = [
+  { id: "wwh", name: "WWH" }, { id: "tealorange", name: "Teal & Orange" }, { id: "bleach", name: "Bleach Bypass" },
+  { id: "warm35", name: "Warm 35mm" }, { id: "coldnight", name: "Cold Night" }
+];
+const FRAMES = [{ id: "black", name: "Black" }, { id: "white", name: "White" }, { id: "oak", name: "Oak" }];
+const S = { look: "cinematic", grade: "wwh", bars: false, pix: "s", frame: "black" };   // filter settings
+const P = { fps: 10, bounce: false };                                                    // playback settings
+
 const $ = id => document.getElementById(id);
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const svg = (paths, opts) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("fill", (opts && opts.fill) || "none"); s.setAttribute("stroke", "currentColor"); s.setAttribute("stroke-width", (opts && opts.sw) || "1.8"); s.setAttribute("aria-hidden", "true"); s.innerHTML = paths; return s; };
-const ICON = {
-  heart: '<path d="M12 20s-7-4.4-9.2-8.6C1.2 8.2 3 4.8 6.4 4.5c2-.2 3.6.9 4.6 2.4 1-1.5 2.6-2.6 4.6-2.4 3.4.3 5.2 3.7 3.6 6.9C19 15.6 12 20 12 20z"/>',
-  chat: '<path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/>',
-  dots: '<circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="19" cy="12" r="1.4" fill="currentColor"/>',
-  share: '<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 3v13M7 8l5-5 5 5"/>',
-  muted: '<path d="M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6"/>',
-  sound: '<path d="M4 9h4l5-4v14l-5-4H4zM17 8a5 5 0 0 1 0 8M19.5 5.5a8.5 8.5 0 0 1 0 13"/>',
-  play: '<path d="M7 4v16l13-8z" fill="currentColor"/>'
+function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function btn(cls, text, fn, label){ const b = el("button", cls, text); b.type = "button"; if (label) b.setAttribute("aria-label", label); if (fn) b.addEventListener("click", fn); return b; }
+function icon(paths, fill){ const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("fill", fill ? "currentColor" : "none"); s.setAttribute("stroke", "currentColor"); s.setAttribute("stroke-width", "1.5"); s.setAttribute("stroke-linejoin", "round"); s.setAttribute("aria-hidden", "true"); s.innerHTML = paths; return s; }
+const IC = {
+  heart: '<path d="M12 20.2s-7.6-4.6-9.3-9.2C1.4 7.4 3.6 4.2 6.9 4.2c2.1 0 3.6 1.2 5.1 3 1.5-1.8 3-3 5.1-3 3.3 0 5.5 3.2 4.2 6.8-1.7 4.6-9.3 9.2-9.3 9.2z"/>',
+  chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+  share: '<path d="M12 4v11M7.5 8.5 12 4l4.5 4.5M5 13v7h14v-7"/>',
+  dots: '<circle cx="5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.3" fill="currentColor" stroke="none"/>',
+  close: '<path d="M6 6l12 12M18 6 6 18"/>'
 };
-const hit = (e, d) => { try { fetch(SB_URL + "/functions/v1/hit", { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ e, d: d || "" }), keepalive: true }).catch(() => {}); } catch (_){} };
-function toast(msg){ const t = el("div", "toast", msg); t.setAttribute("role", "status"); document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const until = t => new Promise(r => setTimeout(r, Math.max(0, t - performance.now())));
+const nextFrame = () => new Promise(r => requestAnimationFrame(() => r()));
+const pad = n => String(n).padStart(2, "0");
+const coarse = matchMedia("(pointer: coarse)").matches;
+
+function hit(e, d){
+  try { fetch(SB_URL + "/functions/v1/hit", { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ e, d: d || "" }), keepalive: true }).catch(() => {}); } catch (_){}
+}
+function toast(msg){
+  document.querySelectorAll(".toast").forEach(t => t.remove());
+  const t = el("div", "toast", msg); t.setAttribute("role", "status"); document.body.appendChild(t); setTimeout(() => t.remove(), 2800);
+}
+function announce(t){ const l = $("live"); l.textContent = ""; setTimeout(() => { l.textContent = t; }, 30); }
 function ago(ts){
   const s = (Date.now() - new Date(ts).getTime()) / 1000;
-  if (s < 60) return "now"; if (s < 3600) return Math.floor(s/60) + "m"; if (s < 86400) return Math.floor(s/3600) + "h";
-  if (s < 604800) return Math.floor(s/86400) + "d"; return new Date(ts).toLocaleDateString([], { month: "short", day: "numeric" });
+  if (s < 60) return "now"; if (s < 3600) return Math.floor(s / 60) + "m"; if (s < 86400) return Math.floor(s / 3600) + "h";
+  if (s < 604800) return Math.floor(s / 86400) + "d"; return new Date(ts).toLocaleDateString([], { month: "short", day: "numeric" });
 }
-const ava = name => el("span", "ava", (name || "?").slice(0, 1));
+function agoLong(ts){
+  const s = (Date.now() - new Date(ts).getTime()) / 1000, u = (n, w) => n + " " + w + (n === 1 ? "" : "s") + " ago";
+  if (s < 60) return "just now"; if (s < 3600) return u(Math.floor(s / 60), "minute"); if (s < 86400) return u(Math.floor(s / 3600), "hour");
+  return u(Math.floor(s / 86400), "day");
+}
+function lookName(look, grade){
+  const l = LOOKS.find(x => x.id === look); if (!l) return "";
+  const g = look === "cinematic" && GRADES.find(x => x.id === grade);
+  return g ? l.name + " · " + g.name : l.name;
+}
+function seqOf(n, bounce){ const a = []; for (let i = 0; i < n; i++) a.push(i); if (bounce) for (let i = n - 2; i > 0; i--) a.push(i); return a; }
+function canvas(w, h){ const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
+function toBlob(c, type, q){ return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error("Couldn't make the image.")), type, q)); }
 
-/* ---------- who's signed in ---------- */
-let me = null;            // { id, username, bio }
+/* ===================================================================
+   The renderer: one WebGL program draws every filter.
+   Raw frames stay untouched; the filter is applied each time a frame is drawn.
+   =================================================================== */
+const VS = "attribute vec2 p; varying vec2 v; void main(){ v = vec2(p.x * .5 + .5, .5 - p.y * .5); gl_Position = vec4(p, 0., 1.); }";
+const FS = `
+precision highp float;
+varying vec2 v;
+uniform sampler2D uTex;
+uniform vec2 uRes;
+uniform float uT, uSeed, uBars, uCell;
+uniform int uLook, uGrade, uFrame;
+
+float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), f.x), f.y); }
+float fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 4; i++){ s += a * noise(p); p = p * 2.03 + 7.1; a *= .5; } return s; }
+float luma(vec3 c){ return dot(c, vec3(.299, .587, .114)); }
+vec3 tex(vec2 uv){ return texture2D(uTex, clamp(uv, vec2(0.), vec2(1.))).rgb; }
+vec3 sat(vec3 c, float s){ return mix(vec3(luma(c)), c, s); }
+vec3 contrast(vec3 c, float k){ return (c - .5) * k + .5; }
+vec3 scurve(vec3 c, float k){ c = clamp(c, 0., 1.); return mix(c, c * c * (3. - 2. * c), k); }
+float vig(vec2 uv, float k){ vec2 d = (uv - .5) * vec2(1., 1.25); return clamp(1. - k * dot(d, d) * 2.2, 0., 1.); }
+float grain(vec2 px){ return hash(px + uSeed * 97.31) - .5; }
+float bayer2(vec2 a){ a = floor(a); return fract(a.x / 2. + a.y * a.y * .75); }
+float bayer4(vec2 a){ return bayer2(.5 * a) * .25 + bayer2(a); }
+vec3 rgb2yiq(vec3 c){ return vec3(dot(c, vec3(.299, .587, .114)), dot(c, vec3(.596, -.274, -.322)), dot(c, vec3(.211, -.523, .312))); }
+vec3 yiq2rgb(vec3 y){ return vec3(y.x + .956 * y.y + .621 * y.z, y.x - .272 * y.y - .647 * y.z, y.x - 1.106 * y.y + 1.703 * y.z); }
+
+vec3 cinematic(vec2 uv, vec2 px){
+  if (uBars > .5){ float band = uRes.x / 2.39 / uRes.y; if (abs(uv.y - .5) > band * .5) return vec3(0.); }
+  vec3 c = tex(uv); float l = luma(c);
+  if (uGrade == 0){            // WWH: muted, teal shadows, warm highlights, soft contrast
+    c = sat(c, .62); c = scurve(c, .28);
+    c += vec3(-.035, .012, .04) * (1. - smoothstep(0., .55, l));
+    c += vec3(.05, .026, -.02) * smoothstep(.45, 1., l);
+    c = c * .88 + .05;
+  } else if (uGrade == 1){     // Teal & Orange
+    c = sat(c, 1.12); c = scurve(c, .55); float L = luma(c);
+    c = mix(c, c * vec3(.7, 1.02, 1.14) + vec3(0., .02, .045), (1. - L) * .75);
+    c = mix(c, c * vec3(1.16, 1., .76), smoothstep(.3, .95, L) * .85);
+  } else if (uGrade == 2){     // Bleach bypass: low saturation, hard contrast, silvery
+    float L = luma(c); vec3 b = vec3(L);
+    vec3 ov = mix(2. * c * b, 1. - 2. * (1. - c) * (1. - b), step(.5, b));
+    c = mix(c, ov, .85); c = sat(c, .38); c = contrast(c, 1.32) * vec3(.98, 1., 1.03);
+  } else if (uGrade == 3){     // Warm 35mm: golden, faded blacks
+    c = c * vec3(1.09, 1., .8); c = sat(c, .92); c = scurve(c, .22);
+    c = c * .85 + vec3(.08, .062, .04);
+  } else {                     // Cold night: blue-cyan, deep blacks
+    c = sat(c, .6) * vec3(.74, .93, 1.2); c = scurve(c, .5); c = max(c - .06, 0.) * 1.14;
+  }
+  c *= vig(uv, .3);
+  c += grain(px) * (uGrade == 3 ? .08 : .05);
+  return c;
+}
+
+vec3 vhs(vec2 uv, vec2 px){
+  float tf = floor(uT * 12.), line = floor(px.y / 2.);
+  uv.x += (hash(vec2(line, tf)) - .5) * .0018;
+  float gb = hash(vec2(tf * .37, 3.1));
+  if (gb > .7){ float y0 = hash(vec2(tf, 9.)); float h = .015 + .045 * hash(vec2(tf, 2.));
+    if (abs(uv.y - y0) < h) uv.x += .02 + (hash(vec2(tf, floor(px.y / 6.))) - .5) * .05; }
+  float bot = smoothstep(.91, .975, uv.y);
+  uv.x += bot * (hash(vec2(line, tf + 1.)) - .5) * .05;
+  vec2 dx = vec2(1. / uRes.x, 0.);
+  float Y = 0.; for (int i = -2; i <= 2; i++) Y += luma(tex(uv + dx * float(i) * 1.6)); Y /= 5.;
+  vec2 IQ = vec2(0.); for (int i = 0; i < 8; i++){ IQ += rgb2yiq(tex(uv - dx * (float(i) * 2.6 + 3.))).yz; } IQ /= 8.;
+  vec3 c = yiq2rgb(vec3(Y, IQ * 1.2));
+  c.r = mix(c.r, tex(uv + dx * 3.5).r, .5); c.b = mix(c.b, tex(uv - dx * 3.5).b, .5);
+  c = c * .82 + .085;
+  c *= .9 + .1 * mod(floor(px.y), 2.);
+  c += (hash(px * .5 + tf) - .5) * .07;
+  float streak = step(.988, hash(vec2(floor(px.y / 3.), tf * 1.3))) * step(.35, hash(vec2(floor(px.x / 40.), tf + floor(px.y / 3.))));
+  c += streak * .3;
+  c = mix(c, vec3(hash(px + tf)), bot * .5 * step(.45, hash(vec2(line, tf + 2.))));
+  c *= vig(uv, .22);
+  return c;
+}
+
+vec3 nightshot(vec2 uv, vec2 px){
+  float tf = floor(uT * 15.);
+  uv.x += (hash(vec2(floor(px.y / 2.), tf)) - .5) * .002;
+  float l = luma(tex(uv)), b = 0.;
+  for (int i = 0; i < 8; i++){ float a = float(i) * .785 + .3; vec2 o = vec2(cos(a), sin(a)) * 10. / uRes;
+    b += smoothstep(.5, 1., luma(tex(uv + o))) + .6 * smoothstep(.5, 1., luma(tex(uv + o * 2.4))); }
+  b /= 12.8;
+  l = pow(clamp(l * 1.55, 0., 1.), .75) + b * .95;
+  l += (hash(px * .7 + tf * 7.) - .5) * .4;
+  l *= .8 + .2 * mod(floor(px.y / 2.), 2.);
+  l *= vig(uv, .95);
+  return mix(vec3(.45, 1., .52) * l, vec3(l) * vec3(.84, .95, .86), .38);
+}
+
+vec3 greenblack(vec2 uv, vec2 px){
+  vec2 d = 1. / uRes;
+  float l = (luma(tex(uv)) * 2. + luma(tex(uv + vec2(d.x, 0.))) + luma(tex(uv - vec2(d.x, 0.))) + luma(tex(uv + vec2(0., d.y))) + luma(tex(uv - vec2(0., d.y)))) / 6.;
+  float m = 0.; for (int i = 0; i < 8; i++){ float a = float(i) * .785; m += luma(tex(uv + vec2(cos(a), sin(a)) * d * 30.)); } m /= 8.;
+  float x = clamp(l + (l - m) * 1.1, 0., 1.);
+  float tone = x < .3 ? 0. : (x < .62 ? .3 : 1.);
+  return vec3(.2, 1., .36) * tone;
+}
+
+vec3 pal(int i){                       // a limited 18-colour palette
+  if (i == 0) return vec3(0.); if (i == 1) return vec3(.11, .11, .13); if (i == 2) return vec3(.29, .29, .32); if (i == 3) return vec3(.55, .55, .58);
+  if (i == 4) return vec3(.79, .79, .81); if (i == 5) return vec3(1.); if (i == 6) return vec3(.42, .24, .18); if (i == 7) return vec3(.71, .42, .29);
+  if (i == 8) return vec3(.91, .71, .54); if (i == 9) return vec3(.48, .12, .17); if (i == 10) return vec3(.85, .27, .23); if (i == 11) return vec3(.95, .76, .31);
+  if (i == 12) return vec3(.18, .36, .23); if (i == 13) return vec3(.5, .69, .41); if (i == 14) return vec3(.14, .23, .42); if (i == 15) return vec3(.35, .56, .82);
+  if (i == 16) return vec3(.98, .86, .74); return vec3(.58, .34, .23);   // light and mid skin, so faces stay smooth
+}
+vec3 pixel(vec2 uv, vec2 px){
+  vec2 cell = floor(px / uCell); vec2 cuv = (cell + .5) * uCell / uRes;
+  vec3 c = tex(cuv); c = sat(c, 1.2); c = clamp(contrast(c, 1.1), 0., 1.);
+  c += (bayer4(cell) - .5) * .14;        // ordered dithering on brightness, so hues don't speckle
+  vec3 best = vec3(0.); float bd = 1e9;
+  for (int i = 0; i < 18; i++){ vec3 q = pal(i), e = (c - q) * vec3(.9, 1.2, .7); float d = dot(e, e); if (d < bd){ bd = d; best = q; } }
+  return best;
+}
+
+float prof(float u){ return smoothstep(0., .32, u) * (1. - .45 * smoothstep(.42, .8, u)) + .16 * exp(-pow((u - .9) / .05, 2.)); }
+vec3 poster(vec2 uv, vec2 px){
+  vec2 o0 = vec2(24.), o1 = uRes - 24.;           // frame outer edge (a strip of wall around it)
+  vec2 m0 = o0 + 44., m1 = o1 - 44.;               // mat
+  vec2 p0 = m0 + 56., p1 = m1 - 56.;               // picture
+  if (px.x < o0.x || px.y < o0.y || px.x > o1.x || px.y > o1.y){
+    vec3 wall = vec3(.73, .715, .69) * (.975 + .05 * noise(px * .12));
+    vec2 q = px - vec2(5., 12.); vec2 dd = max(max(o0 - q, q - o1), 0.);
+    return wall * (1. - .45 * exp(-length(dd) / 9.));
+  }
+  if (px.x < m0.x || px.y < m0.y || px.x > m1.x || px.y > m1.y){
+    float dl = px.x - o0.x, dr = o1.x - px.x, dt = px.y - o0.y, db = o1.y - px.y;
+    float d = min(min(dl, dr), min(dt, db)); vec2 inw; float along, side;
+    if (d == dt){ inw = vec2(0., 1.); along = px.x; side = 0.; }
+    else if (d == db){ inw = vec2(0., -1.); along = px.x; side = 1.; }
+    else if (d == dl){ inw = vec2(1., 0.); along = px.y; side = 2.; }
+    else { inw = vec2(-1., 0.); along = px.y; side = 3.; }
+    float u = d / 44.; float dh = (prof(u + .01) - prof(u)) / .01;
+    float lit = clamp(dot(-inw * dh, normalize(vec2(-.55, -.85))) / 4., -1., 1.);
+    vec3 base; float spec;
+    if (uFrame == 0){ base = vec3(.075, .075, .08); spec = .1; }
+    else if (uFrame == 1){ base = vec3(.92, .915, .9); spec = .03; }
+    else {
+      float g = fbm(vec2(along / 220., d / 9. + side * 11.));
+      float rings = sin(d * .9 + g * 18.) * .5 + .5;
+      float fine = noise(vec2(along / 40., d * 2.3 + side * 3.));
+      base = mix(vec3(.6, .45, .3), vec3(.8, .66, .48), rings * .6 + fine * .4); spec = .03;
+    }
+    vec3 c = base * (1. + .32 * lit) + spec * pow(max(lit, 0.), 2.);
+    vec2 a = vec2(min(dl, dr), min(dt, db)); c *= 1. - .25 * (1. - smoothstep(0., 1.2, abs(a.x - a.y)));
+    c *= mix(.6, 1., smoothstep(0., 2., d)) * mix(.5, 1., smoothstep(0., 2.5, 44. - d));
+    return c;
+  }
+  float ox = max(p0.x - px.x, px.x - p1.x), oy = max(p0.y - px.y, px.y - p1.y);
+  if (ox > 0. || oy > 0.){
+    vec3 c = vec3(.955, .95, .935) * (1. + (noise(px * .9) - .5) * .02);
+    float st = px.y - m0.y, sl = px.x - m0.x, sb = m1.y - px.y, sr = m1.x - px.x;
+    c *= 1. - .24 * exp(-st / 6.) - .16 * exp(-sl / 6.) - .05 * exp(-sb / 4.) - .05 * exp(-sr / 4.);
+    if (max(ox, oy) <= 5.){
+      bool topLeft = oy > ox ? (px.y < p0.y) : (px.x < p0.x);
+      c = topLeft ? vec3(.99, .985, .975) : vec3(.83, .82, .8);
+      c *= mix(.8, 1., smoothstep(0., 1.5, max(ox, oy)));
+    }
+    return c;
+  }
+  vec2 pu = (px - p0) / (p1 - p0);
+  float pa = (p1.x - p0.x) / (p1.y - p0.y), sa = uRes.x / uRes.y;
+  if (pa < sa) pu.x = .5 + (pu.x - .5) * pa / sa; else pu.y = .5 + (pu.y - .5) * sa / pa;
+  return tex(pu);
+}
+
+void main(){
+  vec2 uv = v, px = v * uRes; vec3 c;
+  if (uLook == 0) c = cinematic(uv, px);
+  else if (uLook == 1) c = vhs(uv, px);
+  else if (uLook == 2) c = nightshot(uv, px);
+  else if (uLook == 3) c = greenblack(uv, px);
+  else if (uLook == 4) c = pixel(uv, px);
+  else if (uLook == 6) c = poster(uv, px);
+  else c = tex(uv);
+  gl_FragColor = vec4(clamp(c, 0., 1.), 1.);
+}`;
+
+const GL = (() => {
+  try {
+    const c = canvas(W, H);
+    const opts = { preserveDrawingBuffer: true, antialias: false, alpha: false };
+    const gl = c.getContext("webgl", opts) || c.getContext("experimental-webgl", opts);
+    if (!gl) return { ok: false };
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+    const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+    gl.useProgram(pr);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const ap = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 2, gl.FLOAT, false, 0, 0);
+    const tx = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tx);
+    [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
+    const U = {}; ["uTex", "uRes", "uT", "uSeed", "uBars", "uCell", "uLook", "uGrade", "uFrame"].forEach(n => U[n] = gl.getUniformLocation(pr, n));
+    gl.uniform1i(U.uTex, 0); gl.uniform2f(U.uRes, W, H); gl.viewport(0, 0, W, H);
+    const draw = (src, st, t, seed) => {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+      gl.uniform1i(U.uLook, LOOKS.findIndex(l => l.id === st.look));
+      gl.uniform1i(U.uGrade, Math.max(0, GRADES.findIndex(g => g.id === st.grade)));
+      gl.uniform1i(U.uFrame, Math.max(0, FRAMES.findIndex(f => f.id === st.frame)));
+      gl.uniform1f(U.uBars, st.bars ? 1 : 0); gl.uniform1f(U.uCell, st.pix === "b" ? 24 : 12);
+      gl.uniform1f(U.uT, t); gl.uniform1f(U.uSeed, seed);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    };
+    return { ok: true, canvas: c, draw };
+  } catch (e){ console.warn("WebGL filters are off:", e); return { ok: false }; }
+})();
+
+/* Stamps, hearts and the "21" mark are drawn into the frame itself, so they're in saved videos. */
+const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+function timeStr(d){ let h = d.getHours(); const ap = h < 12 ? "AM" : "PM"; h = h % 12 || 12; return ap + " " + h + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds()); }
+function dateStr(d){ return MON[d.getMonth()] + ". " + pad(d.getDate()) + " " + d.getFullYear(); }
+function vcr(ctx, text, x, y, align){
+  ctx.font = "48px VT323, monospace"; ctx.textAlign = align || "left"; ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.fillText(text, x + 3, y + 3);
+  ctx.fillStyle = "#fff"; ctx.fillText(text, x, y);
+}
+function heart(ctx){
+  ctx.beginPath(); ctx.moveTo(0, .95);
+  ctx.bezierCurveTo(-.4, .62, -1.12, .16, -1.04, -.36);
+  ctx.bezierCurveTo(-.97, -.86, -.32, -1.04, 0, -.52);
+  ctx.bezierCurveTo(.32, -1.04, .97, -.86, 1.04, -.36);
+  ctx.bezierCurveTo(1.12, .16, .4, .62, 0, .95); ctx.closePath();
+  ctx.fillStyle = "#ff2a55"; ctx.fill();
+  ctx.lineWidth = .12; ctx.lineJoin = "round"; ctx.strokeStyle = "#4d0016"; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(-.5, -.42, .2, .12, -.65, 0, Math.PI * 2); ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fill();
+}
+function drawHearts(ctx, faces, t){
+  for (const f of faces){
+    const [ax, ay] = f.a, [bx, by] = f.b;
+    const dist = Math.hypot(bx - ax, by - ay); if (dist < 4) continue;
+    let ang = Math.atan2(by - ay, bx - ax); if (Math.abs(ang) > Math.PI / 2) ang -= Math.sign(ang) * Math.PI;
+    const s = dist * .4 * (1 + .1 * Math.sin(t * Math.PI * 2 * 1.4));
+    for (const [x, y] of [f.a, f.b]){ ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(s, s); heart(ctx); ctx.restore(); }
+  }
+}
+function overlay(ctx, st, o){
+  const d = o.when || new Date();
+  ctx.save();
+  if (st.look === "vhs"){ vcr(ctx, timeStr(d), 40, H - 96); vcr(ctx, dateStr(d), 40, H - 50); }
+  else if (st.look === "nightshot"){
+    vcr(ctx, "PLAY", 40, 78); ctx.beginPath(); ctx.moveTo(140, 50); ctx.lineTo(162, 63); ctx.lineTo(140, 76); ctx.closePath(); ctx.fill();
+    vcr(ctx, "SP", W - 40, 78, "right");
+    vcr(ctx, timeStr(d), 40, H - 96); vcr(ctx, dateStr(d), 40, H - 50);
+  } else if (st.look === "hearteyes" && o.faces && o.faces.length) drawHearts(ctx, o.faces, o.t);
+  ctx.restore();
+  ctx.save(); ctx.textAlign = "right"; ctx.textBaseline = "alphabetic";
+  if (st.look === "poster"){ ctx.font = "500 15px Inter, sans-serif"; ctx.fillStyle = "rgba(70,66,62,.75)"; ctx.fillText("21", W - 124, H - 124 + 32); }
+  else { ctx.font = "600 26px Inter, sans-serif"; ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 6; ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fillText("21", W - 30, H - 34); }
+  ctx.restore();
+}
+/* Draw one finished frame into ctx (at an offset, for the sprite sheet). */
+function render(ctx, src, st, o, dx, dy){
+  dx = dx || 0; dy = dy || 0;
+  ctx.save();
+  if (dx || dy){ ctx.beginPath(); ctx.rect(dx, dy, W, H); ctx.clip(); ctx.translate(dx, dy); }
+  if (GL.ok){ GL.draw(src, st, o.t, o.seed); ctx.drawImage(GL.canvas, 0, 0); }
+  else ctx.drawImage(src, 0, 0, W, H);
+  overlay(ctx, st, o);
+  ctx.restore();
+}
+function drawCover(ctx, src, sw, sh, mirror, zoom){
+  const s = Math.max(W / sw, H / sh) * (zoom || 1), dw = sw * s, dh = sh * s;
+  ctx.save(); if (mirror){ ctx.translate(W, 0); ctx.scale(-1, 1); }
+  ctx.drawImage(src, (W - dw) / 2, (H - dh) / 2, dw, dh); ctx.restore();
+}
+const fontsReady = document.fonts ? Promise.all([document.fonts.load("600 26px Inter"), document.fonts.load("500 15px Inter"), document.fonts.load("48px VT323")]).catch(() => {}) : Promise.resolve();
+
+/* ===================================================================
+   Faces for Heart Eyes (MediaPipe, loaded only when Heart Eyes is picked)
+   =================================================================== */
+let FL = null, flPromise = null, flTs = 0, flFailed = false;
+function loadFaces(){
+  if (!flPromise){
+    // MediaPipe prints its own startup notes ("INFO: Created TensorFlow Lite…") through console.error. They aren't errors.
+    const ce = console.error.bind(console);
+    console.error = (...a) => { if (typeof a[0] === "string" && /^INFO: /.test(a[0])) console.info(...a); else ce(...a); };
+  }
+  if (!flPromise) flPromise = (async () => {
+    const vision = await import(VISION + "/vision_bundle.mjs");
+    const files = await vision.FilesetResolver.forVisionTasks(VISION + "/wasm");
+    const make = delegate => vision.FaceLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: FACE_MODEL, delegate }, runningMode: "VIDEO", numFaces: 4 });
+    try { FL = await make("GPU"); } catch (_){ FL = await make("CPU"); }
+    faceHint(); rv.dirty = true;
+    return FL;
+  })().catch(e => { flFailed = true; console.warn("Heart Eyes didn't load:", e); faceHint(); return null; });
+  return flPromise;
+}
+function findFaces(img){
+  if (!FL) return null;
+  flTs = Math.max(flTs + 1, performance.now());
+  let r; try { r = FL.detectForVideo(img, flTs); } catch (e){ return []; }
+  return (r.faceLandmarks || []).map(lm => {
+    const mid = (i, j) => [(lm[i].x + lm[j].x) / 2 * W, (lm[i].y + lm[j].y) / 2 * H];
+    return lm.length > 473 ? { a: [lm[468].x * W, lm[468].y * H], b: [lm[473].x * W, lm[473].y * H] } : { a: mid(33, 133), b: mid(362, 263) };
+  });
+}
+
+/* ===================================================================
+   Filter chips (the camera and the review screen share them)
+   =================================================================== */
+function chip(text, on, fn, label){ const b = btn("chip", text, fn, label); b.setAttribute("aria-pressed", String(!!on)); return b; }
+function fillChips(row, sub){
+  row.replaceChildren(...LOOKS.map(l => chip(l.name, S.look === l.id, () => setLook(l.id))));
+  const kids = [];
+  if (S.look === "cinematic"){
+    GRADES.forEach(g => kids.push(chip(g.name, S.grade === g.id, () => { S.grade = g.id; changed(); })));
+    kids.push(chip("2.39 : 1", S.bars, () => { S.bars = !S.bars; changed(); }, "Widescreen bars, 2.39 to 1"));
+  } else if (S.look === "pixel"){
+    kids.push(chip("Small pixels", S.pix === "s", () => { S.pix = "s"; changed(); }), chip("Big pixels", S.pix === "b", () => { S.pix = "b"; changed(); }));
+  } else if (S.look === "poster"){
+    FRAMES.forEach(f => kids.push(chip(f.name, S.frame === f.id, () => { S.frame = f.id; changed(); }, f.name + " frame")));
+  }
+  sub.replaceChildren(...kids);
+  sub.setAttribute("aria-label", S.look === "cinematic" ? "Grade" : S.look === "pixel" ? "Pixel size" : S.look === "poster" ? "Frame" : "Filter options");
+  const sel = row.querySelector('[aria-pressed="true"]');
+  if (sel && row.offsetParent){ const r = row.getBoundingClientRect(), s = sel.getBoundingClientRect(); if (s.left < r.left + 16 || s.right > r.right - 16) row.scrollBy({ left: s.left - r.left - (r.width - s.width) / 2, behavior: "smooth" }); }
+}
+function refreshChips(){ fillChips($("camLooks"), $("camSub")); fillChips($("rvLooks"), $("rvSub")); }
+function setLook(id){ S.look = id; changed(); }
+function stepLook(dir){ const i = LOOKS.findIndex(l => l.id === S.look); setLook(LOOKS[(i + dir + LOOKS.length) % LOOKS.length].id); announce(lookName(S.look, S.grade)); }
+function changed(){
+  const a = document.activeElement, row = a && a.closest && a.closest(".chips"), rowId = row && row.id, label = rowId && a.textContent;
+  refreshChips();
+  if (rowId){ const b = [...$(rowId).children].find(x => x.textContent === label); if (b) b.focus({ preventScroll: true }); }
+  if (S.look === "hearteyes") loadFaces();
+  rv.dirty = true; faceHint(); scheduleBake();
+}
+function swipe(elm){
+  let x0 = 0, y0 = 0, on = false;
+  elm.addEventListener("pointerdown", e => { x0 = e.clientX; y0 = e.clientY; on = true; });
+  elm.addEventListener("pointerup", e => { if (!on) return; on = false; const dx = e.clientX - x0, dy = e.clientY - y0;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5 && !cam.busy) stepLook(dx < 0 ? 1 : -1); });
+  elm.addEventListener("pointercancel", () => { on = false; });
+}
+
+/* ===================================================================
+   The camera
+   =================================================================== */
+const cam = { stream: null, facing: "user", raf: 0, busy: false, faces: null, lastFace: 0, n: 0 };
+const video = $("camVideo"), camCtx = $("camCanvas").getContext("2d");
+const src = canvas(W, H), srcCtx = src.getContext("2d");
+let backTo = "feed";
+
+async function openCam(){
+  $("cam").hidden = false; document.documentElement.classList.add("locked");
+  refreshChips(); hit("cam_open");
+  cam.busy = false; resetCamUI();
+  camCtx.fillStyle = "#0a0a0a"; camCtx.fillRect(0, 0, W, H);
+  if (!cam.raf) camLoop();
+  setTimeout(() => $("startBtn").focus(), 50);
+  await startStream();
+}
+function closeCam(){
+  stopStream(); cancelAnimationFrame(cam.raf); cam.raf = 0; $("cam").hidden = true; $("camHint").hidden = true;
+  if ($("review").hidden) document.documentElement.classList.remove("locked");
+}
+function stopStream(){ if (cam.stream){ cam.stream.getTracks().forEach(t => t.stop()); cam.stream = null; } video.srcObject = null; }
+async function startStream(){
+  stopStream(); $("camMsg").hidden = true; $("startBtn").disabled = false;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return camProblem("This browser can't open the camera.");
+  try {
+    cam.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: cam.facing, width: { ideal: 1280 }, height: { ideal: 1280 } } });
+  } catch (e){
+    if (e && (e.name === "NotAllowedError" || e.name === "SecurityError")) return camProblem("21 Cam isn't allowed to use your camera.", "To use it, allow camera access for this site in your browser's settings, then try again.");
+    return camProblem("No camera was found.");
+  }
+  if ($("cam").hidden){ stopStream(); return; }
+  video.srcObject = cam.stream;
+  try { await video.play(); } catch (_){}
+  $("camFlip").setAttribute("aria-label", cam.facing === "user" ? "Switch to the back camera" : "Switch to the front camera");
+}
+function camProblem(text, more){
+  const m = $("camMsg"); m.replaceChildren(el("p", "", text));
+  if (more) m.appendChild(el("small", "", more));
+  m.appendChild(btn("btn solid", "Use photos from my library", () => $("libFile").click()));
+  m.appendChild(btn("btn", "Try again", () => startStream()));
+  m.hidden = false; $("startBtn").disabled = true;
+}
+function camLoop(){
+  cam.raf = requestAnimationFrame(camLoop);
+  if (video.readyState < 2 || !video.videoWidth || !cam.stream) return;
+  drawCover(srcCtx, video, video.videoWidth, video.videoHeight, cam.facing === "user");
+  let faces = null;
+  if (S.look === "hearteyes" && FL){
+    if (cam.n % 2 === 0){ cam.faces = findFaces(src); if (cam.faces && cam.faces.length) cam.lastFace = performance.now(); faceHint(); }
+    faces = cam.faces;
+  }
+  cam.n++;
+  render(camCtx, src, S, { t: performance.now() / 1000, seed: (cam.n % 97) / 97, when: new Date(), faces });
+}
+function faceHint(){
+  const h = $("camHint");
+  if (S.look !== "hearteyes" || $("cam").hidden) h.hidden = true;
+  else if (flFailed){ h.textContent = "Heart Eyes couldn't load"; h.hidden = false; }
+  else if (!FL){ h.textContent = "Loading Heart Eyes…"; h.hidden = false; }
+  else { const none = performance.now() - cam.lastFace > 700; if (none && h.textContent !== "Can't find a face") h.textContent = "Can't find a face"; h.hidden = !none; }
+  rvFaceHint();
+}
+function resetCamUI(){ $("count3").hidden = true; $("counter").hidden = true; $("camLooks").inert = false; $("camSub").inert = false; $("camLib").disabled = false; $("camFlip").disabled = false; }
+
+async function shoot(){
+  if (cam.busy || !cam.stream || video.readyState < 2) return;
+  cam.busy = true; $("startBtn").disabled = true; $("camLib").disabled = true; $("camFlip").disabled = true;
+  $("camLooks").inert = true; $("camSub").inert = true;
+  const c3 = $("count3"); c3.hidden = false;
+  for (const n of [3, 2, 1]){ c3.textContent = n; announce(String(n)); await sleep(650); if ($("cam").hidden){ cam.busy = false; return; } }
+  c3.hidden = true; announce("Shooting");
+  const counter = $("counter"); counter.hidden = false; counter.textContent = "00 / 21";
+  const frames = [], mirror = cam.facing === "user", t0 = performance.now() + 10;
+  for (let i = 0; i < N; i++){
+    await until(t0 + i * SHOT_MS);
+    if ($("cam").hidden){ cam.busy = false; return; }
+    const c = canvas(W, H); drawCover(c.getContext("2d"), video, video.videoWidth, video.videoHeight, mirror);
+    frames.push({ c, when: new Date(), faces: undefined, at: performance.now() });
+    counter.textContent = pad(i + 1) + " / 21";
+    const f = $("flash"); f.classList.remove("go"); void f.offsetWidth; f.classList.add("go");
+    if (navigator.vibrate) try { navigator.vibrate(8); } catch (_){}
+  }
+  announce("Done. 21 photos.");
+  await sleep(150);
+  cam.busy = false; closeCam(); openReview(frames);
+}
+
+/* Photos from the library (also used when the camera is off) */
+async function fromLibrary(file){
+  if (!file) return;
+  const frames = [], now = Date.now();
+  try {
+    if (file.type.startsWith("video/")){
+      const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.preload = "auto"; v.setAttribute("playsinline", "");
+      v.src = URL.createObjectURL(file);
+      await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error("That video didn't open.")); v.load(); });
+      try { await v.play(); v.pause(); } catch (_){}
+      const dur = isFinite(v.duration) && v.duration > 0 ? v.duration : 1;
+      for (let i = 0; i < N; i++){
+        v.currentTime = Math.min(dur - 0.01, dur * (i + .5) / N);
+        await new Promise(r => { const done = () => { v.removeEventListener("seeked", done); r(); }; v.addEventListener("seeked", done); setTimeout(done, 1500); });
+        const c = canvas(W, H); drawCover(c.getContext("2d"), v, v.videoWidth, v.videoHeight, false);
+        frames.push({ c, when: new Date(now + i * SHOT_MS), faces: undefined });
+      }
+      URL.revokeObjectURL(v.src);
+    } else {
+      const img = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error("That photo didn't open.")); im.src = URL.createObjectURL(file); });
+      for (let i = 0; i < N; i++){
+        const c = canvas(W, H), e = i / (N - 1);
+        drawCover(c.getContext("2d"), img, img.naturalWidth, img.naturalHeight, false, 1 + .07 * (e * e * (3 - 2 * e)));
+        frames.push({ c, when: new Date(now + i * SHOT_MS), faces: undefined });
+      }
+      URL.revokeObjectURL(img.src);
+    }
+  } catch (e){ toast(e.message || "That file didn't open."); return; }
+  closeCam(); openReview(frames);
+}
+
+/* ===================================================================
+   Review: the loop keeps playing while you change things
+   =================================================================== */
+const rv = { frames: null, raf: 0, start: 0, last: -1, dirty: true, ctx: $("rvCanvas").getContext("2d") };
+function openReview(frames){
+  rv.frames = frames; rv.start = performance.now(); rv.last = -1; rv.dirty = true;
+  A.sheet = null; A.sheetKey = ""; A.clip = null; A.clipKey = ""; A.gen++;
+  $("review").hidden = false; document.documentElement.classList.add("locked"); $("review").scrollTop = 0;
+  $("rvErr").textContent = ""; status("");
+  refreshChips(); fillPlayback(); faceHint();
+  cancelAnimationFrame(rv.raf); reviewLoop();
+  scheduleBake();
+  setTimeout(() => $("rvTitle").focus(), 50);
+}
+function closeReview(){
+  cancelAnimationFrame(rv.raf); rv.raf = 0; rv.frames = null; A.gen++; A.sheet = null; A.clip = null; A.sheetKey = ""; A.clipKey = "";
+  $("review").hidden = true; $("rvCapIn").value = ""; $("rvCount").textContent = "0 / 220";
+  if ($("cam").hidden) document.documentElement.classList.remove("locked");
+}
+function frameOpts(i, f){ return { t: i * .1, seed: (i * .618 + .13) % 1, when: f.when, faces: f.faces }; }
+function reviewLoop(){
+  rv.raf = requestAnimationFrame(reviewLoop);
+  if (!rv.frames) return;
+  const s = seqOf(N, P.bounce), k = Math.floor((performance.now() - rv.start) * P.fps / 1000) % s.length, i = s[k];
+  if (i === rv.last && !rv.dirty) return;
+  rv.last = i; rv.dirty = false;
+  const f = rv.frames[i];
+  if (S.look === "hearteyes" && FL && f.faces === undefined){ f.faces = findFaces(f.c) || []; rvFaceHint(); }
+  render(rv.ctx, f.c, S, frameOpts(i, f));
+}
+function rvFaceHint(){
+  const h = $("rvHint");
+  $("rvCanvas").setAttribute("aria-label", "Your loop with " + lookName(S.look, S.grade) + ", playing");
+  if (!rv.frames || S.look !== "hearteyes"){ h.textContent = ""; return; }
+  if (flFailed){ h.textContent = "Heart Eyes couldn't load."; return; }
+  if (!FL){ h.textContent = "Loading Heart Eyes…"; return; }
+  const done = rv.frames.every(f => f.faces !== undefined), any = rv.frames.some(f => f.faces && f.faces.length);
+  h.textContent = done && !any ? "Can't find a face" : "";
+}
+async function ensureFaces(frames){
+  await loadFaces(); if (!FL) return;
+  for (const f of frames) if (f.faces === undefined) f.faces = findFaces(f.c) || [];
+  rvFaceHint();
+}
+function fillPlayback(){
+  $("rvSpeed").replaceChildren(...SPEEDS.map(([name, fps]) => { const b = btn("", name, () => { P.fps = fps; rv.start = performance.now(); fillPlayback(); scheduleBake(); }, name + ", " + fps + " frames a second"); b.setAttribute("aria-pressed", String(P.fps === fps)); return b; }));
+  $("rvMode").replaceChildren(...[["Loop", false], ["Bounce", true]].map(([name, on]) => { const b = btn("", name, () => { P.bounce = on; fillPlayback(); scheduleBake(); }, on ? "Bounce: plays forward, then backward" : "Loop: plays forward, then starts over"); b.setAttribute("aria-pressed", String(P.bounce === on)); return b; }));
+}
+
+/* What gets posted: a 7 × 3 sprite sheet of finished frames, a cover (frame 1) and an MP4/WebM clip.
+   They're made in the background after you stop changing things, so Save and Post are quick. */
+const A = { sheet: null, sheetKey: "", clip: null, clipKey: "", gen: 0, ver: 0 };
+let chain = Promise.resolve(), bakeTimer = 0;
+const keyOf = st => [st.look, st.grade, st.bars, st.pix, st.frame].join("|");
+function scheduleBake(){ A.ver++; clearTimeout(bakeTimer); if (!rv.frames) return; bakeTimer = setTimeout(() => { ensureAssets().catch(() => {}); }, 900); }
+function ensureAssets(){ const p = chain.then(makeAssets); chain = p.catch(() => {}); return p; }
+/* Save and Post: if a setting changes while the files are being made, start again with the new settings. */
+async function freshAssets(){
+  for (let k = 0; k < 5; k++){ try { return await ensureAssets(); } catch (e){ if (e.message !== "stale" || !rv.frames) throw e; } }
+  throw new Error("Couldn't make the video. Try again.");
+}
+async function makeAssets(){
+  const frames = rv.frames, gen = A.gen, ver = A.ver; if (!frames) throw new Error("stale");
+  const alive = () => gen === A.gen && ver === A.ver;
+  const st = Object.assign({}, S), fps = P.fps, bounce = P.bounce, key = keyOf(st), ck = key + "|" + fps + "|" + bounce;
+  await fontsReady;
+  if (A.sheetKey !== key){
+    if (st.look === "hearteyes") await ensureFaces(frames);
+    const sheet = canvas(W * SX, H * SY), sx = sheet.getContext("2d");
+    for (let i = 0; i < N; i++){
+      render(sx, frames[i].c, st, frameOpts(i, frames[i]), (i % SX) * W, Math.floor(i / SX) * H);
+      if (i % 3 === 2) await nextFrame();
+      if (!alive()) throw new Error("stale");
+    }
+    A.sheet = sheet; A.sheetKey = key; A.clip = null; A.clipKey = "";
+  }
+  if (A.clipKey !== ck){
+    status("Making your video…");
+    try {
+      const clip = await recordClip(A.sheet, fps, bounce, alive);
+      if (!alive()) throw new Error("stale");
+      A.clip = clip; A.clipKey = ck;
+    } finally { if (gen === A.gen) status(""); }
+  }
+  return { sheet: A.sheet, clip: A.clip, st, fps, bounce };
+}
+function status(t){ $("rvStatus").textContent = t; }
+function pickMime(){
+  if (!window.MediaRecorder) return "";
+  return ["video/mp4;codecs=avc1.42E01E", "video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find(t => { try { return MediaRecorder.isTypeSupported(t); } catch (_){ return false; } }) || "";
+}
+let recCanvas = null;
+async function recordClip(sheet, fps, bounce, alive){
+  const mime = pickMime();
+  if (!recCanvas){ recCanvas = canvas(W, H); recCanvas.setAttribute("aria-hidden", "true"); recCanvas.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1"; document.body.appendChild(recCanvas); }
+  if (!mime || !recCanvas.captureStream) throw new Error("This browser can't make videos.");
+  const rx = recCanvas.getContext("2d");
+  const draw = i => rx.drawImage(sheet, (i % SX) * W, Math.floor(i / SX) * H, W, H, 0, 0, W, H);
+  const s = seqOf(N, bounce), reps = Math.max(1, Math.ceil(3.5 / (s.length / fps))), order = [];
+  for (let r = 0; r < reps; r++) order.push(...s);
+  draw(order[0]);
+  const stream = recCanvas.captureStream(fps);
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6000000 });
+  const chunks = []; rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  const stopped = new Promise(r => { rec.onstop = r; });
+  rec.start();
+  const t0 = performance.now() + 30;
+  let cut = false;
+  for (let k = 0; k < order.length; k++){ await until(t0 + k * 1000 / fps); if (alive && !alive()){ cut = true; break; } draw(order[k]); }
+  if (!cut) await until(t0 + order.length * 1000 / fps + 40);
+  rec.stop(); await stopped; stream.getTracks().forEach(t => t.stop());
+  if (cut) throw new Error("stale");
+  const type = mime.split(";")[0];
+  return { blob: new Blob(chunks, { type }), type, ext: type === "video/mp4" ? "mp4" : "webm" };
+}
+function busy(b, text){ if (text){ b.dataset.label = b.textContent; b.textContent = text; b.disabled = true; } else { b.textContent = b.dataset.label || b.textContent; b.disabled = false; } }
+
+async function save(){
+  const b = $("rvSave"); if (b.disabled) return;
+  $("rvErr").textContent = "";
+  busy(b, A.clip && A.clipKey === keyOf(S) + "|" + P.fps + "|" + P.bounce ? "Saving…" : "Making…");
+  try {
+    const a = await freshAssets();
+    const name = "21-cam-" + new Date().toISOString().slice(0, 19).replace(/[-:T]/g, "") + "." + a.clip.ext;
+    const file = new File([a.clip.blob], name, { type: a.clip.type });
+    if (coarse && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })){
+      try { await navigator.share({ files: [file] }); }
+      catch (e){ if (e.name === "NotAllowedError") toast("Your video is ready. Tap Save again."); else if (e.name !== "AbortError") download(file); }
+    } else download(file);
+  } catch (e){ if (e.message !== "stale") $("rvErr").textContent = e.message || "Couldn't make the video."; }
+  busy(b);
+}
+function download(file){
+  const a = el("a"); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000); toast("Saved " + file.name);
+}
+async function postLoop(){
+  const b = $("rvPost"); if (b.disabled) return;
+  $("rvErr").textContent = "";
+  if (!(await needMe("Sign up to post your loop."))) return;
+  busy(b, "Posting…");
+  const uploaded = [];
+  try {
+    const a = await freshAssets();
+    const cover = canvas(W, H); cover.getContext("2d").drawImage(a.sheet, 0, 0, W, H, 0, 0, W, H);
+    const [sheetBlob, coverBlob] = await Promise.all([toBlob(a.sheet, "image/jpeg", .85), toBlob(cover, "image/jpeg", .88)]);
+    const base = me.id + "/" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const files = [[base + "-sheet.jpg", sheetBlob, "image/jpeg"], [base + "-cover.jpg", coverBlob, "image/jpeg"], [base + "-clip." + a.clip.ext, a.clip.blob, a.clip.type]];
+    for (const [path, blob, type] of files){
+      const { error } = await sb.storage.from("cam").upload(path, blob, { contentType: type, cacheControl: "31536000", upsert: false });
+      if (error) throw new Error(/size|large/i.test(error.message) ? "That loop is too big to upload." : "Upload failed: " + error.message);
+      uploaded.push(path);
+    }
+    const { error } = await sb.from("cam_posts").insert({
+      user_id: me.id, kind: "loop", path: files[0][0], poster: files[1][0], clip: files[2][0], width: W, height: H,
+      caption: $("rvCapIn").value.trim().slice(0, 220), look: a.st.look, grade: a.st.look === "cinematic" ? a.st.grade : null,
+      frames: N, fps: a.fps, bounce: a.bounce
+    });
+    if (error) throw new Error(/10 times/.test(error.message) ? "You can post up to 10 times an hour. Try again later." : error.message);
+    hit("cam_post", a.st.look);
+    busy(b); closeReview(); toast("Posted");
+    go("feed");
+  } catch (e){
+    if (uploaded.length) sb.storage.from("cam").remove(uploaded);
+    if (e.message !== "stale") $("rvErr").textContent = e.message || "Couldn't post it.";
+    busy(b);
+  }
+}
+
+/* ===================================================================
+   Accounts
+   =================================================================== */
+let me = null;
 async function loadMe(){
   const { data } = await sb.auth.getSession();
   const u = data.session && data.session.user;
@@ -248,158 +1000,196 @@ async function loadMe(){
   me = p || { id: u.id, username: (u.user_metadata && u.user_metadata.username) || "you", bio: "" };
   return me;
 }
-sb.auth.onAuthStateChange(() => { loadMe().then(() => { if (current === "me") route(); }); });
+async function needMe(reason){ if (me) return me; return await authSheet(reason); }
 
-/* ---------- sheets ---------- */
-function sheet(build){
-  const root = $("sheetRoot");
-  const wrap = el("div", "sheet"); const card = el("div", "card"); card.setAttribute("role", "dialog"); card.setAttribute("aria-modal", "true");
-  card.appendChild(el("div", "grab"));
-  const close = () => { wrap.remove(); document.removeEventListener("keydown", onKey); if (last && last.focus) last.focus(); };
-  const onKey = e => { if (e.key === "Escape") close(); };
+function sheet(title, build){
+  const root = $("sheetRoot"), wrap = el("div", "sheet"), card = el("div", "card");
+  card.setAttribute("role", "dialog"); card.setAttribute("aria-modal", "true");
   const last = document.activeElement;
+  let closed = false, onClose = null;
+  const close = () => { if (closed) return; closed = true; wrap.remove(); document.removeEventListener("keydown", onKey, true); if (onClose) onClose(); if (last && last.focus && document.contains(last)) last.focus({ preventScroll: true }); };
+  const onKey = e => {
+    if (root.lastElementChild !== wrap) return;
+    if (e.key === "Escape"){ e.stopPropagation(); close(); }
+    if (e.key === "Tab"){ const f = [...card.querySelectorAll("button,input,textarea,a[href]")].filter(x => !x.disabled && x.offsetParent);
+      if (!f.length) return; const a = f[0], z = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === a){ e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z){ e.preventDefault(); a.focus(); } }
+  };
+  const head = el("div", "card-top"), h = el("h2", "", title); h.id = "sh" + Math.random().toString(36).slice(2, 8);
+  card.setAttribute("aria-labelledby", h.id);
+  const x = btn("icon-btn", "", close, "Close"); x.appendChild(icon(IC.close)); head.append(h, x);
+  card.appendChild(head);
   wrap.addEventListener("click", e => { if (e.target === wrap) close(); });
-  document.addEventListener("keydown", onKey);
-  build(card, close);
+  document.addEventListener("keydown", onKey, true);
+  build(card, close, fn => { onClose = fn; });
   wrap.appendChild(card); root.appendChild(wrap);
-  const f = card.querySelector("input,textarea,button:not(.grab)"); if (f) setTimeout(() => f.focus(), 60);
+  setTimeout(() => { const f = card.querySelector("input:not([type=checkbox]),textarea") || card.querySelector(".menu button, .btn") || x; if (f) f.focus(); }, 40);
   return close;
 }
-
 function rulesSheet(){
-  sheet(card => {
-    card.appendChild(el("h2", "", "Community rules"));
-    const ul = el("ul", "rules");
-    ["Post things you shot yourself.", "No nudity or sexual content.", "No hate, harassment, threats or bullying.", "No violence, gore or anything dangerous.", "No spam, scams or ads.", "Be kind in the comments."].forEach(t => ul.appendChild(el("li", "", t)));
-    card.appendChild(ul);
-    card.appendChild(el("p", "", "Posts reported by 3 people are hidden until Ben looks at them. Breaking the rules gets your account banned."));
-    const b = el("button", "btn block", "Got it"); b.type = "button"; b.addEventListener("click", () => card.parentElement.remove()); card.appendChild(b);
+  sheet("Community rules", (card, close) => {
+    const ol = el("ol", "rules");
+    ["Post things you shot yourself.", "No nudity or sexual content.", "No hate, harassment, threats or bullying.", "No violence, gore or anything dangerous.", "No spam, scams or ads.", "Be kind in the comments."].forEach(t => ol.appendChild(el("li", "", t)));
+    card.appendChild(ol);
+    card.appendChild(el("p", "", "A post reported by 3 people is hidden until Ben reviews it. Breaking the rules gets an account banned."));
+    card.appendChild(btn("btn block", "Got it", close));
   });
 }
-
 function authSheet(reason){
   return new Promise(resolve => {
     let done = false;
-    const close = sheet((card, close) => {
-      card.appendChild(el("h2", "", "Join 21 Cam"));
+    sheet("Join 21 Cam", (card, close, onClose) => {
+      onClose(() => { if (!done) resolve(null); });
       card.appendChild(el("p", "", reason || "Pick a username to post, like and comment."));
-      const sw = el("div", "tabsw"); const bUp = el("button", "", "Sign up"), bIn = el("button", "", "Log in");
-      [bUp, bIn].forEach(b => { b.type = "button"; sw.appendChild(b); });
-      card.appendChild(sw);
+      const sw = el("div", "seg"); sw.setAttribute("role", "group"); sw.setAttribute("aria-label", "Sign up or log in");
+      const bUp = btn("", "Sign up"), bIn = btn("", "Log in"); sw.append(bUp, bIn); card.appendChild(sw);
       const form = el("form"); card.appendChild(form);
-      const mk = (id, label, type, attrs) => { const f = el("div", "field"); const l = el("label", "", label); l.htmlFor = id; const i = el("input"); i.id = id; i.type = type; Object.assign(i, attrs || {}); f.append(l, i); return [f, i]; };
-      const [fU, iU] = mk("auU", "Username", "text", { autocomplete: "username", autocapitalize: "none", spellcheck: false, maxLength: 20, placeholder: "e.g. ben.shoots" });
-      const hU = el("span", "hint"); fU.appendChild(hU);
+      const mk = (id, label, type, attrs) => { const f = el("div", "field"), l = el("label", "", label), i = el("input"); l.htmlFor = id; i.id = id; i.type = type; Object.assign(i, attrs || {}); f.append(l, i); return [f, i]; };
+      const [fU, iU] = mk("auU", "Username", "text", { autocomplete: "username", autocapitalize: "none", spellcheck: false, maxLength: 20 });
+      const hU = el("span", "hint"); hU.id = "auUh"; hU.setAttribute("aria-live", "polite"); iU.setAttribute("aria-describedby", "auUh"); fU.appendChild(hU);
       const [fE, iE] = mk("auE", "Email", "email", { autocomplete: "email", required: true });
       const [fP, iP] = mk("auP", "Password", "password", { autocomplete: "new-password", required: true, minLength: 8 });
-      fP.appendChild(el("span", "hint", "At least 8 characters."));
-      const chk = el("label", "check"); const cb = el("input"); cb.type = "checkbox"; cb.required = true;
-      const ctext = el("span"); ctext.append("I'm 13 or older and I agree to the ");
-      const rl = el("a", "", "community rules"); rl.href = "#"; rl.addEventListener("click", e => { e.preventDefault(); rulesSheet(); });
-      ctext.append(rl, "."); chk.append(cb, ctext);
+      const hP = el("span", "hint", "At least 8 characters."); hP.id = "auPh"; iP.setAttribute("aria-describedby", "auPh"); fP.appendChild(hP);
+      const chk = el("div", "check"); const cb = el("input"); cb.type = "checkbox"; cb.id = "auAge";
+      const ct = el("span"); const cl = el("label", "", "I'm 13 or older and agree to the "); cl.htmlFor = "auAge";
+      const rl = btn("link", "community rules", e => { e.preventDefault(); rulesSheet(); }); ct.append(cl, rl); chk.append(cb, ct);
+      cb.setAttribute("aria-label", "I'm 13 or older and agree to the community rules");
       const err = el("div", "err"); err.setAttribute("role", "alert");
-      const go = el("button", "btn primary block"); go.type = "submit";
-      form.append(fU, fE, fP, chk, err, go);
+      const go_ = el("button", "btn solid block"); go_.type = "submit";
+      form.append(fU, fE, fP, chk, err, go_);
       let mode = "up";
       const set = m => { mode = m; bUp.setAttribute("aria-pressed", String(m === "up")); bIn.setAttribute("aria-pressed", String(m === "in"));
-        fU.hidden = chk.hidden = m === "in"; iU.required = cb.required = m === "up"; iP.autocomplete = m === "up" ? "new-password" : "current-password";
-        go.textContent = m === "up" ? "Create account" : "Log in"; err.textContent = ""; };
+        fU.hidden = chk.hidden = m === "in"; iU.required = m === "up"; iP.autocomplete = m === "up" ? "new-password" : "current-password";
+        hP.hidden = m === "in"; go_.textContent = m === "up" ? "Create account" : "Log in"; err.textContent = ""; };
       bUp.addEventListener("click", () => set("up")); bIn.addEventListener("click", () => set("in")); set("up");
-      let tmr = 0;
+      let tmr = 0, n = 0;
       iU.addEventListener("input", () => {
-        iU.value = iU.value.toLowerCase().replace(/[^a-z0-9_.]/g, ""); clearTimeout(tmr); hU.className = "hint"; hU.textContent = "";
-        if (iU.value.length < 3){ if (iU.value) hU.textContent = "At least 3 characters."; return; }
-        tmr = setTimeout(async () => { const { data } = await sb.rpc("cam_username_available", { u: iU.value });
-          hU.className = "hint " + (data ? "ok" : "bad"); hU.textContent = data ? "@" + iU.value + " is free" : "That one's taken."; }, 350);
+        iU.value = iU.value.toLowerCase().replace(/[^a-z0-9_.]/g, ""); clearTimeout(tmr); hU.textContent = ""; const my = ++n;
+        if (iU.value.length < 3){ if (iU.value) hU.textContent = "At least 3 characters: letters, numbers, _ and ."; return; }
+        hU.textContent = "Checking…";
+        tmr = setTimeout(async () => { const { data } = await sb.rpc("cam_username_available", { u: iU.value }); if (my !== n) return;
+          hU.textContent = data ? "@" + iU.value + " is free" : "@" + iU.value + " is taken"; }, 300);
       });
       form.addEventListener("submit", async e => {
-        e.preventDefault(); err.textContent = ""; go.disabled = true;
+        e.preventDefault(); err.textContent = "";
+        if (mode === "up" && !cb.checked){ err.textContent = "Tick the box to agree to the rules."; cb.focus(); return; }
+        go_.disabled = true;
         try {
           if (mode === "up"){
+            if (iU.value.length < 3) throw new Error("Pick a username of at least 3 characters.");
             const { data: free } = await sb.rpc("cam_username_available", { u: iU.value });
             if (!free) throw new Error("That username is taken. Try another.");
             const { data, error } = await sb.auth.signUp({ email: iE.value.trim(), password: iP.value, options: { data: { username: iU.value } } });
             if (error) throw error;
-            if (!data.session){ err.style.color = "#7ddc9b"; err.textContent = "Almost there: check your email to confirm your account, then log in."; go.disabled = false; return; }
+            if (!data.session) throw new Error("Check your email to confirm your account, then log in.");
             hit("cam_signup");
           } else {
             const { error } = await sb.auth.signInWithPassword({ email: iE.value.trim(), password: iP.value });
             if (error) throw error;
           }
-          await loadMe(); done = true; close(); toast("You're in, @" + me.username); resolve(me);
+          await loadMe(); done = true; resolve(me); close(); toast("You're in, @" + me.username);
+          if (current === "me") route();
         } catch (x){
           let m = (x && x.message) || "Something went wrong.";
           if (/Invalid login/i.test(m)) m = "Wrong email or password.";
           if (/already registered/i.test(m)) m = "That email already has an account. Log in instead.";
           if (/Database error saving new user/i.test(m)) m = "That username is taken. Try another.";
-          err.textContent = m; go.disabled = false;
+          if (/Password should be/i.test(m)) m = "Use at least 8 characters for your password.";
+          err.textContent = m; go_.disabled = false;
         }
       });
     });
-    const obs = new MutationObserver(() => { if (!document.body.contains(document.querySelector(".sheet"))){ obs.disconnect(); if (!done) resolve(null); } });
-    obs.observe($("sheetRoot"), { childList: true });
   });
 }
-async function needMe(reason){ if (me) return me; return await authSheet(reason); }
 
-/* ---------- feed ---------- */
+/* ===================================================================
+   Loops in the feed: drawn from the sprite sheet onto a canvas, so they loop seamlessly
+   =================================================================== */
+const live = new Set();
+let loopRaf = 0;
+function tick(now){
+  loopRaf = live.size ? requestAnimationFrame(tick) : 0;
+  live.forEach(L => {
+    if (!L.sheet) return;
+    const k = Math.floor((now - L.start) * L.fps / 1000) % L.seq.length, i = L.seq[k];
+    if (i === L.last) return; L.last = i;
+    L.ctx.drawImage(L.sheet, (i % SX) * W, Math.floor(i / SX) * H, W, H, 0, 0, W, H);
+  });
+}
+function playL(L){ live.add(L); L.want = true; loadSheet(L); if (!loopRaf) loopRaf = requestAnimationFrame(tick); }
+function pauseL(L){ live.delete(L); }
+function loadSheet(L){
+  if (L.sheet || L.loading || !L.p.path) return;
+  L.loading = true; L.want = true; const im = new Image(); im.decoding = "async";
+  im.onload = () => { L.loading = false; if (L.want){ L.sheet = im; L.last = -1; } };
+  im.onerror = () => { L.loading = false; };
+  im.src = MEDIA + L.p.path;
+}
+function dropSheet(L){ L.want = false; L.sheet = null; L.last = -1; if (L.poster) L.ctx.drawImage(L.poster, 0, 0, W, H); }
+const hasIO = "IntersectionObserver" in window;
+const nearIO = hasIO ? new IntersectionObserver(es => es.forEach(e => { const L = e.target._loop; if (!L) return;
+  if (e.isIntersecting) loadSheet(L); else { pauseL(L); dropSheet(L); } }), { rootMargin: "120% 0px" }) : null;
+const seeIO = hasIO ? new IntersectionObserver(es => es.forEach(e => { const L = e.target._loop; if (!L) return;
+  if (e.isIntersecting) playL(L); else pauseL(L); })) : null;
+function makeLoop(p, label, auto){
+  const cv = canvas(W, H); cv.setAttribute("role", "img"); cv.setAttribute("aria-label", label);
+  const L = { cv, ctx: cv.getContext("2d"), p, sheet: null, poster: null, loading: false, want: false, last: -1, start: performance.now(),
+    fps: p.fps || 10, seq: seqOf(p.frames || N, !!p.bounce) };
+  cv._loop = L;
+  if (p.poster){ const im = new Image(); im.decoding = "async"; im.onload = () => { L.poster = im; if (!L.sheet) L.ctx.drawImage(im, 0, 0, W, H); }; im.src = MEDIA + p.poster; }
+  if (auto){ if (hasIO){ nearIO.observe(cv); seeIO.observe(cv); } else playL(L); }
+  return L;
+}
+
+/* ===================================================================
+   Feed, posts, comments, profiles
+   =================================================================== */
 const PAGE = 8;
-const COLS = "id, kind, path, poster, width, height, caption, look, like_count, comment_count, created_at, user_id, cam_profiles!cam_posts_user_id_fkey(username)";
-const LOOK_NAME = { cinematic: "Cinematic", nightvision: "Nightvision", pixel: "Pixel", silver: "Silver", swell: "Swell", super8: "Super 8", flash: "Tour Flash" };
-let liked = new Set();
-const io = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(en => {
-  const v = en.target; if (en.isIntersecting && en.intersectionRatio > .6) { v.play().catch(() => {}); } else v.pause();
-}), { threshold: [0, .6, 1] }) : null;
+const COLS = "id, kind, path, poster, clip, width, height, caption, look, grade, frames, fps, bounce, like_count, comment_count, created_at, user_id, cam_profiles!cam_posts_user_id_fkey(username)";
+const liked = new Set();
 
 function postCard(p){
   const user = (p.cam_profiles && p.cam_profiles.username) || "someone";
   const art = el("article", "post"); art.dataset.id = p.id;
+  art.setAttribute("aria-label", "Loop by @" + user + ", " + agoLong(p.created_at));
   const head = el("div", "p-head");
-  const ub = el("button", "p-user", "@" + user); ub.type = "button"; ub.addEventListener("click", () => go("u/" + user));
-  const meta = el("div"); meta.append(ub, el("div", "p-meta", ago(p.created_at)));
-  const more = el("button", "p-more"); more.type = "button"; more.setAttribute("aria-label", "More options"); more.appendChild(svg(ICON.dots));
-  more.addEventListener("click", () => postMenu(p, art));
-  head.append(ava(user), meta, more);
-  const media = el("div", "p-media"); media.style.aspectRatio = p.width + " / " + p.height;
-  let vid = null;
-  if (p.kind === "clip"){
-    vid = el("video"); vid.src = MEDIA + p.path; if (p.poster) vid.poster = MEDIA + p.poster;
-    vid.muted = true; vid.loop = true; vid.playsInline = true; vid.preload = "metadata"; vid.setAttribute("playsinline", ""); vid.setAttribute("aria-label", "Clip by @" + user);
-    media.appendChild(vid); if (io) io.observe(vid);
-    const snd = el("button", "sound"); snd.type = "button"; snd.setAttribute("aria-label", "Turn sound on"); snd.appendChild(svg(ICON.muted));
-    snd.addEventListener("click", e => { e.stopPropagation(); vid.muted = !vid.muted; snd.replaceChildren(svg(vid.muted ? ICON.muted : ICON.sound)); snd.setAttribute("aria-label", vid.muted ? "Turn sound on" : "Turn sound off"); if (!vid.muted) vid.play().catch(() => {}); });
-    media.appendChild(snd);
-  } else {
-    const img = el("img"); img.src = MEDIA + p.path; img.alt = p.caption ? "Photo by @" + user + ": " + p.caption : "Photo by @" + user; img.loading = "lazy"; img.decoding = "async"; img.width = p.width; img.height = p.height;
-    media.appendChild(img);
-  }
-  const burst = svg(ICON.heart, { fill: "currentColor", sw: "0" }); burst.classList.add("burst"); media.appendChild(burst);
+  const ub = btn("p-user", "@" + user, () => go("u/" + user));
+  const when = el("time", "p-when", ago(p.created_at)); when.dateTime = p.created_at; when.title = new Date(p.created_at).toLocaleString();
+  const more = btn("icon-btn", "", () => postMenu(p, art), "More options"); more.appendChild(icon(IC.dots));
+  head.append(ub, when, more);
+  const media = el("div", "p-media");
+  const label = "Loop by @" + user + ", " + lookName(p.look, p.grade) + (p.caption ? ": " + p.caption : "");
+  if (p.kind === "loop"){ const L = makeLoop(p, label, true); media.appendChild(L.cv); }
+  else { const im = el("img"); im.src = MEDIA + (p.poster || p.path); im.alt = label; im.loading = "lazy"; media.appendChild(im); }
+  const burst = icon(IC.heart, true); burst.classList.add("burst"); media.appendChild(burst);
+  const acts = el("div", "p-acts");
+  const likeB = btn("act"); likeB.appendChild(icon(IC.heart)); const lc = el("span", "", String(p.like_count || 0)); lc.setAttribute("aria-hidden", "true"); likeB.appendChild(lc);
+  const setLiked = () => { const on = liked.has(p.id); likeB.classList.toggle("on", on); likeB.setAttribute("aria-pressed", String(on)); likeB.setAttribute("aria-label", "Like, " + lc.textContent + (lc.textContent === "1" ? " like" : " likes")); };
+  likeB._set = setLiked; setLiked();
+  likeB.addEventListener("click", () => toggleLike(p, likeB, lc));
   let lastTap = 0;
-  media.addEventListener("click", () => { const now = Date.now(); if (now - lastTap < 320){ burst.classList.remove("go"); void burst.getBoundingClientRect(); burst.classList.add("go"); if (!liked.has(p.id)) toggleLike(p, likeBtn, cnt); } lastTap = now; });
-  const acts = el("div", "p-actions");
-  const likeBtn = el("button"); likeBtn.type = "button"; likeBtn.appendChild(svg(ICON.heart)); const cnt = el("span", "", String(p.like_count || 0)); likeBtn.appendChild(cnt);
-  const setLiked = () => { const on = liked.has(p.id); likeBtn.classList.toggle("liked", on); likeBtn.setAttribute("aria-pressed", String(on)); likeBtn.setAttribute("aria-label", (on ? "Unlike" : "Like") + ", " + cnt.textContent + " likes"); };
-  likeBtn._set = setLiked; setLiked();
-  likeBtn.addEventListener("click", () => toggleLike(p, likeBtn, cnt));
-  const comBtn = el("button"); comBtn.type = "button"; comBtn.appendChild(svg(ICON.chat)); const ccnt = el("span", "", String(p.comment_count || 0)); comBtn.appendChild(ccnt);
-  comBtn.setAttribute("aria-label", "Comments, " + (p.comment_count || 0)); comBtn.addEventListener("click", () => comments(p, ccnt));
-  const shareBtn = el("button"); shareBtn.type = "button"; shareBtn.setAttribute("aria-label", "Share"); shareBtn.appendChild(svg(ICON.share));
-  shareBtn.addEventListener("click", () => share(p, user));
-  acts.append(likeBtn, comBtn, shareBtn, el("span", "p-look", LOOK_NAME[p.look] || ""));
+  media.addEventListener("click", () => { const now = Date.now();
+    if (now - lastTap < 320){ burst.classList.remove("go"); void burst.getBoundingClientRect(); burst.classList.add("go"); if (!liked.has(p.id)) toggleLike(p, likeB, lc); lastTap = 0; }
+    else lastTap = now; });
+  const comB = btn("act"); comB.appendChild(icon(IC.chat)); const cc = el("span", "", String(p.comment_count || 0)); cc.setAttribute("aria-hidden", "true"); comB.appendChild(cc);
+  const setCom = () => comB.setAttribute("aria-label", "Comments, " + cc.textContent); setCom(); cc._set = setCom;
+  comB.addEventListener("click", () => comments(p, cc));
+  const shB = btn("act", "", () => share(p, user), "Share"); shB.appendChild(icon(IC.share));
+  acts.append(likeB, comB, shB, el("span", "p-look", lookName(p.look, p.grade)));
   art.append(head, media, acts);
   if (p.caption){ const c = el("p", "p-cap"); c.append(el("b", "", "@" + user), document.createTextNode(p.caption)); art.appendChild(c); }
-  if (p.comment_count){ const vc = el("button", "p-com", "View " + (p.comment_count === 1 ? "1 comment" : "all " + p.comment_count + " comments")); vc.type = "button"; vc.addEventListener("click", () => comments(p, ccnt)); art.appendChild(vc); }
+  if (p.comment_count){ art.appendChild(btn("p-com", p.comment_count === 1 ? "View 1 comment" : "View all " + p.comment_count + " comments", () => comments(p, cc))); }
   return art;
 }
-async function toggleLike(p, btn, cnt){
-  if (!(await needMe("Sign up to like posts."))) return;
+async function toggleLike(p, b, cnt){
+  if (!(await needMe("Sign up to like loops."))) return;
   const on = liked.has(p.id);
   if (on){ liked.delete(p.id); cnt.textContent = String(Math.max(0, +cnt.textContent - 1)); }
   else { liked.add(p.id); cnt.textContent = String(+cnt.textContent + 1); }
-  btn._set();
+  b._set();
   const r = on ? await sb.from("cam_likes").delete().eq("post_id", p.id).eq("user_id", me.id)
                : await sb.from("cam_likes").insert({ post_id: p.id, user_id: me.id });
-  if (r.error && !/duplicate/i.test(r.error.message)){ toast("Couldn't save that like."); }
+  if (r.error && !/duplicate/i.test(r.error.message)) toast("Couldn't save that like.");
 }
 async function markLiked(ids){
   if (!me || !ids.length) return;
@@ -408,59 +1198,63 @@ async function markLiked(ids){
 }
 async function share(p, user){
   const url = location.origin + location.pathname + "#p/" + p.id;
-  try { if (navigator.share){ await navigator.share({ title: "@" + user + " on 21 Cam", url }); return; } } catch (_){ return; }
+  if (navigator.share && coarse){ try { await navigator.share({ title: "@" + user + " on 21 Cam", url }); return; } catch (e){ if (e.name === "AbortError") return; } }
   try { await navigator.clipboard.writeText(url); toast("Link copied"); } catch (_){ prompt("Copy this link:", url); }
 }
 function postMenu(p, art){
-  sheet((card, close) => {
+  sheet("Post", (card, close) => {
     const m = el("div", "menu"); card.appendChild(m);
-    const add = (label, fn, cls) => { const b = el("button", cls || "", label); b.type = "button"; b.addEventListener("click", () => { close(); fn(); }); m.appendChild(b); };
+    const add = (label, fn) => m.appendChild(btn("", label, () => { close(); fn(); }));
     add("Share", () => share(p, (p.cam_profiles || {}).username || ""));
-    if (me && me.id === p.user_id) add("Delete post", async () => {
-      if (!confirm("Delete this post? This can't be undone.")) return;
+    if (me && me.id === p.user_id) add("Delete post", () => confirmSheet("Delete this post?", "It's gone for good, with its likes and comments.", "Delete", async () => {
       const { error } = await sb.from("cam_posts").delete().eq("id", p.id);
       if (error) return toast("Couldn't delete it.");
-      sb.storage.from("cam").remove([p.path].concat(p.poster ? [p.poster] : [])); art.remove(); toast("Deleted");
-    }, "danger");
-    else add("Report post", () => report({ post_id: p.id }), "danger");
+      sb.storage.from("cam").remove([p.path, p.poster, p.clip].filter(Boolean)); art.remove(); toast("Deleted");
+    }));
+    else add("Report post", () => report({ post_id: p.id }, "post"));
     add("Cancel", () => {});
   });
 }
-async function report(target){
-  if (!(await needMe("Sign up to report posts."))) return;
-  sheet((card, close) => {
-    card.appendChild(el("h2", "", "Report"));
-    card.appendChild(el("p", "", "Why should Ben look at this? It's hidden once 3 people report it."));
+function confirmSheet(title, text, yes, fn){
+  sheet(title, (card, close) => {
+    card.appendChild(el("p", "", text));
+    const row = el("div", "twobtn");
+    row.append(btn("btn", "Cancel", close), btn("btn solid", yes, () => { close(); fn(); }));
+    card.appendChild(row);
+  });
+}
+async function report(target, what){
+  if (!(await needMe("Sign up to report."))) return;
+  sheet("Report this " + what, (card, close) => {
+    card.appendChild(el("p", "", what === "post" ? "Why should Ben look at it? A post is hidden once 3 people report it." : "Why should Ben look at it? A comment is hidden once 2 people report it."));
     const m = el("div", "menu"); card.appendChild(m);
-    ["Nudity or sexual content", "Hate or harassment", "Violence or something dangerous", "Spam or scam", "Not their own work", "Something else"].forEach(r => {
-      const b = el("button", "", r); b.type = "button"; m.appendChild(b);
-      b.addEventListener("click", async () => {
+    ["Nudity or sexual content", "Hate or harassment", "Violence or something dangerous", "Spam or a scam", "Not their own work", "Something else"].forEach(r => {
+      m.appendChild(btn("", r, async () => {
         const { error } = await sb.from("cam_reports").insert(Object.assign({ reporter: me.id, reason: r }, target));
         close(); toast(error && /duplicate/i.test(error.message) ? "You already reported this." : error ? "Couldn't send the report." : "Thanks. Ben will take a look.");
-      });
+      }));
     });
   });
 }
 function comments(p, countEl){
-  sheet(async (card, close) => {
-    card.appendChild(el("h2", "", "Comments"));
+  sheet("Comments", (card) => {
     const ul = el("ul", "coms"); card.appendChild(ul);
-    const form = el("form", "com-form"); const inp = el("input"); inp.maxLength = 300; inp.placeholder = "Add a comment…"; inp.setAttribute("aria-label", "Add a comment");
-    const send = el("button", "", "Post"); send.type = "submit"; form.append(inp, send); card.appendChild(form);
+    const form = el("form", "com-form"); const inp = el("input"); inp.maxLength = 300; inp.placeholder = "Add a comment"; inp.setAttribute("aria-label", "Add a comment"); inp.autocomplete = "off";
+    const send = el("button", "btn solid", "Post"); send.type = "submit"; form.append(inp, send); card.appendChild(form);
     const load = async () => {
       const { data } = await sb.from("cam_comments").select("id, body, created_at, user_id, cam_profiles!cam_comments_user_id_fkey(username)").eq("post_id", p.id).order("created_at", { ascending: true }).limit(200);
       ul.replaceChildren();
-      if (!data || !data.length) ul.appendChild(el("li", "", "No comments yet. Say something."));
+      if (!data || !data.length){ const li = el("li"); const s = el("span", "body", "No comments yet."); s.style.color = "var(--g1)"; li.appendChild(s); ul.appendChild(li); }
       (data || []).forEach(c => {
         const u = (c.cam_profiles && c.cam_profiles.username) || "someone";
-        const li = el("li"); const body = el("div", "body"); body.append(el("b", "", "@" + u), document.createTextNode(c.body), el("span", "when", ago(c.created_at)));
-        li.append(ava(u), body);
-        const x = el("button", "x", me && me.id === c.user_id ? "Delete" : "Report"); x.type = "button";
-        x.addEventListener("click", async () => {
-          if (me && me.id === c.user_id){ await sb.from("cam_comments").delete().eq("id", c.id); countEl.textContent = String(Math.max(0, +countEl.textContent - 1)); load(); }
-          else report({ comment_id: c.id });
-        });
-        li.appendChild(x); ul.appendChild(li);
+        const li = el("li"), body = el("div", "body"); body.append(el("b", "", "@" + u), document.createTextNode(c.body), el("span", "when", ago(c.created_at)));
+        li.appendChild(body);
+        const mine = me && me.id === c.user_id;
+        li.appendChild(btn("x", mine ? "Delete" : "Report", async () => {
+          if (mine){ await sb.from("cam_comments").delete().eq("id", c.id); countEl.textContent = String(Math.max(0, +countEl.textContent - 1)); if (countEl._set) countEl._set(); load(); }
+          else report({ comment_id: c.id }, "comment");
+        }, (mine ? "Delete" : "Report") + " this comment by @" + u));
+        ul.appendChild(li);
       });
     };
     form.addEventListener("submit", async e => {
@@ -470,419 +1264,155 @@ function comments(p, countEl){
       const { error } = await sb.from("cam_comments").insert({ post_id: p.id, user_id: me.id, body });
       send.disabled = false;
       if (error) return toast(/Slow down/.test(error.message) ? "Slow down a little. Try again later." : "Couldn't post that.");
-      inp.value = ""; countEl.textContent = String(+countEl.textContent + 1); load();
+      inp.value = ""; countEl.textContent = String(+countEl.textContent + 1); if (countEl._set) countEl._set(); load();
     });
     load();
   });
 }
 
+function clearMain(){ live.clear(); const m = $("main"); if (hasIO) m.querySelectorAll("canvas").forEach(c => { nearIO.unobserve(c); seeIO.unobserve(c); }); m.replaceChildren(); return m; }
+let feedIO = null;
 async function renderFeed(){
-  const main = $("main"); main.replaceChildren();
-  const intro = el("section", "intro");
-  intro.append(el("h1", "", "Shoot it like 21 Galleries."));
-  intro.appendChild(el("p", "", "A camera with Ben Tipper's looks. Tap the button below, pick a look, shoot. Everything posted lands here."));
-  const row = el("div", "looks-row"); Object.values(LOOK_NAME).forEach(n => row.appendChild(el("span", "", n))); intro.appendChild(row);
-  main.appendChild(intro);
+  const main = clearMain();
+  main.appendChild(el("p", "lede", "Press Start. 21 photos become a loop."));
+  const h1 = el("h1", "vh", "Feed"); main.prepend(h1);
   const list = el("div"); main.appendChild(list);
-  let from = 0, done = false, busy = false;
-  const more = el("button", "more", "Load more"); more.type = "button";
+  const sentinel = el("div", "sentinel"); main.appendChild(sentinel);
+  const loading = el("p", "loading", "Loading…"); loading.setAttribute("role", "status"); main.appendChild(loading);
+  let from = 0, done = false, busyF = false;
   const page = async () => {
-    if (busy || done) return; busy = true; more.disabled = true;
+    if (busyF || done) return; busyF = true;
     const { data, error } = await sb.from("cam_posts").select(COLS).eq("hidden", false).order("created_at", { ascending: false }).range(from, from + PAGE - 1);
-    busy = false; more.disabled = false;
-    if (error){ list.appendChild(el("p", "empty", "Couldn't load the feed. Pull down to try again.")); return; }
+    busyF = false;
+    if (!main.contains(list)) return;
+    if (error){ loading.textContent = "Couldn't load the feed. "; loading.appendChild(btn("link", "Try again", () => { loading.textContent = "Loading…"; page(); })); return; }
     if (from === 0 && !data.length){
-      const e = el("div", "empty"); e.append(el("h2", "", "Nothing yet."), el("p", "", "Be the first to post with 21 Cam."));
-      const b = el("button", "btn primary", "Open the camera"); b.type = "button"; b.addEventListener("click", () => go("camera")); e.appendChild(b); list.appendChild(e);
+      loading.remove(); const e = el("div", "empty"); e.append(el("h2", "", "No loops yet."), el("p", "", "Be the first to post one."));
+      e.appendChild(btn("btn solid", "Start", () => go("camera"))); list.appendChild(e); done = true; return;
     }
     await markLiked(data.map(d => d.id));
     data.forEach(p => list.appendChild(postCard(p)));
-    from += data.length; if (data.length < PAGE){ done = true; more.remove(); }
+    from += data.length;
+    if (data.length < PAGE){ done = true; loading.remove(); }
+    else if (sentinel.getBoundingClientRect().top < innerHeight * 2) page();
   };
-  more.addEventListener("click", page); main.appendChild(more);
-  if ("IntersectionObserver" in window){ new IntersectionObserver(es => { if (es[0].isIntersecting) page(); }, { rootMargin: "600px" }).observe(more); }
+  if (feedIO) feedIO.disconnect();
+  if (hasIO){ feedIO = new IntersectionObserver(es => { if (es[0].isIntersecting) page(); }, { rootMargin: "800px" }); feedIO.observe(sentinel); }
   await page();
+  if (!hasIO && !done){ loading.textContent = ""; loading.appendChild(btn("btn", "Load more", page)); }
 }
 async function renderPost(id){
-  const main = $("main"); main.replaceChildren();
+  const main = clearMain();
+  main.appendChild(el("h1", "vh", "Loop"));
   const { data } = await sb.from("cam_posts").select(COLS).eq("id", id).maybeSingle();
-  if (!data){ main.appendChild(el("p", "empty", "That post isn't here anymore.")); return; }
+  if (!data){ const e = el("div", "empty"); e.append(el("h2", "", "This loop isn't here anymore.")); e.appendChild(btn("btn", "See the feed", () => go("feed"))); main.appendChild(e); return; }
   await markLiked([data.id]); main.appendChild(postCard(data));
-  const b = el("button", "more", "See the whole feed"); b.type = "button"; b.addEventListener("click", () => go("feed")); main.appendChild(b);
+  const b = el("div", "empty"); b.style.padding = "28px 16px"; b.appendChild(btn("btn", "See the whole feed", () => go("feed"))); main.appendChild(b);
 }
 async function renderProfile(username){
-  const main = $("main"); main.replaceChildren();
+  const main = clearMain();
   if (!username){
     if (!me){
-      const e = el("div", "empty"); e.append(el("h2", "", "Your 21 Cam"), el("p", "", "Make a username to post, like and comment."));
-      const b = el("button", "btn primary", "Sign up or log in"); b.type = "button"; b.addEventListener("click", () => authSheet()); e.appendChild(b); main.appendChild(e); return;
+      const e = el("div", "empty"); e.append(el("h2", "", "Your profile"), el("p", "", "Make a username to post, like and comment."));
+      e.appendChild(btn("btn solid", "Sign up or log in", () => authSheet())); main.appendChild(e); return;
     }
     username = me.username;
   }
   const { data: prof } = await sb.from("cam_profiles").select("id, username, bio, created_at").eq("username", username).maybeSingle();
-  if (!prof){ main.appendChild(el("p", "empty", "No one goes by @" + username + " here.")); return; }
-  const { data: posts } = await sb.from("cam_posts").select("id, kind, path, poster, like_count").eq("user_id", prof.id).eq("hidden", false).order("created_at", { ascending: false }).limit(90);
-  const likes = (posts || []).reduce((a, p) => a + (p.like_count || 0), 0);
+  if (!prof){ const e = el("div", "empty"); e.append(el("h2", "", "No one goes by @" + username + " here.")); main.appendChild(e); return; }
+  const { data: posts } = await sb.from("cam_posts").select("id, kind, path, poster, fps, bounce, frames, look, grade, caption, like_count").eq("user_id", prof.id).eq("hidden", false).order("created_at", { ascending: false }).limit(90);
+  const list = posts || [], likes = list.reduce((a, p) => a + (p.like_count || 0), 0);
   const head = el("section", "prof");
-  head.append(ava(prof.username), el("h1", "", "@" + prof.username), el("div", "stats", (posts || []).length + " posts · " + likes + " likes"), el("div", "stats", "Joined " + new Date(prof.created_at).toLocaleDateString([], { month: "short", year: "numeric" })));
+  head.append(el("h1", "", "@" + prof.username), el("div", "stats", list.length + (list.length === 1 ? " post" : " posts") + " · " + likes + (likes === 1 ? " like" : " likes")));
   if (prof.bio) head.appendChild(el("p", "bio", prof.bio));
   if (me && me.id === prof.id){
     const acts = el("div", "acts");
-    const eb = el("button", "btn", "Edit bio"); eb.type = "button"; eb.addEventListener("click", () => editBio());
-    const so = el("button", "btn", "Log out"); so.type = "button"; so.addEventListener("click", async () => { await sb.auth.signOut(); me = null; toast("Logged out"); go("feed"); });
-    acts.append(eb, so); head.appendChild(acts);
+    acts.append(btn("btn", "Edit bio", editBio), btn("btn", "Log out", async () => { await sb.auth.signOut(); me = null; liked.clear(); toast("Logged out"); go("feed"); }));
+    head.appendChild(acts);
   }
   main.appendChild(head);
-  if (!posts || !posts.length){ main.appendChild(el("p", "empty", me && me.id === prof.id ? "You haven't posted yet. Tap the camera." : "No posts yet.")); return; }
-  const grid = el("div", "grid");
-  posts.forEach(p => {
-    const b = el("button"); b.type = "button"; b.setAttribute("aria-label", "Open post");
-    const img = el("img"); img.src = MEDIA + (p.kind === "clip" ? (p.poster || p.path) : p.path); img.alt = ""; img.loading = "lazy"; b.appendChild(img);
-    if (p.kind === "clip"){ const s = svg(ICON.play, { sw: "0" }); s.classList.add("clip"); b.appendChild(s); }
-    b.addEventListener("click", () => go("p/" + p.id)); grid.appendChild(b);
+  if (!list.length){ const e = el("div", "empty"); e.appendChild(el("p", "", me && me.id === prof.id ? "You haven't posted yet. Press Start." : "No loops yet.")); main.appendChild(e); return; }
+  const grid = el("div", "grid"); grid.setAttribute("role", "list");
+  list.forEach(p => {
+    const item = el("div"); item.setAttribute("role", "listitem"); item.style.display = "contents";
+    const tile = btn("tile"); item.appendChild(tile);
+    tile.setAttribute("aria-label", "Open loop: " + lookName(p.look, p.grade) + (p.caption ? ", " + p.caption : ""));
+    const im = el("img"); im.src = MEDIA + (p.poster || p.path); im.alt = ""; im.loading = "lazy"; tile.appendChild(im);
+    let L = null;
+    const start = () => { if (p.kind !== "loop") return; if (!L){ L = makeLoop(p, "", false); L.cv.setAttribute("aria-hidden", "true"); L.cv.removeAttribute("role"); tile.appendChild(L.cv); }
+      L.start = performance.now(); L.last = -1; playL(L); tile.classList.add("playing"); };
+    const stop = () => { if (!L) return; pauseL(L); dropSheet(L); tile.classList.remove("playing"); };
+    tile._stop = stop;
+    tile.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") start(); });
+    tile.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") stop(); });
+    tile.addEventListener("focus", () => { if (tile.matches(":focus-visible")) start(); });
+    tile.addEventListener("blur", stop);
+    let pt = "mouse"; tile.addEventListener("pointerdown", e => { pt = e.pointerType; });
+    tile.addEventListener("click", () => {
+      if (pt === "touch" && p.kind === "loop" && !tile.classList.contains("playing")){ grid.querySelectorAll(".tile.playing").forEach(t => t._stop && t._stop()); start(); pt = "mouse"; return; }
+      go("p/" + p.id);
+    });
+    grid.appendChild(item);
   });
   main.appendChild(grid);
 }
 function editBio(){
-  sheet((card, close) => {
-    card.appendChild(el("h2", "", "Your bio"));
-    const f = el("form"); const fl = el("div", "field"); const ta = el("textarea"); ta.maxLength = 150; ta.value = me.bio || ""; ta.setAttribute("aria-label", "Bio");
-    fl.appendChild(ta); const save = el("button", "btn primary block", "Save"); save.type = "submit"; f.append(fl, save); card.appendChild(f);
-    f.addEventListener("submit", async e => { e.preventDefault(); const { error } = await sb.from("cam_profiles").update({ bio: ta.value.trim() }).eq("id", me.id);
-      if (error) return toast("Couldn't save it."); me.bio = ta.value.trim(); close(); route(); });
+  sheet("Your bio", (card, close) => {
+    const f = el("form"), fl = el("div", "field"), lb = el("label", "", "Bio (up to 150 characters)"), ta = el("textarea"); ta.id = "bioIn"; lb.htmlFor = "bioIn"; ta.maxLength = 150; ta.value = me.bio || "";
+    fl.append(lb, ta); const save = el("button", "btn solid block", "Save"); save.type = "submit"; f.append(fl, save); card.appendChild(f);
+    f.addEventListener("submit", async e => { e.preventDefault(); const bio = ta.value.trim();
+      const { error } = await sb.from("cam_profiles").update({ bio }).eq("id", me.id);
+      if (error) return toast("Couldn't save it."); me.bio = bio; close(); route(); });
   });
 }
 
-/* ---------- routing ---------- */
+/* ===================================================================
+   Routes: #feed, #camera, #me, #u/<name>, #p/<id>
+   =================================================================== */
 let current = "feed";
 function go(r){ if (location.hash !== "#" + r) location.hash = r; else route(); }
 function route(){
   const h = decodeURIComponent(location.hash.slice(1)) || "feed";
-  document.querySelectorAll(".nav [data-go]").forEach(b => { if (b.dataset.go !== "camera") b.setAttribute("aria-current", String((h === "me" && b.dataset.go === "me") || (h !== "me" && b.dataset.go === "feed" && !h.startsWith("u/")) ? "page" : "false")); });
-  if (h === "camera"){ openCam(); return; }
-  closeCam(true);
-  current = h === "me" ? "me" : h;
+  document.querySelectorAll(".nav-tab").forEach(b => {
+    const on = (b.dataset.go === "me" && (h === "me" || (me && h === "u/" + me.username))) || (b.dataset.go === "feed" && (h === "feed" || h.startsWith("p/")));
+    if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
+  if (h === "camera"){ if ($("review").hidden && $("cam").hidden) openCam(); return; }
+  if (!$("cam").hidden) closeCam();
+  if (!$("review").hidden) closeReview();
+  backTo = h; current = h;
   window.scrollTo(0, 0);
   if (h === "me") renderProfile(null);
   else if (h.startsWith("u/")) renderProfile(h.slice(2));
-  else if (h.startsWith("p/")) renderPost(+h.slice(2));
+  else if (h.startsWith("p/")) renderPost(+h.slice(2) || 0);
   else renderFeed();
 }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-go]"); if (!b) return; e.preventDefault(); go(b.dataset.go); });
 window.addEventListener("hashchange", route);
 
-/* =====================================================================
-   THE CAMERA: a live WebGL grade over the phone camera, seven looks.
-   ===================================================================== */
-const LOOKS = [
-  { id: "cinematic", name: "Cinematic" }, { id: "nightvision", name: "Nightvision" }, { id: "pixel", name: "Pixel" },
-  { id: "silver", name: "Silver" }, { id: "swell", name: "Swell" }, { id: "super8", name: "Super 8" }, { id: "flash", name: "Tour Flash" }
-];
-const W = 1080, H = 1350, BAND = W / 2.39 / H;           // cinematic: a 2.39:1 band in a 4:5 frame
-const canvas = $("camCanvas");
-let gl = null, prog = null, texSrc = null, texOver = null, loc = {};
-let look = 0, stream = null, facing = "environment", srcEl = null, srcKind = "camera", raf = 0, t0 = performance.now();
-const overC = document.createElement("canvas"); overC.width = W; overC.height = H; const ox = overC.getContext("2d");
-const VS = "attribute vec2 p; varying vec2 v; void main(){ v = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }";
-const FS = `
-precision highp float;
-varying vec2 v;
-uniform sampler2D uTex, uOver;
-uniform vec4 uCrop; uniform float uT, uMirror, uBand; uniform int uF; uniform vec2 uRes;
-float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-float luma(vec3 c){ return dot(c, vec3(.2126, .7152, .0722)); }
-float bayer2(vec2 a){ a = floor(a); return fract(dot(a, vec2(.5, a.y * .75))); }
-float bayer4(vec2 a){ return bayer2(.5 * a) * .25 + bayer2(a); }
-vec3 src(vec2 uv){ uv = clamp(uv, 0., 1.); if (uMirror > .5) uv.x = 1. - uv.x; return texture2D(uTex, uCrop.xy + uv * uCrop.zw).rgb; }
-float vig(vec2 uv, float k){ vec2 d = (uv - .5) * vec2(1., 1.25); return 1. - k * dot(d, d) * 1.6; }
-vec3 scurve(vec3 c, float k){ return mix(c, c * c * (3. - 2. * c), k); }
-void main(){
-  vec2 uv = v; vec3 c; float g = hash(uv * uRes + fract(uT * 7.13) * 91.7) - .5;
-  if (uF == 0){                                  // CINEMATIC: While We're Here
-    float hb = uBand * .5; if (abs(uv.y - .5) > hb){ gl_FragColor = vec4(0., 0., 0., 1.); vec4 o = texture2D(uOver, v); gl_FragColor.rgb = mix(gl_FragColor.rgb, o.rgb, o.a); return; }
-    vec2 b = vec2(uv.x, (uv.y - (.5 - hb)) / uBand); c = src(b); float l = luma(c);
-    c = mix(vec3(l), c, .8); c = scurve(c, .55);
-    c += vec3(-.025, .02, .045) * (1. - l); c += vec3(.06, .03, -.025) * smoothstep(.45, 1., l);
-    c = c * .93 + .035; c *= vig(b, .35); c += g * .055;
-  } else if (uF == 1){                           // NIGHTVISION: green & grey VHS
-    float row = floor(uv.y * 240.);
-    uv.x += .0028 * sin(uv.y * 140. + uT * 7.) + (step(.985, hash(vec2(row, floor(uT * 9.)))) * .018) * (hash(vec2(floor(uT * 9.))) - .5);
-    float band = smoothstep(.0, .02, abs(fract(uv.y * .7 - uT * .12) - .5) - .47); uv.x += (1. - band) * .012;
-    float l = luma(src(uv)) * 1.7; l = pow(clamp(l, 0., 1.), .78);
-    l += (hash(uv * uRes * .5 + uT * 61.) - .5) * .32;
-    float scan = .78 + .22 * sin(uv.y * uRes.y * 1.5708);
-    vec3 green = vec3(.42, 1., .52) * l, grey = vec3(l * .88);
-    c = mix(green, grey, .38) * scan; c.r += luma(src(uv + vec2(.004, 0.))) * .08;
-    c *= vig(uv, .75) * (.96 + .04 * sin(uT * 50.));
-  } else if (uF == 2){                           // PIXEL
-    vec2 grid = vec2(96., 120.); vec2 cell = floor(uv * grid); vec2 pu = (cell + .5) / grid;
-    c = src(pu); c = mix(vec3(luma(c)), c, 1.25); c = scurve(c, .35);
-    float d = bayer4(cell) - .5; c = floor(c * 4. + d * .9 + .5) / 4.;
-  } else if (uF == 3){                           // SILVER: hard black & white
-    float l = luma(src(uv)); l = smoothstep(.06, .9, l); l = mix(l, l * l * (3. - 2. * l), .7);
-    c = vec3(l) * vec3(.97, .99, 1.03); c *= vig(uv, .45); c += g * .07;
-  } else if (uF == 4){                           // SWELL: teal water, gold light
-    c = src(uv); float l = luma(c); c = mix(vec3(l), c, 1.08); c = scurve(c, .45);
-    c = mix(c, c * vec3(.5, .82, .9) + vec3(0., .025, .05), (1. - l) * .75);
-    c += vec3(.11, .065, -.03) * smoothstep(.5, 1., l); c = max(c - .025, 0.) * 1.03;
-    c *= vig(uv, .5); c += g * .045;
-  } else if (uF == 5){                           // SUPER 8
-    float f = floor(uT * 18.); uv += (vec2(hash(vec2(f, 1.)), hash(vec2(f, 7.))) - .5) * .005;
-    c = src(uv) * vec3(1.09, .98, .8); c = c * .8 + .1; c = scurve(c, .2);
-    c *= .93 + .07 * hash(vec2(floor(uT * 24.), 3.));
-    c += vec3(1., .42, .08) * .38 * smoothstep(.42, 0., uv.x) * (.55 + .45 * sin(uT * .8));
-    c *= vig(uv, .7); c += g * .13;
-    vec2 q = abs(v - .5) - vec2(.5 - .035, .5 - .028) + .06; float rr = length(max(q, 0.)) - .06; c *= 1. - smoothstep(0., .004, rr);
-  } else {                                       // TOUR FLASH
-    float fl = 1.45 - 1.05 * length((uv - vec2(.5, .56)) * vec2(1., 1.2));
-    vec3 s = vec3(0.); for (int k = -3; k <= 3; k++){ s += src(uv + vec2(float(k) * .0055, 0.)); } s /= 7.;
-    c = vec3(src(uv + vec2(.0035, 0.)).r, src(uv).g, src(uv - vec2(.0035, 0.)).b);
-    c = mix(c, s, .32) * max(fl, .28); c = (c - .5) * 1.38 + .5; c = max(c - .07, 0.) * 1.07; c *= vec3(1.07, 1., .93); c += g * .05;
-  }
-  c = clamp(c, 0., 1.);
-  vec4 o = texture2D(uOver, v); c = mix(c, o.rgb, o.a);
-  gl_FragColor = vec4(c, 1.);
-}`;
-function initGL(){
-  gl = canvas.getContext("webgl", { preserveDrawingBuffer: true, alpha: false, antialias: false }) || canvas.getContext("experimental-webgl", { preserveDrawingBuffer: true });
-  if (!gl) return false;
-  const sh = (type, s) => { const x = gl.createShader(type); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
-  prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); gl.useProgram(prog);
-  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
-  const ap = gl.getAttribLocation(prog, "p"); gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 2, gl.FLOAT, false, 0, 0);
-  ["uTex","uOver","uCrop","uT","uMirror","uBand","uF","uRes"].forEach(n => loc[n] = gl.getUniformLocation(prog, n));
-  const mkTex = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
-  texSrc = mkTex(); texOver = mkTex();
-  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-  gl.uniform1i(loc.uTex, 0); gl.uniform1i(loc.uOver, 1); gl.uniform2f(loc.uRes, W, H); gl.uniform1f(loc.uBand, BAND);
-  return true;
-}
-// the text drawn over each look: watermark, timecode, VHS screen text, date stamp
-let overSec = -1;
-function drawOverlay(force){
-  const now = new Date(), sec = Math.floor((performance.now() - t0) / 1000);
-  if (!force && sec === overSec) return; overSec = sec;
-  ox.clearRect(0, 0, W, H); const id = LOOKS[look].id;
-  const spaced = (t, x, y, size, color, font, track, align) => {
-    ox.font = size + "px " + (font || "Archivo"); ox.fillStyle = color; ox.textBaseline = "alphabetic";
-    let w = 0; for (const ch of t) w += ox.measureText(ch).width + (track || 0); w -= (track || 0);
-    let cx = align === "right" ? x - w : align === "center" ? x - w / 2 : x;
-    for (const ch of t){ ox.fillText(ch, cx, y); cx += ox.measureText(ch).width + (track || 0); }
-  };
-  const pad = n => String(n).padStart(2, "0");
-  if (id === "cinematic"){
-    const barH = (H - W / 2.39) / 2;
-    spaced("21 GALLERIES", 64, H - barH / 2 + 10, 26, "rgba(255,255,255,.82)", "Archivo", 9);
-    const fr = Math.floor(((performance.now() - t0) / 1000 % 1) * 24);
-    spaced("00:" + pad(Math.floor(sec / 60)) + ":" + pad(sec % 60) + ":" + pad(fr), W - 64, barH / 2 + 10, 26, "rgba(255,255,255,.6)", "Archivo", 4, "right");
-    spaced("2.39 : 1", W - 64, H - barH / 2 + 10, 22, "rgba(255,255,255,.4)", "Archivo", 4, "right");
-  } else if (id === "nightvision"){
-    const vhs = "VT323";
-    spaced("PLAY ▶", 60, 96, 64, "rgba(220,255,225,.88)", vhs, 4);
-    spaced("SP", W - 60, 96, 56, "rgba(220,255,225,.7)", vhs, 4, "right");
-    const mo = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"][now.getMonth()];
-    let hr = now.getHours(); const am = hr < 12 ? "AM" : "PM"; hr = hr % 12 || 12;
-    spaced(am + " " + hr + ":" + pad(now.getMinutes()) + ":" + pad(now.getSeconds()), 60, H - 140, 58, "rgba(220,255,225,.88)", vhs, 3);
-    spaced(mo + ". " + pad(now.getDate()) + " " + now.getFullYear(), 60, H - 80, 58, "rgba(220,255,225,.88)", vhs, 3);
-    spaced("21 GALLERIES", W - 60, H - 80, 44, "rgba(220,255,225,.55)", vhs, 6, "right");
-  } else if (id === "pixel"){
-    spaced("21 GALLERIES", W - 48, H - 48, 46, "rgba(255,255,255,.9)", "VT323", 6, "right");
-  } else if (id === "flash"){
-    const yy = String(now.getFullYear()).slice(2);
-    spaced("'" + yy + " " + pad(now.getMonth() + 1) + " " + pad(now.getDate()), W - 70, H - 74, 60, "rgba(255,150,40,.95)", "VT323", 6, "right");
-    spaced("21 GALLERIES", 70, H - 74, 30, "rgba(255,255,255,.75)", "Archivo", 8);
-  } else if (id === "super8"){
-    spaced("21 GALLERIES", W - 90, H - 82, 26, "rgba(255,240,215,.78)", "Archivo", 8, "right");
-  } else {
-    spaced("21 GALLERIES", W - 60, H - 60, 26, "rgba(255,255,255,.8)", "Archivo", 8, "right");
-  }
-  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texOver);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, overC);
-}
-function cropFor(sw, sh){
-  const A = LOOKS[look].id === "cinematic" ? 2.39 : W / H;
-  if (!sw || !sh) return [0, 0, 1, 1];
-  if (sw / sh > A){ const s = (sh * A) / sw; return [(1 - s) / 2, 0, s, 1]; }
-  const s = (sw / A) / sh; return [0, (1 - s) / 2, 1, s];
-}
-function frame(){
-  raf = requestAnimationFrame(frame);
-  if (!srcEl) return;
-  const sw = srcEl.videoWidth || srcEl.naturalWidth || srcEl.width, sh = srcEl.videoHeight || srcEl.naturalHeight || srcEl.height;
-  if (!sw || (srcEl.readyState !== undefined && srcEl.readyState < 2)) return;
-  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texSrc);
-  try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, srcEl); } catch (_){ return; }
-  drawOverlay(false);
-  const cr = cropFor(sw, sh); gl.uniform4f(loc.uCrop, cr[0], cr[1], cr[2], cr[3]);
-  gl.uniform1f(loc.uT, (performance.now() - t0) / 1000); gl.uniform1i(loc.uF, look);
-  gl.uniform1f(loc.uMirror, srcKind === "camera" && facing === "user" ? 1 : 0);
-  gl.viewport(0, 0, W, H); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-}
-// looks bar + swipe on the preview
-const looksBar = $("looks");
-LOOKS.forEach((l, i) => { const b = el("button", "", l.name); b.type = "button"; b.addEventListener("click", () => setLook(i)); looksBar.appendChild(b); });
-function setLook(i){
-  look = (i + LOOKS.length) % LOOKS.length;
-  [...looksBar.children].forEach((b, j) => b.setAttribute("aria-pressed", String(j === look)));
-  looksBar.children[look].scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
-  if (gl) drawOverlay(true);
-  try { localStorage.setItem("21cam-look", String(look)); } catch (_){}
-}
-(() => { let sx = 0, sy = 0; const st = $("camStage");
-  st.addEventListener("touchstart", e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
-  st.addEventListener("touchend", e => { const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) setLook(look + (dx < 0 ? 1 : -1)); });
-})();
-function camMsg(text, btnText, fn){
-  const m = $("camMsg"); m.hidden = !text; m.replaceChildren();
-  if (!text) return; const d = el("div"); d.appendChild(el("div", "", text));
-  if (btnText){ const b = el("button", "btn", btnText); b.type = "button"; b.addEventListener("click", fn); d.appendChild(b); } m.appendChild(d);
-}
-async function startCamera(){
-  stopStream();
-  srcKind = "camera"; camMsg("");
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: true })
-      .catch(() => navigator.mediaDevices.getUserMedia({ video: { facingMode: facing }, audio: false }));
-    const v = el("video"); v.playsInline = true; v.muted = true; v.setAttribute("playsinline", ""); v.srcObject = stream; await v.play();
-    srcEl = v;
-  } catch (e){
-    srcEl = null;
-    camMsg("21 Cam needs your camera. Allow it in your browser, or use a photo or video from your library.", "Use my library", () => $("libFile").click());
-  }
-}
-function stopStream(){ if (stream){ stream.getTracks().forEach(t => t.stop()); stream = null; } }
-let camOpen = false;
-async function openCam(){
-  $("cam").hidden = false; document.body.style.overflow = "hidden"; camOpen = true; hit("cam_open");
-  if (!gl){
-    try { if (!initGL()) throw new Error("no webgl"); }
-    catch (e){ camMsg("This browser can't run the 21 Cam looks. Try Safari or Chrome."); return; }
-    try { await document.fonts.load("60px VT323"); await document.fonts.load("26px Archivo"); } catch (_){}
-    let saved = 0; try { saved = +localStorage.getItem("21cam-look") || 0; } catch (_){} setLook(saved);
-  }
-  drawOverlay(true);
-  if (!raf) frame();
-  if (srcKind === "camera" || !srcEl) await startCamera();
-  $("camClose").focus();
-}
-function closeCam(fromRoute){
-  if (!camOpen) return; camOpen = false;
-  $("cam").hidden = true; document.body.style.overflow = ""; stopStream(); cancelAnimationFrame(raf); raf = 0;
-  if (srcEl && srcKind === "file" && srcEl.pause) srcEl.pause();
-  srcEl = null; srcKind = "camera";
-  if (!fromRoute && location.hash === "#camera") history.back();
-}
-$("camClose").addEventListener("click", () => { if (history.length > 1) history.back(); else go("feed"); });
-$("camFlip").addEventListener("click", () => { facing = facing === "user" ? "environment" : "user"; startCamera(); });
+/* camera + review controls */
+const leave = () => go(backTo && backTo !== "camera" ? backTo : "feed");
+$("startBtn").addEventListener("click", shoot);
+$("camClose").addEventListener("click", leave);
+$("camFlip").addEventListener("click", () => { cam.facing = cam.facing === "user" ? "environment" : "user"; startStream(); });
 $("camLib").addEventListener("click", () => $("libFile").click());
-$("libFile").addEventListener("change", async e => {
-  const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
-  stopStream(); camMsg(""); const url = URL.createObjectURL(f);
-  if (f.type.startsWith("video/")){
-    const v = el("video"); v.src = url; v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute("playsinline", ""); await v.play().catch(() => {});
-    srcEl = v; srcKind = "file"; toast("Hold the button to record it with the look (up to 10s)");
-  } else {
-    const img = new Image(); img.src = url; await img.decode().catch(() => {}); srcEl = img; srcKind = "file";
-  }
+$("libFile").addEventListener("change", e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; fromLibrary(f); });
+swipe($("stage")); swipe($("rvMedia"));
+$("stageIn").addEventListener("keydown", e => { if (e.key === "ArrowRight"){ e.preventDefault(); stepLook(1); } if (e.key === "ArrowLeft"){ e.preventDefault(); stepLook(-1); } });
+$("rvCapIn").addEventListener("input", e => { $("rvCount").textContent = e.target.value.length + " / 220"; });
+$("rvRetake").addEventListener("click", () => { closeReview(); if (location.hash === "#camera") openCam(); else go("camera"); });
+$("rvClose").addEventListener("click", () => confirmSheet("Discard this loop?", "Your 21 photos will be thrown away.", "Discard", () => { closeReview(); leave(); }));
+$("rvSave").addEventListener("click", save);
+$("rvPost").addEventListener("click", postLoop);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden){ if (cam.stream && !cam.busy) stopStream(); }
+  else if (!$("cam").hidden && !cam.stream && $("camMsg").hidden) startStream();
 });
 
-// shutter: tap = photo, hold = clip
-const shutter = $("shutter"), ring = $("ring");
-let holdT = 0, rec = null, recStart = 0, recTimer = 0, posterBlob = null, pressed = false;
-const MAXMS = 10000;
-function pickMime(){
-  const opts = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
-  for (const m of opts) if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m;
-  return "";
-}
-shutter.addEventListener("pointerdown", e => {
-  if (!srcEl) return; e.preventDefault(); pressed = true; shutter.setPointerCapture(e.pointerId);
-  holdT = setTimeout(() => { if (pressed) startRec(); }, 280);
-});
-const release = () => {
-  if (!pressed) return; pressed = false; clearTimeout(holdT);
-  if (rec) stopRec(); else takePhoto();
-};
-shutter.addEventListener("pointerup", release); shutter.addEventListener("pointercancel", release);
-shutter.addEventListener("keydown", e => { if ((e.key === " " || e.key === "Enter") && !e.repeat){ e.preventDefault(); if (srcEl) takePhoto(); } });
-function takePhoto(){
-  canvas.toBlob(b => { if (!b) return toast("Couldn't take that one."); review({ kind: "photo", blob: b, type: "image/jpeg" }); }, "image/jpeg", .9);
-}
-function startRec(){
-  const mime = pickMime();
-  if (!mime || !canvas.captureStream){ toast("Clips aren't supported in this browser. Tap for a photo."); return; }
-  canvas.toBlob(b => { posterBlob = b; }, "image/jpeg", .82);
-  const cs = canvas.captureStream(30);
-  const audio = srcKind === "camera" && stream ? stream.getAudioTracks()[0] : null;
-  if (audio) cs.addTrack(audio);
-  const chunks = [];
-  try { rec = new MediaRecorder(cs, { mimeType: mime, videoBitsPerSecond: 3500000 }); } catch (_){ rec = new MediaRecorder(cs); }
-  rec.ondataavailable = ev => { if (ev.data && ev.data.size) chunks.push(ev.data); };
-  rec.onstop = () => {
-    const type = (rec && rec.mimeType) || mime; rec = null;
-    const blob = new Blob(chunks, { type: type.split(";")[0] });
-    if (blob.size < 1000) return toast("That clip was too short.");
-    review({ kind: "clip", blob, type: type.split(";")[0], poster: posterBlob });
-  };
-  rec.start(250); recStart = performance.now(); shutter.classList.add("rec"); $("camRec").hidden = false;
-  if (srcKind === "file" && srcEl.currentTime !== undefined){ srcEl.currentTime = 0; srcEl.play(); }
-  const tick = () => {
-    const ms = performance.now() - recStart; ring.setAttribute("stroke-dashoffset", String(226 - 226 * Math.min(ms / MAXMS, 1)));
-    $("camRec").textContent = "● REC 0:" + String(Math.floor(ms / 1000)).padStart(2, "0");
-    if (ms >= MAXMS) stopRec(); else recTimer = requestAnimationFrame(tick);
-  }; tick();
-}
-function stopRec(){
-  cancelAnimationFrame(recTimer); shutter.classList.remove("rec"); ring.setAttribute("stroke-dashoffset", "226"); $("camRec").hidden = true;
-  if (rec && rec.state !== "inactive") rec.stop();
-}
-
-/* ---------- review and post ---------- */
-let shot = null;
-function review(s){
-  shot = s; const m = $("rvMedia"); m.replaceChildren();
-  const url = URL.createObjectURL(s.blob); shot.url = url;
-  if (s.kind === "clip"){ const v = el("video"); v.src = url; v.autoplay = true; v.loop = true; v.muted = false; v.playsInline = true; v.controls = true; v.setAttribute("playsinline", ""); m.appendChild(v); }
-  else { const i = el("img"); i.src = url; i.alt = "Your photo with the " + LOOKS[look].name + " look"; m.appendChild(i); }
-  $("rvCap").value = ""; $("rvCount").textContent = "0 / 220"; $("rvErr").textContent = "";
-  $("review").hidden = false; $("rvPost").focus();
-}
-$("rvCap").addEventListener("input", () => { $("rvCount").textContent = $("rvCap").value.length + " / 220"; });
-$("rvBack").addEventListener("click", () => { $("review").hidden = true; if (shot) URL.revokeObjectURL(shot.url); shot = null; });
-$("rvSave").addEventListener("click", () => {
-  if (!shot) return; const a = el("a"); a.href = shot.url;
-  a.download = "21cam-" + LOOKS[look].id + "-" + Date.now() + (shot.kind === "clip" ? (shot.type === "video/mp4" ? ".mp4" : ".webm") : ".jpg");
-  document.body.appendChild(a); a.click(); a.remove();
-});
-$("rvForm").addEventListener("submit", async e => {
-  e.preventDefault(); if (!shot) return;
-  if (!(await needMe("Make a username to post your shot. It only takes a few seconds."))) return;
-  const btn = $("rvPost"); btn.disabled = true; btn.textContent = "Posting…"; $("rvErr").textContent = "";
-  try {
-    const stamp = Date.now() + "-" + Math.random().toString(36).slice(2, 8);
-    const ext = shot.kind === "clip" ? (shot.type === "video/mp4" ? "mp4" : "webm") : "jpg";
-    const path = me.id + "/" + stamp + "." + ext;
-    const up = await sb.storage.from("cam").upload(path, shot.blob, { contentType: shot.type, upsert: false });
-    if (up.error) throw up.error;
-    let poster = "";
-    if (shot.kind === "clip" && shot.poster){ poster = me.id + "/" + stamp + "-poster.jpg"; const pu = await sb.storage.from("cam").upload(poster, shot.poster, { contentType: "image/jpeg" }); if (pu.error) poster = ""; }
-    const { data, error } = await sb.from("cam_posts").insert({ user_id: me.id, kind: shot.kind, path, poster, width: W, height: H, caption: $("rvCap").value.trim(), look: LOOKS[look].id }).select("id").single();
-    if (error){ sb.storage.from("cam").remove([path].concat(poster ? [poster] : [])); throw error; }
-    hit("cam_post", LOOKS[look].id);
-    $("review").hidden = true; URL.revokeObjectURL(shot.url); shot = null;
-    toast("Posted"); go("p/" + data.id);
-  } catch (x){
-    const m = (x && x.message) || "";
-    $("rvErr").textContent = /10 times an hour/.test(m) ? "You can post up to 10 times an hour. Try again later."
-      : /exceeded|too large|size/i.test(m) ? "That file is too big. Try a shorter clip." : "Couldn't post it. Check your connection and try again.";
-  } finally { btn.disabled = false; btn.textContent = "Post"; }
-});
-
-/* ---------- start ---------- */
-hit("cam_view", location.hash.slice(1).split("/")[0] || "feed");
-loadMe().then(route);
+hit("cam_view");
+sb.auth.onAuthStateChange(ev => { if (ev === "SIGNED_OUT") me = null; });
+loadMe().catch(() => {}).finally(route);
+window.__cam = { S, P, cam, rv, A, ensureAssets, pickMime, render, fromLibrary, openReview, loadFaces, get FL(){ return FL; }, GL };
 })();
 </script>
 </body>

@@ -62,7 +62,7 @@ dialog::backdrop{background:rgba(20,22,26,.85)}
 .list li .b{min-height:34px;padding:.2rem .7rem;font-size:.82rem}
 .campics{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:.8rem}
 .campics .card{margin:0;padding:.7rem}
-.campics img,.campics video{width:100%;aspect-ratio:4/5;object-fit:cover;background:#111;border-radius:2px;display:block;margin-bottom:.5rem}
+.campics img,.campics video,.campics canvas{width:100%;aspect-ratio:4/5;object-fit:cover;background:#111;border-radius:2px;display:block;margin-bottom:.5rem}
 .campics .row .b{min-height:36px;padding:.3rem .7rem;font-size:.82rem}
 .flag{color:#8a1f1f;font-weight:500;font-size:.85rem}
 </style>
@@ -168,7 +168,29 @@ async function load(){
 
 /* ---------- 21 Cam ---------- */
 const CAM_MEDIA = "https://pkdktfsqtlunuskpdnov.supabase.co/storage/v1/object/public/cam/";
+const CAM_LOOKS = { cinematic: "Cinematic", vhs: "VHS", nightshot: "VHS Nightshot", greenblack: "Green & Black", pixel: "Pixelated", hearteyes: "Heart Eyes", poster: "Poster Frame" };
+const CAM_GRADES = { wwh: "WWH", tealorange: "Teal & Orange", bleach: "Bleach Bypass", warm35: "Warm 35mm", coldnight: "Cold Night" };
+const camLook = p => (CAM_LOOKS[p.look] || p.look) + (p.look === "cinematic" && CAM_GRADES[p.grade] ? " · " + CAM_GRADES[p.grade] : "");
 let camFilter = "reported";
+/* A loop is 21 frames (720 × 900) in one sprite sheet, 7 across × 3 down. Played while on screen. */
+const camLoops = new Set(); let camRaf = 0;
+const camSee = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => { const L = e.target._loop; if (!L) return;
+  if (e.isIntersecting){ if (!L.sheet){ const im = new Image(); im.onload = () => { L.sheet = im; }; im.src = CAM_MEDIA + L.p.path; } camLoops.add(L); if (!camRaf) camRaf = requestAnimationFrame(camTick); }
+  else camLoops.delete(L); })) : null;
+function camTick(now){
+  camRaf = camLoops.size ? requestAnimationFrame(camTick) : 0;
+  camLoops.forEach(L => { if (!L.sheet || !L.cv.isConnected){ if (!L.cv.isConnected) camLoops.delete(L); return; }
+    const k = Math.floor(now * L.fps / 1000) % L.seq.length, i = L.seq[k]; if (i === L.last) return; L.last = i;
+    L.x.drawImage(L.sheet, (i % 7) * 720, Math.floor(i / 7) * 900, 720, 900, 0, 0, 720, 900); });
+}
+function camLoop(p){
+  const cv = document.createElement("canvas"); cv.width = 720; cv.height = 900; cv.setAttribute("role", "img"); cv.setAttribute("aria-label", "Loop: " + camLook(p) + (p.caption ? ", " + p.caption : ""));
+  const n = p.frames || 21, seq = [...Array(n).keys()]; if (p.bounce) for (let i = n - 2; i > 0; i--) seq.push(i);
+  const L = { cv, x: cv.getContext("2d"), p, fps: p.fps || 10, seq, last: -1, sheet: null }; cv._loop = L;
+  if (p.poster){ const im = new Image(); im.onload = () => { if (L.last < 0) L.x.drawImage(im, 0, 0, 720, 900); }; im.src = CAM_MEDIA + p.poster; }
+  if (camSee) camSee.observe(cv);
+  return cv;
+}
 function camBtn(label, cls, body, confirmText){
   const b = el("button", "b " + (cls || ""), label); b.type = "button";
   b.addEventListener("click", async () => {
@@ -191,15 +213,16 @@ async function loadCam(){
   posts.forEach(p => {
     const user = (p.cam_profiles || {}).username || "?", banned = (p.cam_profiles || {}).banned;
     const c = el("div", "card");
-    if (p.kind === "clip"){ const v = el("video"); v.src = CAM_MEDIA + p.path; if (p.poster) v.poster = CAM_MEDIA + p.poster; v.controls = true; v.muted = true; v.playsInline = true; v.preload = "none"; c.appendChild(v); }
+    if (p.kind === "loop") c.appendChild(camLoop(p));
+    else if (p.kind === "clip"){ const v = el("video"); v.src = CAM_MEDIA + p.path; if (p.poster) v.poster = CAM_MEDIA + p.poster; v.controls = true; v.muted = true; v.playsInline = true; v.preload = "none"; c.appendChild(v); }
     else { const im = el("img"); im.src = CAM_MEDIA + p.path; im.alt = p.caption || "post"; im.loading = "lazy"; im.style.cursor = "zoom-in"; im.addEventListener("click", () => { $("zoomImg").src = im.src; $("zoom").showModal(); }); c.appendChild(im); }
     const u = el("a", "", "@" + user); u.href = "cam/#u/" + user; u.target = "_blank"; u.rel = "noopener";
-    const meta = el("p", "meta"); meta.append(u, " · " + when(p.created_at) + " · " + p.look + " · ♥ " + p.like_count + " · 💬 " + p.comment_count); c.appendChild(meta);
+    const meta = el("p", "meta"); meta.append(u, " · " + when(p.created_at) + " · " + camLook(p) + " · ♥ " + p.like_count + " · 💬 " + p.comment_count); c.appendChild(meta);
     if (p.caption) c.appendChild(el("p", "", "“" + p.caption + "”")).style.margin = "0 0 .4rem";
     if (p.report_count || p.hidden) c.appendChild(el("p", "flag", (p.hidden ? "Hidden · " : "") + p.report_count + " report" + (p.report_count === 1 ? "" : "s") + (why[p.id] ? ": " + [...new Set(why[p.id])].join(", ") : "")));
     const row = el("div", "row");
     row.append(p.hidden ? camBtn("Put back up", "ok", { action: "cam_post", post_id: p.id, filter: "show" }) : camBtn("Hide", "", { action: "cam_post", post_id: p.id, filter: "hide" }),
-      camBtn("Delete", "no", { action: "cam_post", post_id: p.id, filter: "delete" }, "Delete this post for good?"),
+      camBtn("Delete", "no", { action: "cam_post", post_id: p.id, filter: "delete" }, "Delete this post for good? Its loop, cover and video file are removed too."),
       banned ? camBtn("Unban @" + user, "", { action: "cam_ban", user_id: p.user_id, banned: false })
              : camBtn("Ban @" + user, "no", { action: "cam_ban", user_id: p.user_id, banned: true }, "Ban @" + user + "? All their posts come down and they can't post or comment."));
     c.appendChild(row); grid.appendChild(c);
