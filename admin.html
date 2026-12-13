@@ -168,9 +168,9 @@ async function load(){
 
 /* ---------- 21 Cam ---------- */
 const CAM_MEDIA = "https://pkdktfsqtlunuskpdnov.supabase.co/storage/v1/object/public/cam/";
-const CAM_LOOKS = { cinematic: "Cinematic", vhs: "VHS", nightshot: "VHS Nightshot", greenblack: "Green & Black", pixel: "Pixelated", hearteyes: "Heart Eyes", poster: "Poster Frame" };
-const CAM_GRADES = { wwh: "WWH", tealorange: "Teal & Orange", bleach: "Bleach Bypass", warm35: "Warm 35mm", coldnight: "Cold Night" };
-const camLook = p => (CAM_LOOKS[p.look] || p.look) + (p.look === "cinematic" && CAM_GRADES[p.grade] ? " · " + CAM_GRADES[p.grade] : "");
+const CAM_LOOKS = { cinematic: "Cinematic", vhs: "VHS", nightshot: "VHS Nightshot", greenblack: "Green & Black", pixel: "Pixelated", hearteyes: "Heart Eyes", sparkle: "Sparkle", diamonds: "Diamonds", rio: "Rio", poster: "Poster Frame" };
+const CAM_SUBS = { cinematic: { wwh: "WWH", tealorange: "Teal & Orange", bleach: "Bleach Bypass", warm35: "Warm 35mm", coldnight: "Cold Night" }, pixel: { small: "Small", big: "Big" }, poster: { black: "Black", white: "White", oak: "Oak" } };
+const camLook = p => { const sub = (CAM_SUBS[p.look] || {})[p.grade]; return (CAM_LOOKS[p.look] || p.look) + (sub ? " · " + sub : ""); };
 let camFilter = "reported";
 /* A loop is 21 frames (720 × 900) in one sprite sheet, 7 across × 3 down. Played while on screen. */
 const camLoops = new Set(); let camRaf = 0;
