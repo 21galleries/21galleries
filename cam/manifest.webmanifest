@@ -1,0 +1,15 @@
+{
+  "name": "21 Cam",
+  "short_name": "21 Cam",
+  "description": "Shoot it like 21 Galleries.",
+  "start_url": "./#feed",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0e0f11",
+  "theme_color": "#0e0f11",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -221,11 +221,12 @@ h1,h2,h3{margin:0;font-weight:400}
 
 .hero-in{position:relative;z-index:2;width:100%;max-width:1440px;margin:0 auto;padding:0 var(--pad) clamp(1.2rem,3.5vh,2.2rem)}
 .hero h1{font-family:var(--ui);font-weight:350;font-size:clamp(1rem,1.45vw,1.2rem);line-height:1.4;color:var(--soft);max-width:42ch;margin-bottom:clamp(1rem,2.6vh,1.6rem)}
-.hero-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--rule2)}
+.hero-nav{display:grid;grid-template-columns:repeat(5,minmax(max-content,1fr)) minmax(max-content,.6fr);border-top:1px solid var(--rule2)}
 .hero-nav a{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:56px;padding:.9rem 1.1rem .9rem 0;text-decoration:none;font-weight:400;font-size:clamp(.95rem,1.25vw,1.08rem);color:var(--fg);transition:color .25s,padding .3s}
 .hero-nav a + a{padding-left:1.1rem;border-left:1px solid var(--rule)}
 .hero-nav i{font-style:normal;color:var(--dim);transition:transform .3s,color .25s}
 .hero-nav a:hover i,.hero-nav a:focus-visible i{transform:translateX(4px);color:var(--fg)}
+.hero-nav .cam-link b{font-weight:500;letter-spacing:.06em}
 .reel-toggle{position:absolute;z-index:3;right:var(--pad);top:calc(var(--top-h) + 1rem);background:rgba(230,232,235,.5);border:1px solid var(--rule2);border-radius:2px;color:var(--soft);font-family:var(--ui);font-size:.78rem;font-weight:300;padding:.4rem .75rem;min-height:36px;cursor:pointer;}
 .reel-toggle:hover{color:var(--fg);border-color:var(--fg)}
 
@@ -405,6 +406,7 @@ dialog#buy{background:#E4E6E8;color:var(--fg);box-shadow:0 0 0 1px var(--rule),0
 
 /* ---------- smaller screens ---------- */
 @media (max-width:1100px){
+  .hero-nav{grid-template-columns:repeat(6,minmax(0,1fr))}
   .wall{grid-template-columns:repeat(3,minmax(0,1fr))}
   .shop{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
@@ -419,7 +421,6 @@ dialog#buy{background:#E4E6E8;color:var(--fg);box-shadow:0 0 0 1px var(--rule),0
   .hero-nav{grid-template-columns:1fr 1fr}
   .hero-nav a:nth-child(odd){padding-left:0;border-left:0}
   .hero-nav a:nth-child(n+3){border-top:1px solid var(--rule)}
-  .hero-nav a:last-child{grid-column:1 / -1}
 }
 @media (max-width:640px){
   .logo{font-size:.8rem;letter-spacing:.28em}
@@ -545,6 +546,7 @@ if (location.hash === "#gallery" || /[?&]room=/.test(location.search)) document.
       <a href="#hire" data-tab="hire"><span>Work with me</span><i aria-hidden="true">→</i></a>
       <a href="#make" data-tab="make"><span>Make your own room</span><i aria-hidden="true">→</i></a>
       <a href="#gallery"><span>Walk the 3D gallery</span><i aria-hidden="true">→</i></a>
+      <a href="cam/" class="cam-link"><span><b>21 Cam</b></span><i aria-hidden="true">↗</i></a>
     </nav>
   </div>
   <button type="button" class="reel-toggle" id="reelToggle" aria-pressed="false">Pause reel</button>

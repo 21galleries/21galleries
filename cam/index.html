@@ -1,0 +1,889 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>21 Cam | 21 Galleries</title>
+<meta name="description" content="Shoot it like 21 Galleries. A camera with Ben Tipper's looks, and a feed of what everyone made with it.">
+<meta name="theme-color" content="#0e0f11">
+<meta property="og:title" content="21 Cam">
+<meta property="og:description" content="Shoot it like 21 Galleries. Seven looks, one feed.">
+<meta property="og:image" content="https://21galleries.github.io/21galleries/cam/og.jpg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e0f11;--bg2:#17181b;--bg3:#202227;--fg:#ececee;--dim:#a2a4aa;--soft:#7c7f86;--rule:rgba(255,255,255,.09);--accent:#fff;--danger:#ff6b6b;
+  --nav:64px;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);--serif:"Instrument Serif",Georgia,serif;--ui:"Archivo",system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--ui);font-weight:400;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+
+/* top bar */
+.bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:calc(var(--safe-t) + .7rem) 1rem .7rem;background:rgba(14,15,17,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--rule)}
+.mark{font-family:var(--ui);font-weight:500;font-size:.95rem;letter-spacing:.32em;text-decoration:none}
+.mark b{font-weight:500;color:var(--dim)}
+.bar a.home{font-size:.82rem;color:var(--dim);text-decoration:none;padding:.4rem 0}
+
+/* bottom nav */
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:30;height:calc(var(--nav) + var(--safe-b));padding-bottom:var(--safe-b);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;background:rgba(14,15,17,.96);border-top:1px solid var(--rule)}
+.nav button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.7rem;color:var(--soft);padding:.4rem;min-height:48px}
+.nav button[aria-current="page"]{color:var(--fg)}
+.nav svg{width:24px;height:24px}
+.nav .shoot{width:58px;height:58px;border-radius:50%;background:#fff;color:#000;justify-content:center;margin:0 2.2rem;border:4px solid #2c2e33;box-shadow:0 0 0 2px #fff}
+.nav .shoot svg{width:26px;height:26px}
+
+main{padding-bottom:calc(var(--nav) + var(--safe-b) + 1rem);max-width:620px;margin:0 auto}
+
+/* feed */
+.post{border-bottom:1px solid var(--rule);padding:0 0 .9rem}
+.p-head{display:flex;align-items:center;gap:.6rem;padding:.8rem 1rem}
+.ava{width:32px;height:32px;border-radius:50%;background:var(--bg3);display:grid;place-items:center;font-size:.8rem;font-weight:600;color:var(--dim);flex:none;text-transform:uppercase}
+.p-user{font-weight:500;font-size:.92rem;background:none;border:0;padding:0;text-align:left}
+.p-meta{font-size:.78rem;color:var(--soft)}
+.p-more{margin-left:auto;background:none;border:0;color:var(--dim);width:40px;height:40px;display:grid;place-items:center;border-radius:50%}
+.p-media{position:relative;background:#000;width:100%;overflow:hidden;user-select:none;-webkit-user-select:none}
+.p-media img,.p-media video{display:block;width:100%;height:auto}
+.p-media .burst{position:absolute;left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px;color:#fff;opacity:0;transform:scale(.4);pointer-events:none;filter:drop-shadow(0 4px 16px rgba(0,0,0,.5))}
+.p-media .burst.go{animation:burst .9s ease forwards}
+@keyframes burst{15%{opacity:1;transform:scale(1.1)}30%{transform:scale(.95)}70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.1)}}
+.p-media .sound{position:absolute;right:.7rem;bottom:.7rem;width:32px;height:32px;border-radius:50%;background:rgba(0,0,0,.55);border:0;color:#fff;display:grid;place-items:center}
+.p-media .sound svg{width:16px;height:16px}
+.p-actions{display:flex;align-items:center;gap:.3rem;padding:.4rem .6rem 0}
+.p-actions button{background:none;border:0;display:flex;align-items:center;gap:.35rem;padding:.45rem .45rem;min-height:44px;color:var(--fg);font-size:.88rem}
+.p-actions svg{width:24px;height:24px}
+.p-actions .liked svg{color:#ff4d6d;fill:#ff4d6d}
+.p-look{margin-left:auto;font-family:"VT323",monospace;font-size:1rem;letter-spacing:.08em;color:var(--soft);text-transform:uppercase;padding-right:.5rem}
+.p-cap{padding:.1rem 1rem 0;font-size:.92rem;line-height:1.45;overflow-wrap:anywhere}
+.p-cap b{font-weight:500;margin-right:.35rem}
+.p-com{padding:.35rem 1rem 0;font-size:.85rem;color:var(--soft);background:none;border:0;text-align:left}
+.empty{padding:4rem 1.5rem;text-align:center;color:var(--dim)}
+.empty h2{font-family:var(--serif);font-weight:400;font-size:2rem;margin:0 0 .5rem;color:var(--fg)}
+.more{display:block;margin:1.2rem auto;background:none;border:1px solid var(--rule);color:var(--dim);border-radius:999px;padding:.6rem 1.2rem;min-height:44px}
+.intro{padding:1.4rem 1rem 1rem;border-bottom:1px solid var(--rule)}
+.intro h1{font-family:var(--serif);font-weight:400;font-size:2.2rem;line-height:1;margin:0 0 .4rem}
+.intro p{margin:0;color:var(--dim);font-size:.92rem;line-height:1.5}
+.looks-row{display:flex;gap:.4rem;overflow-x:auto;margin-top:.9rem;scrollbar-width:none}
+.looks-row::-webkit-scrollbar{display:none}
+.looks-row span{font-family:"VT323",monospace;font-size:1rem;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--rule);border-radius:999px;padding:.2rem .7rem;color:var(--dim);white-space:nowrap}
+
+/* profile */
+.prof{padding:1.4rem 1rem 1rem;display:grid;grid-template-columns:auto 1fr;gap:.2rem 1rem;align-items:center;border-bottom:1px solid var(--rule)}
+.prof .ava{width:72px;height:72px;font-size:1.6rem;grid-row:span 3}
+.prof h1{margin:0;font-size:1.2rem;font-weight:500}
+.prof .stats{font-size:.85rem;color:var(--dim)}
+.prof .bio{grid-column:1 / -1;margin:.8rem 0 0;font-size:.92rem;line-height:1.45;color:var(--fg);white-space:pre-wrap;overflow-wrap:anywhere}
+.prof .acts{grid-column:1 / -1;display:flex;gap:.5rem;margin-top:.8rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:44px;padding:.6rem 1.1rem;border-radius:8px;border:1px solid var(--rule);background:var(--bg2);color:var(--fg);font-size:.9rem;font-weight:500;text-decoration:none}
+.btn.primary{background:#fff;color:#000;border-color:#fff}
+.btn.block{width:100%}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
+.grid button{position:relative;aspect-ratio:4/5;border:0;padding:0;background:#000;overflow:hidden}
+.grid img{width:100%;height:100%;object-fit:cover;display:block}
+.grid .clip{position:absolute;right:6px;top:6px;width:18px;height:18px;color:#fff;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
+
+/* sheets */
+.sheet{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
+.sheet .card{width:100%;max-width:560px;max-height:88vh;overflow:auto;background:var(--bg2);border-radius:16px 16px 0 0;padding:1rem 1rem calc(1rem + var(--safe-b));animation:up .22s ease}
+@keyframes up{from{transform:translateY(30px);opacity:.4}}
+.card h2{font-family:var(--serif);font-weight:400;font-size:1.8rem;margin:.2rem 0 .3rem}
+.card p{color:var(--dim);font-size:.9rem;line-height:1.5;margin:.3rem 0 .8rem}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--bg3);margin:0 auto .8rem}
+.field{display:flex;flex-direction:column;gap:.3rem;margin:.7rem 0}
+.field label{font-size:.82rem;color:var(--dim)}
+.field input,.field textarea{width:100%;min-height:46px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);padding:.65rem .8rem;font-size:1rem}
+.field textarea{min-height:80px;resize:vertical}
+.hint{font-size:.8rem;color:var(--soft);min-height:1.1em}
+.hint.ok{color:#7ddc9b}.hint.bad{color:var(--danger)}
+.check{display:flex;gap:.6rem;align-items:flex-start;font-size:.86rem;color:var(--dim);margin:.8rem 0;line-height:1.4}
+.check input{width:20px;height:20px;margin-top:1px;flex:none}
+.err{color:var(--danger);font-size:.88rem;min-height:1.2em;margin:.4rem 0}
+.tabsw{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-radius:8px;padding:3px;margin:.4rem 0 .6rem}
+.tabsw button{border:0;background:none;border-radius:6px;min-height:40px;color:var(--dim)}
+.tabsw button[aria-pressed="true"]{background:var(--bg3);color:var(--fg)}
+.menu button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--rule);padding:1rem .3rem;font-size:1rem;min-height:52px}
+.menu button.danger{color:var(--danger)}
+.menu button:last-child{border-bottom:0;color:var(--dim)}
+.coms{list-style:none;margin:0;padding:0}
+.coms li{display:flex;gap:.6rem;padding:.6rem 0;border-bottom:1px solid var(--rule)}
+.coms .ava{width:28px;height:28px;font-size:.7rem}
+.coms .body{flex:1;font-size:.9rem;line-height:1.4;overflow-wrap:anywhere}
+.coms .body b{font-weight:500;margin-right:.3rem}
+.coms .when{display:block;font-size:.75rem;color:var(--soft);margin-top:.15rem}
+.coms .x{background:none;border:0;color:var(--soft);font-size:.78rem;padding:.2rem .3rem;min-height:32px}
+.com-form{display:flex;gap:.5rem;position:sticky;bottom:calc(-1rem - var(--safe-b));background:var(--bg2);padding:.8rem 0 0}
+.com-form input{flex:1;min-height:46px;border-radius:999px;border:1px solid var(--rule);background:var(--bg);padding:.6rem 1rem;font-size:1rem}
+.com-form button{border:0;background:none;color:#fff;font-weight:600;padding:0 .6rem}
+.rules li{margin:.3rem 0;color:var(--dim);font-size:.9rem;line-height:1.45}
+.toast{position:fixed;left:50%;bottom:calc(var(--nav) + var(--safe-b) + 16px);transform:translateX(-50%);z-index:90;background:#fff;color:#000;border-radius:999px;padding:.6rem 1.1rem;font-size:.88rem;font-weight:500;box-shadow:0 8px 30px rgba(0,0,0,.4);max-width:90vw;text-align:center}
+
+/* camera */
+.cam{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column}
+.cam-top{display:flex;justify-content:space-between;align-items:center;padding:calc(var(--safe-t) + .6rem) .8rem .4rem}
+.cam-top button,.cam-side{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;display:grid;place-items:center}
+.cam-top svg,.cam-side svg{width:22px;height:22px}
+.cam-stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;position:relative;touch-action:pan-y}
+.cam-stage canvas{max-width:100%;max-height:100%;aspect-ratio:4/5;width:auto;height:100%;display:block;background:#000}
+@media (max-aspect-ratio:4/5){.cam-stage canvas{width:100%;height:auto}}
+.cam-msg{position:absolute;inset:0;display:grid;place-items:center;padding:2rem;text-align:center;color:var(--dim);font-size:.95rem;line-height:1.5}
+.cam-msg .btn{margin-top:1rem}
+.cam-rec{position:absolute;top:.8rem;left:50%;transform:translateX(-50%);background:rgba(220,40,50,.9);color:#fff;font-family:"VT323",monospace;font-size:1.2rem;padding:.1rem .6rem;border-radius:4px;letter-spacing:.08em}
+.looks{display:flex;gap:.4rem;overflow-x:auto;padding:.7rem 1rem .3rem;scroll-snap-type:x mandatory;scrollbar-width:none}
+.looks::-webkit-scrollbar{display:none}
+.looks button{flex:none;scroll-snap-align:center;font-family:"VT323",monospace;font-size:1.15rem;letter-spacing:.08em;text-transform:uppercase;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#cfd0d4;border-radius:999px;padding:.25rem .9rem;min-height:38px}
+.looks button[aria-pressed="true"]{background:#fff;color:#000;border-color:#fff}
+.cam-bottom{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:.6rem 1.4rem calc(1.2rem + var(--safe-b))}
+.cam-bottom .cam-side:last-child{justify-self:end}
+.shutter{width:78px;height:78px;border-radius:50%;border:5px solid #fff;background:rgba(255,255,255,.25);position:relative;touch-action:none;-webkit-user-select:none;user-select:none}
+.shutter::after{content:"";position:absolute;inset:6px;border-radius:50%;background:#fff;transition:transform .15s, border-radius .15s, background .15s}
+.shutter.rec::after{background:#e52a3a;transform:scale(.55);border-radius:10px}
+.shutter svg{position:absolute;inset:-5px;width:78px;height:78px;transform:rotate(-90deg)}
+.cam-tip{text-align:center;font-size:.78rem;color:#8a8d93;padding-bottom:.2rem}
+
+/* review */
+.review{position:fixed;inset:0;z-index:55;background:#000;display:flex;flex-direction:column;overflow:auto}
+.review .rv-media{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:calc(var(--safe-t) + .5rem) .5rem 0}
+.review .rv-media img,.review .rv-media video{max-width:100%;max-height:62vh;display:block}
+.review .rv-form{padding:.9rem 1rem calc(1rem + var(--safe-b));background:var(--bg);border-top:1px solid var(--rule)}
+.review .rv-row{display:grid;grid-template-columns:1fr 1fr 2fr;gap:.5rem;margin-top:.6rem}
+.count{font-size:.75rem;color:var(--soft);text-align:right}
+</style>
+</head>
+<body>
+<a class="vh" href="#main">Skip to content</a>
+<header class="bar">
+  <a class="mark" href="#feed" data-go="feed">21 <b>CAM</b></a>
+  <a class="home" href="../">21 Galleries ↗</a>
+</header>
+<main id="main" tabindex="-1"></main>
+
+<nav class="nav" aria-label="21 Cam">
+  <button type="button" data-go="feed" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>Feed</button>
+  <button type="button" class="shoot" data-go="camera" aria-label="Open the camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
+  <button type="button" data-go="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Profile</button>
+</nav>
+
+<!-- camera -->
+<section class="cam" id="cam" hidden aria-label="Camera">
+  <div class="cam-top">
+    <button type="button" id="camClose" aria-label="Close the camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <button type="button" id="camFlip" aria-label="Switch camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9.5 12.5a2.5 2.5 0 0 1 4.6-1.4M14.5 13.5a2.5 2.5 0 0 1-4.6 1.4M14 9.5v2h-2M10 16.5v-2h2"/></svg></button>
+  </div>
+  <div class="cam-stage" id="camStage">
+    <canvas id="camCanvas" width="1080" height="1350" aria-label="Camera preview"></canvas>
+    <div class="cam-msg" id="camMsg" hidden></div>
+    <div class="cam-rec" id="camRec" hidden>● REC 0:00</div>
+  </div>
+  <div class="looks" id="looks" role="group" aria-label="Looks"></div>
+  <div class="cam-tip">Tap for a photo · hold for a clip (10s)</div>
+  <div class="cam-bottom">
+    <button type="button" class="cam-side" id="camLib" aria-label="Use a photo or video from your library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg></button>
+    <button type="button" class="shutter" id="shutter" aria-label="Take a photo. Hold to record a clip."><svg viewBox="0 0 78 78" aria-hidden="true"><circle id="ring" cx="39" cy="39" r="36" fill="none" stroke="#e52a3a" stroke-width="5" stroke-dasharray="226" stroke-dashoffset="226"/></svg></button>
+    <span></span>
+  </div>
+  <input type="file" id="libFile" accept="image/*,video/*" hidden>
+</section>
+
+<!-- review -->
+<section class="review" id="review" hidden aria-label="Your shot">
+  <div class="rv-media" id="rvMedia"></div>
+  <form class="rv-form" id="rvForm">
+    <div class="field"><label for="rvCap">Caption</label><textarea id="rvCap" maxlength="220" placeholder="Say something about it (optional)"></textarea><span class="count" id="rvCount">0 / 220</span></div>
+    <div class="err" id="rvErr" role="alert"></div>
+    <div class="rv-row">
+      <button type="button" class="btn" id="rvBack">Retake</button>
+      <button type="button" class="btn" id="rvSave">Save</button>
+      <button type="submit" class="btn primary" id="rvPost">Post</button>
+    </div>
+  </form>
+</section>
+
+<div id="sheetRoot"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+(function(){
+"use strict";
+const SB_URL = "https://pkdktfsqtlunuskpdnov.supabase.co";
+const SB_KEY = "sb_publishable_90vBwmQVAi1EyeSLVaafBg_zE7qmJwp";
+const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, storageKey: "21cam-auth" } });
+const MEDIA = SB_URL + "/storage/v1/object/public/cam/";
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const svg = (paths, opts) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("fill", (opts && opts.fill) || "none"); s.setAttribute("stroke", "currentColor"); s.setAttribute("stroke-width", (opts && opts.sw) || "1.8"); s.setAttribute("aria-hidden", "true"); s.innerHTML = paths; return s; };
+const ICON = {
+  heart: '<path d="M12 20s-7-4.4-9.2-8.6C1.2 8.2 3 4.8 6.4 4.5c2-.2 3.6.9 4.6 2.4 1-1.5 2.6-2.6 4.6-2.4 3.4.3 5.2 3.7 3.6 6.9C19 15.6 12 20 12 20z"/>',
+  chat: '<path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/>',
+  dots: '<circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="19" cy="12" r="1.4" fill="currentColor"/>',
+  share: '<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 3v13M7 8l5-5 5 5"/>',
+  muted: '<path d="M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6"/>',
+  sound: '<path d="M4 9h4l5-4v14l-5-4H4zM17 8a5 5 0 0 1 0 8M19.5 5.5a8.5 8.5 0 0 1 0 13"/>',
+  play: '<path d="M7 4v16l13-8z" fill="currentColor"/>'
+};
+const hit = (e, d) => { try { fetch(SB_URL + "/functions/v1/hit", { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ e, d: d || "" }), keepalive: true }).catch(() => {}); } catch (_){} };
+function toast(msg){ const t = el("div", "toast", msg); t.setAttribute("role", "status"); document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
+function ago(ts){
+  const s = (Date.now() - new Date(ts).getTime()) / 1000;
+  if (s < 60) return "now"; if (s < 3600) return Math.floor(s/60) + "m"; if (s < 86400) return Math.floor(s/3600) + "h";
+  if (s < 604800) return Math.floor(s/86400) + "d"; return new Date(ts).toLocaleDateString([], { month: "short", day: "numeric" });
+}
+const ava = name => el("span", "ava", (name || "?").slice(0, 1));
+
+/* ---------- who's signed in ---------- */
+let me = null;            // { id, username, bio }
+async function loadMe(){
+  const { data } = await sb.auth.getSession();
+  const u = data.session && data.session.user;
+  if (!u){ me = null; return null; }
+  const { data: p } = await sb.from("cam_profiles").select("id, username, bio").eq("id", u.id).maybeSingle();
+  me = p || { id: u.id, username: (u.user_metadata && u.user_metadata.username) || "you", bio: "" };
+  return me;
+}
+sb.auth.onAuthStateChange(() => { loadMe().then(() => { if (current === "me") route(); }); });
+
+/* ---------- sheets ---------- */
+function sheet(build){
+  const root = $("sheetRoot");
+  const wrap = el("div", "sheet"); const card = el("div", "card"); card.setAttribute("role", "dialog"); card.setAttribute("aria-modal", "true");
+  card.appendChild(el("div", "grab"));
+  const close = () => { wrap.remove(); document.removeEventListener("keydown", onKey); if (last && last.focus) last.focus(); };
+  const onKey = e => { if (e.key === "Escape") close(); };
+  const last = document.activeElement;
+  wrap.addEventListener("click", e => { if (e.target === wrap) close(); });
+  document.addEventListener("keydown", onKey);
+  build(card, close);
+  wrap.appendChild(card); root.appendChild(wrap);
+  const f = card.querySelector("input,textarea,button:not(.grab)"); if (f) setTimeout(() => f.focus(), 60);
+  return close;
+}
+
+function rulesSheet(){
+  sheet(card => {
+    card.appendChild(el("h2", "", "Community rules"));
+    const ul = el("ul", "rules");
+    ["Post things you shot yourself.", "No nudity or sexual content.", "No hate, harassment, threats or bullying.", "No violence, gore or anything dangerous.", "No spam, scams or ads.", "Be kind in the comments."].forEach(t => ul.appendChild(el("li", "", t)));
+    card.appendChild(ul);
+    card.appendChild(el("p", "", "Posts reported by 3 people are hidden until Ben looks at them. Breaking the rules gets your account banned."));
+    const b = el("button", "btn block", "Got it"); b.type = "button"; b.addEventListener("click", () => card.parentElement.remove()); card.appendChild(b);
+  });
+}
+
+function authSheet(reason){
+  return new Promise(resolve => {
+    let done = false;
+    const close = sheet((card, close) => {
+      card.appendChild(el("h2", "", "Join 21 Cam"));
+      card.appendChild(el("p", "", reason || "Pick a username to post, like and comment."));
+      const sw = el("div", "tabsw"); const bUp = el("button", "", "Sign up"), bIn = el("button", "", "Log in");
+      [bUp, bIn].forEach(b => { b.type = "button"; sw.appendChild(b); });
+      card.appendChild(sw);
+      const form = el("form"); card.appendChild(form);
+      const mk = (id, label, type, attrs) => { const f = el("div", "field"); const l = el("label", "", label); l.htmlFor = id; const i = el("input"); i.id = id; i.type = type; Object.assign(i, attrs || {}); f.append(l, i); return [f, i]; };
+      const [fU, iU] = mk("auU", "Username", "text", { autocomplete: "username", autocapitalize: "none", spellcheck: false, maxLength: 20, placeholder: "e.g. ben.shoots" });
+      const hU = el("span", "hint"); fU.appendChild(hU);
+      const [fE, iE] = mk("auE", "Email", "email", { autocomplete: "email", required: true });
+      const [fP, iP] = mk("auP", "Password", "password", { autocomplete: "new-password", required: true, minLength: 8 });
+      fP.appendChild(el("span", "hint", "At least 8 characters."));
+      const chk = el("label", "check"); const cb = el("input"); cb.type = "checkbox"; cb.required = true;
+      const ctext = el("span"); ctext.append("I'm 13 or older and I agree to the ");
+      const rl = el("a", "", "community rules"); rl.href = "#"; rl.addEventListener("click", e => { e.preventDefault(); rulesSheet(); });
+      ctext.append(rl, "."); chk.append(cb, ctext);
+      const err = el("div", "err"); err.setAttribute("role", "alert");
+      const go = el("button", "btn primary block"); go.type = "submit";
+      form.append(fU, fE, fP, chk, err, go);
+      let mode = "up";
+      const set = m => { mode = m; bUp.setAttribute("aria-pressed", String(m === "up")); bIn.setAttribute("aria-pressed", String(m === "in"));
+        fU.hidden = chk.hidden = m === "in"; iU.required = cb.required = m === "up"; iP.autocomplete = m === "up" ? "new-password" : "current-password";
+        go.textContent = m === "up" ? "Create account" : "Log in"; err.textContent = ""; };
+      bUp.addEventListener("click", () => set("up")); bIn.addEventListener("click", () => set("in")); set("up");
+      let tmr = 0;
+      iU.addEventListener("input", () => {
+        iU.value = iU.value.toLowerCase().replace(/[^a-z0-9_.]/g, ""); clearTimeout(tmr); hU.className = "hint"; hU.textContent = "";
+        if (iU.value.length < 3){ if (iU.value) hU.textContent = "At least 3 characters."; return; }
+        tmr = setTimeout(async () => { const { data } = await sb.rpc("cam_username_available", { u: iU.value });
+          hU.className = "hint " + (data ? "ok" : "bad"); hU.textContent = data ? "@" + iU.value + " is free" : "That one's taken."; }, 350);
+      });
+      form.addEventListener("submit", async e => {
+        e.preventDefault(); err.textContent = ""; go.disabled = true;
+        try {
+          if (mode === "up"){
+            const { data: free } = await sb.rpc("cam_username_available", { u: iU.value });
+            if (!free) throw new Error("That username is taken. Try another.");
+            const { data, error } = await sb.auth.signUp({ email: iE.value.trim(), password: iP.value, options: { data: { username: iU.value } } });
+            if (error) throw error;
+            if (!data.session){ err.style.color = "#7ddc9b"; err.textContent = "Almost there: check your email to confirm your account, then log in."; go.disabled = false; return; }
+            hit("cam_signup");
+          } else {
+            const { error } = await sb.auth.signInWithPassword({ email: iE.value.trim(), password: iP.value });
+            if (error) throw error;
+          }
+          await loadMe(); done = true; close(); toast("You're in, @" + me.username); resolve(me);
+        } catch (x){
+          let m = (x && x.message) || "Something went wrong.";
+          if (/Invalid login/i.test(m)) m = "Wrong email or password.";
+          if (/already registered/i.test(m)) m = "That email already has an account. Log in instead.";
+          if (/Database error saving new user/i.test(m)) m = "That username is taken. Try another.";
+          err.textContent = m; go.disabled = false;
+        }
+      });
+    });
+    const obs = new MutationObserver(() => { if (!document.body.contains(document.querySelector(".sheet"))){ obs.disconnect(); if (!done) resolve(null); } });
+    obs.observe($("sheetRoot"), { childList: true });
+  });
+}
+async function needMe(reason){ if (me) return me; return await authSheet(reason); }
+
+/* ---------- feed ---------- */
+const PAGE = 8;
+const COLS = "id, kind, path, poster, width, height, caption, look, like_count, comment_count, created_at, user_id, cam_profiles!cam_posts_user_id_fkey(username)";
+const LOOK_NAME = { cinematic: "Cinematic", nightvision: "Nightvision", pixel: "Pixel", silver: "Silver", swell: "Swell", super8: "Super 8", flash: "Tour Flash" };
+let liked = new Set();
+const io = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(en => {
+  const v = en.target; if (en.isIntersecting && en.intersectionRatio > .6) { v.play().catch(() => {}); } else v.pause();
+}), { threshold: [0, .6, 1] }) : null;
+
+function postCard(p){
+  const user = (p.cam_profiles && p.cam_profiles.username) || "someone";
+  const art = el("article", "post"); art.dataset.id = p.id;
+  const head = el("div", "p-head");
+  const ub = el("button", "p-user", "@" + user); ub.type = "button"; ub.addEventListener("click", () => go("u/" + user));
+  const meta = el("div"); meta.append(ub, el("div", "p-meta", ago(p.created_at)));
+  const more = el("button", "p-more"); more.type = "button"; more.setAttribute("aria-label", "More options"); more.appendChild(svg(ICON.dots));
+  more.addEventListener("click", () => postMenu(p, art));
+  head.append(ava(user), meta, more);
+  const media = el("div", "p-media"); media.style.aspectRatio = p.width + " / " + p.height;
+  let vid = null;
+  if (p.kind === "clip"){
+    vid = el("video"); vid.src = MEDIA + p.path; if (p.poster) vid.poster = MEDIA + p.poster;
+    vid.muted = true; vid.loop = true; vid.playsInline = true; vid.preload = "metadata"; vid.setAttribute("playsinline", ""); vid.setAttribute("aria-label", "Clip by @" + user);
+    media.appendChild(vid); if (io) io.observe(vid);
+    const snd = el("button", "sound"); snd.type = "button"; snd.setAttribute("aria-label", "Turn sound on"); snd.appendChild(svg(ICON.muted));
+    snd.addEventListener("click", e => { e.stopPropagation(); vid.muted = !vid.muted; snd.replaceChildren(svg(vid.muted ? ICON.muted : ICON.sound)); snd.setAttribute("aria-label", vid.muted ? "Turn sound on" : "Turn sound off"); if (!vid.muted) vid.play().catch(() => {}); });
+    media.appendChild(snd);
+  } else {
+    const img = el("img"); img.src = MEDIA + p.path; img.alt = p.caption ? "Photo by @" + user + ": " + p.caption : "Photo by @" + user; img.loading = "lazy"; img.decoding = "async"; img.width = p.width; img.height = p.height;
+    media.appendChild(img);
+  }
+  const burst = svg(ICON.heart, { fill: "currentColor", sw: "0" }); burst.classList.add("burst"); media.appendChild(burst);
+  let lastTap = 0;
+  media.addEventListener("click", () => { const now = Date.now(); if (now - lastTap < 320){ burst.classList.remove("go"); void burst.getBoundingClientRect(); burst.classList.add("go"); if (!liked.has(p.id)) toggleLike(p, likeBtn, cnt); } lastTap = now; });
+  const acts = el("div", "p-actions");
+  const likeBtn = el("button"); likeBtn.type = "button"; likeBtn.appendChild(svg(ICON.heart)); const cnt = el("span", "", String(p.like_count || 0)); likeBtn.appendChild(cnt);
+  const setLiked = () => { const on = liked.has(p.id); likeBtn.classList.toggle("liked", on); likeBtn.setAttribute("aria-pressed", String(on)); likeBtn.setAttribute("aria-label", (on ? "Unlike" : "Like") + ", " + cnt.textContent + " likes"); };
+  likeBtn._set = setLiked; setLiked();
+  likeBtn.addEventListener("click", () => toggleLike(p, likeBtn, cnt));
+  const comBtn = el("button"); comBtn.type = "button"; comBtn.appendChild(svg(ICON.chat)); const ccnt = el("span", "", String(p.comment_count || 0)); comBtn.appendChild(ccnt);
+  comBtn.setAttribute("aria-label", "Comments, " + (p.comment_count || 0)); comBtn.addEventListener("click", () => comments(p, ccnt));
+  const shareBtn = el("button"); shareBtn.type = "button"; shareBtn.setAttribute("aria-label", "Share"); shareBtn.appendChild(svg(ICON.share));
+  shareBtn.addEventListener("click", () => share(p, user));
+  acts.append(likeBtn, comBtn, shareBtn, el("span", "p-look", LOOK_NAME[p.look] || ""));
+  art.append(head, media, acts);
+  if (p.caption){ const c = el("p", "p-cap"); c.append(el("b", "", "@" + user), document.createTextNode(p.caption)); art.appendChild(c); }
+  if (p.comment_count){ const vc = el("button", "p-com", "View " + (p.comment_count === 1 ? "1 comment" : "all " + p.comment_count + " comments")); vc.type = "button"; vc.addEventListener("click", () => comments(p, ccnt)); art.appendChild(vc); }
+  return art;
+}
+async function toggleLike(p, btn, cnt){
+  if (!(await needMe("Sign up to like posts."))) return;
+  const on = liked.has(p.id);
+  if (on){ liked.delete(p.id); cnt.textContent = String(Math.max(0, +cnt.textContent - 1)); }
+  else { liked.add(p.id); cnt.textContent = String(+cnt.textContent + 1); }
+  btn._set();
+  const r = on ? await sb.from("cam_likes").delete().eq("post_id", p.id).eq("user_id", me.id)
+               : await sb.from("cam_likes").insert({ post_id: p.id, user_id: me.id });
+  if (r.error && !/duplicate/i.test(r.error.message)){ toast("Couldn't save that like."); }
+}
+async function markLiked(ids){
+  if (!me || !ids.length) return;
+  const { data } = await sb.from("cam_likes").select("post_id").eq("user_id", me.id).in("post_id", ids);
+  (data || []).forEach(r => liked.add(r.post_id));
+}
+async function share(p, user){
+  const url = location.origin + location.pathname + "#p/" + p.id;
+  try { if (navigator.share){ await navigator.share({ title: "@" + user + " on 21 Cam", url }); return; } } catch (_){ return; }
+  try { await navigator.clipboard.writeText(url); toast("Link copied"); } catch (_){ prompt("Copy this link:", url); }
+}
+function postMenu(p, art){
+  sheet((card, close) => {
+    const m = el("div", "menu"); card.appendChild(m);
+    const add = (label, fn, cls) => { const b = el("button", cls || "", label); b.type = "button"; b.addEventListener("click", () => { close(); fn(); }); m.appendChild(b); };
+    add("Share", () => share(p, (p.cam_profiles || {}).username || ""));
+    if (me && me.id === p.user_id) add("Delete post", async () => {
+      if (!confirm("Delete this post? This can't be undone.")) return;
+      const { error } = await sb.from("cam_posts").delete().eq("id", p.id);
+      if (error) return toast("Couldn't delete it.");
+      sb.storage.from("cam").remove([p.path].concat(p.poster ? [p.poster] : [])); art.remove(); toast("Deleted");
+    }, "danger");
+    else add("Report post", () => report({ post_id: p.id }), "danger");
+    add("Cancel", () => {});
+  });
+}
+async function report(target){
+  if (!(await needMe("Sign up to report posts."))) return;
+  sheet((card, close) => {
+    card.appendChild(el("h2", "", "Report"));
+    card.appendChild(el("p", "", "Why should Ben look at this? It's hidden once 3 people report it."));
+    const m = el("div", "menu"); card.appendChild(m);
+    ["Nudity or sexual content", "Hate or harassment", "Violence or something dangerous", "Spam or scam", "Not their own work", "Something else"].forEach(r => {
+      const b = el("button", "", r); b.type = "button"; m.appendChild(b);
+      b.addEventListener("click", async () => {
+        const { error } = await sb.from("cam_reports").insert(Object.assign({ reporter: me.id, reason: r }, target));
+        close(); toast(error && /duplicate/i.test(error.message) ? "You already reported this." : error ? "Couldn't send the report." : "Thanks. Ben will take a look.");
+      });
+    });
+  });
+}
+function comments(p, countEl){
+  sheet(async (card, close) => {
+    card.appendChild(el("h2", "", "Comments"));
+    const ul = el("ul", "coms"); card.appendChild(ul);
+    const form = el("form", "com-form"); const inp = el("input"); inp.maxLength = 300; inp.placeholder = "Add a comment…"; inp.setAttribute("aria-label", "Add a comment");
+    const send = el("button", "", "Post"); send.type = "submit"; form.append(inp, send); card.appendChild(form);
+    const load = async () => {
+      const { data } = await sb.from("cam_comments").select("id, body, created_at, user_id, cam_profiles!cam_comments_user_id_fkey(username)").eq("post_id", p.id).order("created_at", { ascending: true }).limit(200);
+      ul.replaceChildren();
+      if (!data || !data.length) ul.appendChild(el("li", "", "No comments yet. Say something."));
+      (data || []).forEach(c => {
+        const u = (c.cam_profiles && c.cam_profiles.username) || "someone";
+        const li = el("li"); const body = el("div", "body"); body.append(el("b", "", "@" + u), document.createTextNode(c.body), el("span", "when", ago(c.created_at)));
+        li.append(ava(u), body);
+        const x = el("button", "x", me && me.id === c.user_id ? "Delete" : "Report"); x.type = "button";
+        x.addEventListener("click", async () => {
+          if (me && me.id === c.user_id){ await sb.from("cam_comments").delete().eq("id", c.id); countEl.textContent = String(Math.max(0, +countEl.textContent - 1)); load(); }
+          else report({ comment_id: c.id });
+        });
+        li.appendChild(x); ul.appendChild(li);
+      });
+    };
+    form.addEventListener("submit", async e => {
+      e.preventDefault(); const body = inp.value.trim(); if (!body) return;
+      if (!(await needMe("Sign up to comment."))) return;
+      send.disabled = true;
+      const { error } = await sb.from("cam_comments").insert({ post_id: p.id, user_id: me.id, body });
+      send.disabled = false;
+      if (error) return toast(/Slow down/.test(error.message) ? "Slow down a little. Try again later." : "Couldn't post that.");
+      inp.value = ""; countEl.textContent = String(+countEl.textContent + 1); load();
+    });
+    load();
+  });
+}
+
+async function renderFeed(){
+  const main = $("main"); main.replaceChildren();
+  const intro = el("section", "intro");
+  intro.append(el("h1", "", "Shoot it like 21 Galleries."));
+  intro.appendChild(el("p", "", "A camera with Ben Tipper's looks. Tap the button below, pick a look, shoot. Everything posted lands here."));
+  const row = el("div", "looks-row"); Object.values(LOOK_NAME).forEach(n => row.appendChild(el("span", "", n))); intro.appendChild(row);
+  main.appendChild(intro);
+  const list = el("div"); main.appendChild(list);
+  let from = 0, done = false, busy = false;
+  const more = el("button", "more", "Load more"); more.type = "button";
+  const page = async () => {
+    if (busy || done) return; busy = true; more.disabled = true;
+    const { data, error } = await sb.from("cam_posts").select(COLS).eq("hidden", false).order("created_at", { ascending: false }).range(from, from + PAGE - 1);
+    busy = false; more.disabled = false;
+    if (error){ list.appendChild(el("p", "empty", "Couldn't load the feed. Pull down to try again.")); return; }
+    if (from === 0 && !data.length){
+      const e = el("div", "empty"); e.append(el("h2", "", "Nothing yet."), el("p", "", "Be the first to post with 21 Cam."));
+      const b = el("button", "btn primary", "Open the camera"); b.type = "button"; b.addEventListener("click", () => go("camera")); e.appendChild(b); list.appendChild(e);
+    }
+    await markLiked(data.map(d => d.id));
+    data.forEach(p => list.appendChild(postCard(p)));
+    from += data.length; if (data.length < PAGE){ done = true; more.remove(); }
+  };
+  more.addEventListener("click", page); main.appendChild(more);
+  if ("IntersectionObserver" in window){ new IntersectionObserver(es => { if (es[0].isIntersecting) page(); }, { rootMargin: "600px" }).observe(more); }
+  await page();
+}
+async function renderPost(id){
+  const main = $("main"); main.replaceChildren();
+  const { data } = await sb.from("cam_posts").select(COLS).eq("id", id).maybeSingle();
+  if (!data){ main.appendChild(el("p", "empty", "That post isn't here anymore.")); return; }
+  await markLiked([data.id]); main.appendChild(postCard(data));
+  const b = el("button", "more", "See the whole feed"); b.type = "button"; b.addEventListener("click", () => go("feed")); main.appendChild(b);
+}
+async function renderProfile(username){
+  const main = $("main"); main.replaceChildren();
+  if (!username){
+    if (!me){
+      const e = el("div", "empty"); e.append(el("h2", "", "Your 21 Cam"), el("p", "", "Make a username to post, like and comment."));
+      const b = el("button", "btn primary", "Sign up or log in"); b.type = "button"; b.addEventListener("click", () => authSheet()); e.appendChild(b); main.appendChild(e); return;
+    }
+    username = me.username;
+  }
+  const { data: prof } = await sb.from("cam_profiles").select("id, username, bio, created_at").eq("username", username).maybeSingle();
+  if (!prof){ main.appendChild(el("p", "empty", "No one goes by @" + username + " here.")); return; }
+  const { data: posts } = await sb.from("cam_posts").select("id, kind, path, poster, like_count").eq("user_id", prof.id).eq("hidden", false).order("created_at", { ascending: false }).limit(90);
+  const likes = (posts || []).reduce((a, p) => a + (p.like_count || 0), 0);
+  const head = el("section", "prof");
+  head.append(ava(prof.username), el("h1", "", "@" + prof.username), el("div", "stats", (posts || []).length + " posts · " + likes + " likes"), el("div", "stats", "Joined " + new Date(prof.created_at).toLocaleDateString([], { month: "short", year: "numeric" })));
+  if (prof.bio) head.appendChild(el("p", "bio", prof.bio));
+  if (me && me.id === prof.id){
+    const acts = el("div", "acts");
+    const eb = el("button", "btn", "Edit bio"); eb.type = "button"; eb.addEventListener("click", () => editBio());
+    const so = el("button", "btn", "Log out"); so.type = "button"; so.addEventListener("click", async () => { await sb.auth.signOut(); me = null; toast("Logged out"); go("feed"); });
+    acts.append(eb, so); head.appendChild(acts);
+  }
+  main.appendChild(head);
+  if (!posts || !posts.length){ main.appendChild(el("p", "empty", me && me.id === prof.id ? "You haven't posted yet. Tap the camera." : "No posts yet.")); return; }
+  const grid = el("div", "grid");
+  posts.forEach(p => {
+    const b = el("button"); b.type = "button"; b.setAttribute("aria-label", "Open post");
+    const img = el("img"); img.src = MEDIA + (p.kind === "clip" ? (p.poster || p.path) : p.path); img.alt = ""; img.loading = "lazy"; b.appendChild(img);
+    if (p.kind === "clip"){ const s = svg(ICON.play, { sw: "0" }); s.classList.add("clip"); b.appendChild(s); }
+    b.addEventListener("click", () => go("p/" + p.id)); grid.appendChild(b);
+  });
+  main.appendChild(grid);
+}
+function editBio(){
+  sheet((card, close) => {
+    card.appendChild(el("h2", "", "Your bio"));
+    const f = el("form"); const fl = el("div", "field"); const ta = el("textarea"); ta.maxLength = 150; ta.value = me.bio || ""; ta.setAttribute("aria-label", "Bio");
+    fl.appendChild(ta); const save = el("button", "btn primary block", "Save"); save.type = "submit"; f.append(fl, save); card.appendChild(f);
+    f.addEventListener("submit", async e => { e.preventDefault(); const { error } = await sb.from("cam_profiles").update({ bio: ta.value.trim() }).eq("id", me.id);
+      if (error) return toast("Couldn't save it."); me.bio = ta.value.trim(); close(); route(); });
+  });
+}
+
+/* ---------- routing ---------- */
+let current = "feed";
+function go(r){ if (location.hash !== "#" + r) location.hash = r; else route(); }
+function route(){
+  const h = decodeURIComponent(location.hash.slice(1)) || "feed";
+  document.querySelectorAll(".nav [data-go]").forEach(b => { if (b.dataset.go !== "camera") b.setAttribute("aria-current", String((h === "me" && b.dataset.go === "me") || (h !== "me" && b.dataset.go === "feed" && !h.startsWith("u/")) ? "page" : "false")); });
+  if (h === "camera"){ openCam(); return; }
+  closeCam(true);
+  current = h === "me" ? "me" : h;
+  window.scrollTo(0, 0);
+  if (h === "me") renderProfile(null);
+  else if (h.startsWith("u/")) renderProfile(h.slice(2));
+  else if (h.startsWith("p/")) renderPost(+h.slice(2));
+  else renderFeed();
+}
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-go]"); if (!b) return; e.preventDefault(); go(b.dataset.go); });
+window.addEventListener("hashchange", route);
+
+/* =====================================================================
+   THE CAMERA: a live WebGL grade over the phone camera, seven looks.
+   ===================================================================== */
+const LOOKS = [
+  { id: "cinematic", name: "Cinematic" }, { id: "nightvision", name: "Nightvision" }, { id: "pixel", name: "Pixel" },
+  { id: "silver", name: "Silver" }, { id: "swell", name: "Swell" }, { id: "super8", name: "Super 8" }, { id: "flash", name: "Tour Flash" }
+];
+const W = 1080, H = 1350, BAND = W / 2.39 / H;           // cinematic: a 2.39:1 band in a 4:5 frame
+const canvas = $("camCanvas");
+let gl = null, prog = null, texSrc = null, texOver = null, loc = {};
+let look = 0, stream = null, facing = "environment", srcEl = null, srcKind = "camera", raf = 0, t0 = performance.now();
+const overC = document.createElement("canvas"); overC.width = W; overC.height = H; const ox = overC.getContext("2d");
+const VS = "attribute vec2 p; varying vec2 v; void main(){ v = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }";
+const FS = `
+precision highp float;
+varying vec2 v;
+uniform sampler2D uTex, uOver;
+uniform vec4 uCrop; uniform float uT, uMirror, uBand; uniform int uF; uniform vec2 uRes;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float luma(vec3 c){ return dot(c, vec3(.2126, .7152, .0722)); }
+float bayer2(vec2 a){ a = floor(a); return fract(dot(a, vec2(.5, a.y * .75))); }
+float bayer4(vec2 a){ return bayer2(.5 * a) * .25 + bayer2(a); }
+vec3 src(vec2 uv){ uv = clamp(uv, 0., 1.); if (uMirror > .5) uv.x = 1. - uv.x; return texture2D(uTex, uCrop.xy + uv * uCrop.zw).rgb; }
+float vig(vec2 uv, float k){ vec2 d = (uv - .5) * vec2(1., 1.25); return 1. - k * dot(d, d) * 1.6; }
+vec3 scurve(vec3 c, float k){ return mix(c, c * c * (3. - 2. * c), k); }
+void main(){
+  vec2 uv = v; vec3 c; float g = hash(uv * uRes + fract(uT * 7.13) * 91.7) - .5;
+  if (uF == 0){                                  // CINEMATIC: While We're Here
+    float hb = uBand * .5; if (abs(uv.y - .5) > hb){ gl_FragColor = vec4(0., 0., 0., 1.); vec4 o = texture2D(uOver, v); gl_FragColor.rgb = mix(gl_FragColor.rgb, o.rgb, o.a); return; }
+    vec2 b = vec2(uv.x, (uv.y - (.5 - hb)) / uBand); c = src(b); float l = luma(c);
+    c = mix(vec3(l), c, .8); c = scurve(c, .55);
+    c += vec3(-.025, .02, .045) * (1. - l); c += vec3(.06, .03, -.025) * smoothstep(.45, 1., l);
+    c = c * .93 + .035; c *= vig(b, .35); c += g * .055;
+  } else if (uF == 1){                           // NIGHTVISION: green & grey VHS
+    float row = floor(uv.y * 240.);
+    uv.x += .0028 * sin(uv.y * 140. + uT * 7.) + (step(.985, hash(vec2(row, floor(uT * 9.)))) * .018) * (hash(vec2(floor(uT * 9.))) - .5);
+    float band = smoothstep(.0, .02, abs(fract(uv.y * .7 - uT * .12) - .5) - .47); uv.x += (1. - band) * .012;
+    float l = luma(src(uv)) * 1.7; l = pow(clamp(l, 0., 1.), .78);
+    l += (hash(uv * uRes * .5 + uT * 61.) - .5) * .32;
+    float scan = .78 + .22 * sin(uv.y * uRes.y * 1.5708);
+    vec3 green = vec3(.42, 1., .52) * l, grey = vec3(l * .88);
+    c = mix(green, grey, .38) * scan; c.r += luma(src(uv + vec2(.004, 0.))) * .08;
+    c *= vig(uv, .75) * (.96 + .04 * sin(uT * 50.));
+  } else if (uF == 2){                           // PIXEL
+    vec2 grid = vec2(96., 120.); vec2 cell = floor(uv * grid); vec2 pu = (cell + .5) / grid;
+    c = src(pu); c = mix(vec3(luma(c)), c, 1.25); c = scurve(c, .35);
+    float d = bayer4(cell) - .5; c = floor(c * 4. + d * .9 + .5) / 4.;
+  } else if (uF == 3){                           // SILVER: hard black & white
+    float l = luma(src(uv)); l = smoothstep(.06, .9, l); l = mix(l, l * l * (3. - 2. * l), .7);
+    c = vec3(l) * vec3(.97, .99, 1.03); c *= vig(uv, .45); c += g * .07;
+  } else if (uF == 4){                           // SWELL: teal water, gold light
+    c = src(uv); float l = luma(c); c = mix(vec3(l), c, 1.08); c = scurve(c, .45);
+    c = mix(c, c * vec3(.5, .82, .9) + vec3(0., .025, .05), (1. - l) * .75);
+    c += vec3(.11, .065, -.03) * smoothstep(.5, 1., l); c = max(c - .025, 0.) * 1.03;
+    c *= vig(uv, .5); c += g * .045;
+  } else if (uF == 5){                           // SUPER 8
+    float f = floor(uT * 18.); uv += (vec2(hash(vec2(f, 1.)), hash(vec2(f, 7.))) - .5) * .005;
+    c = src(uv) * vec3(1.09, .98, .8); c = c * .8 + .1; c = scurve(c, .2);
+    c *= .93 + .07 * hash(vec2(floor(uT * 24.), 3.));
+    c += vec3(1., .42, .08) * .38 * smoothstep(.42, 0., uv.x) * (.55 + .45 * sin(uT * .8));
+    c *= vig(uv, .7); c += g * .13;
+    vec2 q = abs(v - .5) - vec2(.5 - .035, .5 - .028) + .06; float rr = length(max(q, 0.)) - .06; c *= 1. - smoothstep(0., .004, rr);
+  } else {                                       // TOUR FLASH
+    float fl = 1.45 - 1.05 * length((uv - vec2(.5, .56)) * vec2(1., 1.2));
+    vec3 s = vec3(0.); for (int k = -3; k <= 3; k++){ s += src(uv + vec2(float(k) * .0055, 0.)); } s /= 7.;
+    c = vec3(src(uv + vec2(.0035, 0.)).r, src(uv).g, src(uv - vec2(.0035, 0.)).b);
+    c = mix(c, s, .32) * max(fl, .28); c = (c - .5) * 1.38 + .5; c = max(c - .07, 0.) * 1.07; c *= vec3(1.07, 1., .93); c += g * .05;
+  }
+  c = clamp(c, 0., 1.);
+  vec4 o = texture2D(uOver, v); c = mix(c, o.rgb, o.a);
+  gl_FragColor = vec4(c, 1.);
+}`;
+function initGL(){
+  gl = canvas.getContext("webgl", { preserveDrawingBuffer: true, alpha: false, antialias: false }) || canvas.getContext("experimental-webgl", { preserveDrawingBuffer: true });
+  if (!gl) return false;
+  const sh = (type, s) => { const x = gl.createShader(type); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
+  prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); gl.useProgram(prog);
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+  const ap = gl.getAttribLocation(prog, "p"); gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 2, gl.FLOAT, false, 0, 0);
+  ["uTex","uOver","uCrop","uT","uMirror","uBand","uF","uRes"].forEach(n => loc[n] = gl.getUniformLocation(prog, n));
+  const mkTex = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
+  texSrc = mkTex(); texOver = mkTex();
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  gl.uniform1i(loc.uTex, 0); gl.uniform1i(loc.uOver, 1); gl.uniform2f(loc.uRes, W, H); gl.uniform1f(loc.uBand, BAND);
+  return true;
+}
+// the text drawn over each look: watermark, timecode, VHS screen text, date stamp
+let overSec = -1;
+function drawOverlay(force){
+  const now = new Date(), sec = Math.floor((performance.now() - t0) / 1000);
+  if (!force && sec === overSec) return; overSec = sec;
+  ox.clearRect(0, 0, W, H); const id = LOOKS[look].id;
+  const spaced = (t, x, y, size, color, font, track, align) => {
+    ox.font = size + "px " + (font || "Archivo"); ox.fillStyle = color; ox.textBaseline = "alphabetic";
+    let w = 0; for (const ch of t) w += ox.measureText(ch).width + (track || 0); w -= (track || 0);
+    let cx = align === "right" ? x - w : align === "center" ? x - w / 2 : x;
+    for (const ch of t){ ox.fillText(ch, cx, y); cx += ox.measureText(ch).width + (track || 0); }
+  };
+  const pad = n => String(n).padStart(2, "0");
+  if (id === "cinematic"){
+    const barH = (H - W / 2.39) / 2;
+    spaced("21 GALLERIES", 64, H - barH / 2 + 10, 26, "rgba(255,255,255,.82)", "Archivo", 9);
+    const fr = Math.floor(((performance.now() - t0) / 1000 % 1) * 24);
+    spaced("00:" + pad(Math.floor(sec / 60)) + ":" + pad(sec % 60) + ":" + pad(fr), W - 64, barH / 2 + 10, 26, "rgba(255,255,255,.6)", "Archivo", 4, "right");
+    spaced("2.39 : 1", W - 64, H - barH / 2 + 10, 22, "rgba(255,255,255,.4)", "Archivo", 4, "right");
+  } else if (id === "nightvision"){
+    const vhs = "VT323";
+    spaced("PLAY ▶", 60, 96, 64, "rgba(220,255,225,.88)", vhs, 4);
+    spaced("SP", W - 60, 96, 56, "rgba(220,255,225,.7)", vhs, 4, "right");
+    const mo = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"][now.getMonth()];
+    let hr = now.getHours(); const am = hr < 12 ? "AM" : "PM"; hr = hr % 12 || 12;
+    spaced(am + " " + hr + ":" + pad(now.getMinutes()) + ":" + pad(now.getSeconds()), 60, H - 140, 58, "rgba(220,255,225,.88)", vhs, 3);
+    spaced(mo + ". " + pad(now.getDate()) + " " + now.getFullYear(), 60, H - 80, 58, "rgba(220,255,225,.88)", vhs, 3);
+    spaced("21 GALLERIES", W - 60, H - 80, 44, "rgba(220,255,225,.55)", vhs, 6, "right");
+  } else if (id === "pixel"){
+    spaced("21 GALLERIES", W - 48, H - 48, 46, "rgba(255,255,255,.9)", "VT323", 6, "right");
+  } else if (id === "flash"){
+    const yy = String(now.getFullYear()).slice(2);
+    spaced("'" + yy + " " + pad(now.getMonth() + 1) + " " + pad(now.getDate()), W - 70, H - 74, 60, "rgba(255,150,40,.95)", "VT323", 6, "right");
+    spaced("21 GALLERIES", 70, H - 74, 30, "rgba(255,255,255,.75)", "Archivo", 8);
+  } else if (id === "super8"){
+    spaced("21 GALLERIES", W - 90, H - 82, 26, "rgba(255,240,215,.78)", "Archivo", 8, "right");
+  } else {
+    spaced("21 GALLERIES", W - 60, H - 60, 26, "rgba(255,255,255,.8)", "Archivo", 8, "right");
+  }
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texOver);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, overC);
+}
+function cropFor(sw, sh){
+  const A = LOOKS[look].id === "cinematic" ? 2.39 : W / H;
+  if (!sw || !sh) return [0, 0, 1, 1];
+  if (sw / sh > A){ const s = (sh * A) / sw; return [(1 - s) / 2, 0, s, 1]; }
+  const s = (sw / A) / sh; return [0, (1 - s) / 2, 1, s];
+}
+function frame(){
+  raf = requestAnimationFrame(frame);
+  if (!srcEl) return;
+  const sw = srcEl.videoWidth || srcEl.naturalWidth || srcEl.width, sh = srcEl.videoHeight || srcEl.naturalHeight || srcEl.height;
+  if (!sw || (srcEl.readyState !== undefined && srcEl.readyState < 2)) return;
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texSrc);
+  try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, srcEl); } catch (_){ return; }
+  drawOverlay(false);
+  const cr = cropFor(sw, sh); gl.uniform4f(loc.uCrop, cr[0], cr[1], cr[2], cr[3]);
+  gl.uniform1f(loc.uT, (performance.now() - t0) / 1000); gl.uniform1i(loc.uF, look);
+  gl.uniform1f(loc.uMirror, srcKind === "camera" && facing === "user" ? 1 : 0);
+  gl.viewport(0, 0, W, H); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+// looks bar + swipe on the preview
+const looksBar = $("looks");
+LOOKS.forEach((l, i) => { const b = el("button", "", l.name); b.type = "button"; b.addEventListener("click", () => setLook(i)); looksBar.appendChild(b); });
+function setLook(i){
+  look = (i + LOOKS.length) % LOOKS.length;
+  [...looksBar.children].forEach((b, j) => b.setAttribute("aria-pressed", String(j === look)));
+  looksBar.children[look].scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+  if (gl) drawOverlay(true);
+  try { localStorage.setItem("21cam-look", String(look)); } catch (_){}
+}
+(() => { let sx = 0, sy = 0; const st = $("camStage");
+  st.addEventListener("touchstart", e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  st.addEventListener("touchend", e => { const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) setLook(look + (dx < 0 ? 1 : -1)); });
+})();
+function camMsg(text, btnText, fn){
+  const m = $("camMsg"); m.hidden = !text; m.replaceChildren();
+  if (!text) return; const d = el("div"); d.appendChild(el("div", "", text));
+  if (btnText){ const b = el("button", "btn", btnText); b.type = "button"; b.addEventListener("click", fn); d.appendChild(b); } m.appendChild(d);
+}
+async function startCamera(){
+  stopStream();
+  srcKind = "camera"; camMsg("");
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: true })
+      .catch(() => navigator.mediaDevices.getUserMedia({ video: { facingMode: facing }, audio: false }));
+    const v = el("video"); v.playsInline = true; v.muted = true; v.setAttribute("playsinline", ""); v.srcObject = stream; await v.play();
+    srcEl = v;
+  } catch (e){
+    srcEl = null;
+    camMsg("21 Cam needs your camera. Allow it in your browser, or use a photo or video from your library.", "Use my library", () => $("libFile").click());
+  }
+}
+function stopStream(){ if (stream){ stream.getTracks().forEach(t => t.stop()); stream = null; } }
+let camOpen = false;
+async function openCam(){
+  $("cam").hidden = false; document.body.style.overflow = "hidden"; camOpen = true; hit("cam_open");
+  if (!gl){
+    try { if (!initGL()) throw new Error("no webgl"); }
+    catch (e){ camMsg("This browser can't run the 21 Cam looks. Try Safari or Chrome."); return; }
+    try { await document.fonts.load("60px VT323"); await document.fonts.load("26px Archivo"); } catch (_){}
+    let saved = 0; try { saved = +localStorage.getItem("21cam-look") || 0; } catch (_){} setLook(saved);
+  }
+  drawOverlay(true);
+  if (!raf) frame();
+  if (srcKind === "camera" || !srcEl) await startCamera();
+  $("camClose").focus();
+}
+function closeCam(fromRoute){
+  if (!camOpen) return; camOpen = false;
+  $("cam").hidden = true; document.body.style.overflow = ""; stopStream(); cancelAnimationFrame(raf); raf = 0;
+  if (srcEl && srcKind === "file" && srcEl.pause) srcEl.pause();
+  srcEl = null; srcKind = "camera";
+  if (!fromRoute && location.hash === "#camera") history.back();
+}
+$("camClose").addEventListener("click", () => { if (history.length > 1) history.back(); else go("feed"); });
+$("camFlip").addEventListener("click", () => { facing = facing === "user" ? "environment" : "user"; startCamera(); });
+$("camLib").addEventListener("click", () => $("libFile").click());
+$("libFile").addEventListener("change", async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+  stopStream(); camMsg(""); const url = URL.createObjectURL(f);
+  if (f.type.startsWith("video/")){
+    const v = el("video"); v.src = url; v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute("playsinline", ""); await v.play().catch(() => {});
+    srcEl = v; srcKind = "file"; toast("Hold the button to record it with the look (up to 10s)");
+  } else {
+    const img = new Image(); img.src = url; await img.decode().catch(() => {}); srcEl = img; srcKind = "file";
+  }
+});
+
+// shutter: tap = photo, hold = clip
+const shutter = $("shutter"), ring = $("ring");
+let holdT = 0, rec = null, recStart = 0, recTimer = 0, posterBlob = null, pressed = false;
+const MAXMS = 10000;
+function pickMime(){
+  const opts = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
+  for (const m of opts) if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m;
+  return "";
+}
+shutter.addEventListener("pointerdown", e => {
+  if (!srcEl) return; e.preventDefault(); pressed = true; shutter.setPointerCapture(e.pointerId);
+  holdT = setTimeout(() => { if (pressed) startRec(); }, 280);
+});
+const release = () => {
+  if (!pressed) return; pressed = false; clearTimeout(holdT);
+  if (rec) stopRec(); else takePhoto();
+};
+shutter.addEventListener("pointerup", release); shutter.addEventListener("pointercancel", release);
+shutter.addEventListener("keydown", e => { if ((e.key === " " || e.key === "Enter") && !e.repeat){ e.preventDefault(); if (srcEl) takePhoto(); } });
+function takePhoto(){
+  canvas.toBlob(b => { if (!b) return toast("Couldn't take that one."); review({ kind: "photo", blob: b, type: "image/jpeg" }); }, "image/jpeg", .9);
+}
+function startRec(){
+  const mime = pickMime();
+  if (!mime || !canvas.captureStream){ toast("Clips aren't supported in this browser. Tap for a photo."); return; }
+  canvas.toBlob(b => { posterBlob = b; }, "image/jpeg", .82);
+  const cs = canvas.captureStream(30);
+  const audio = srcKind === "camera" && stream ? stream.getAudioTracks()[0] : null;
+  if (audio) cs.addTrack(audio);
+  const chunks = [];
+  try { rec = new MediaRecorder(cs, { mimeType: mime, videoBitsPerSecond: 3500000 }); } catch (_){ rec = new MediaRecorder(cs); }
+  rec.ondataavailable = ev => { if (ev.data && ev.data.size) chunks.push(ev.data); };
+  rec.onstop = () => {
+    const type = (rec && rec.mimeType) || mime; rec = null;
+    const blob = new Blob(chunks, { type: type.split(";")[0] });
+    if (blob.size < 1000) return toast("That clip was too short.");
+    review({ kind: "clip", blob, type: type.split(";")[0], poster: posterBlob });
+  };
+  rec.start(250); recStart = performance.now(); shutter.classList.add("rec"); $("camRec").hidden = false;
+  if (srcKind === "file" && srcEl.currentTime !== undefined){ srcEl.currentTime = 0; srcEl.play(); }
+  const tick = () => {
+    const ms = performance.now() - recStart; ring.setAttribute("stroke-dashoffset", String(226 - 226 * Math.min(ms / MAXMS, 1)));
+    $("camRec").textContent = "● REC 0:" + String(Math.floor(ms / 1000)).padStart(2, "0");
+    if (ms >= MAXMS) stopRec(); else recTimer = requestAnimationFrame(tick);
+  }; tick();
+}
+function stopRec(){
+  cancelAnimationFrame(recTimer); shutter.classList.remove("rec"); ring.setAttribute("stroke-dashoffset", "226"); $("camRec").hidden = true;
+  if (rec && rec.state !== "inactive") rec.stop();
+}
+
+/* ---------- review and post ---------- */
+let shot = null;
+function review(s){
+  shot = s; const m = $("rvMedia"); m.replaceChildren();
+  const url = URL.createObjectURL(s.blob); shot.url = url;
+  if (s.kind === "clip"){ const v = el("video"); v.src = url; v.autoplay = true; v.loop = true; v.muted = false; v.playsInline = true; v.controls = true; v.setAttribute("playsinline", ""); m.appendChild(v); }
+  else { const i = el("img"); i.src = url; i.alt = "Your photo with the " + LOOKS[look].name + " look"; m.appendChild(i); }
+  $("rvCap").value = ""; $("rvCount").textContent = "0 / 220"; $("rvErr").textContent = "";
+  $("review").hidden = false; $("rvPost").focus();
+}
+$("rvCap").addEventListener("input", () => { $("rvCount").textContent = $("rvCap").value.length + " / 220"; });
+$("rvBack").addEventListener("click", () => { $("review").hidden = true; if (shot) URL.revokeObjectURL(shot.url); shot = null; });
+$("rvSave").addEventListener("click", () => {
+  if (!shot) return; const a = el("a"); a.href = shot.url;
+  a.download = "21cam-" + LOOKS[look].id + "-" + Date.now() + (shot.kind === "clip" ? (shot.type === "video/mp4" ? ".mp4" : ".webm") : ".jpg");
+  document.body.appendChild(a); a.click(); a.remove();
+});
+$("rvForm").addEventListener("submit", async e => {
+  e.preventDefault(); if (!shot) return;
+  if (!(await needMe("Make a username to post your shot. It only takes a few seconds."))) return;
+  const btn = $("rvPost"); btn.disabled = true; btn.textContent = "Posting…"; $("rvErr").textContent = "";
+  try {
+    const stamp = Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+    const ext = shot.kind === "clip" ? (shot.type === "video/mp4" ? "mp4" : "webm") : "jpg";
+    const path = me.id + "/" + stamp + "." + ext;
+    const up = await sb.storage.from("cam").upload(path, shot.blob, { contentType: shot.type, upsert: false });
+    if (up.error) throw up.error;
+    let poster = "";
+    if (shot.kind === "clip" && shot.poster){ poster = me.id + "/" + stamp + "-poster.jpg"; const pu = await sb.storage.from("cam").upload(poster, shot.poster, { contentType: "image/jpeg" }); if (pu.error) poster = ""; }
+    const { data, error } = await sb.from("cam_posts").insert({ user_id: me.id, kind: shot.kind, path, poster, width: W, height: H, caption: $("rvCap").value.trim(), look: LOOKS[look].id }).select("id").single();
+    if (error){ sb.storage.from("cam").remove([path].concat(poster ? [poster] : [])); throw error; }
+    hit("cam_post", LOOKS[look].id);
+    $("review").hidden = true; URL.revokeObjectURL(shot.url); shot = null;
+    toast("Posted"); go("p/" + data.id);
+  } catch (x){
+    const m = (x && x.message) || "";
+    $("rvErr").textContent = /10 times an hour/.test(m) ? "You can post up to 10 times an hour. Try again later."
+      : /exceeded|too large|size/i.test(m) ? "That file is too big. Try a shorter clip." : "Couldn't post it. Check your connection and try again.";
+  } finally { btn.disabled = false; btn.textContent = "Post"; }
+});
+
+/* ---------- start ---------- */
+hit("cam_view", location.hash.slice(1).split("/")[0] || "feed");
+loadMe().then(route);
+})();
+</script>
+</body>
+</html>

@@ -60,6 +60,11 @@ dialog::backdrop{background:rgba(20,22,26,.85)}
 .form input[type=file]{min-width:16rem;padding:.4rem}
 .list li.off span{color:var(--dim);text-decoration:line-through}
 .list li .b{min-height:34px;padding:.2rem .7rem;font-size:.82rem}
+.campics{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:.8rem}
+.campics .card{margin:0;padding:.7rem}
+.campics img,.campics video{width:100%;aspect-ratio:4/5;object-fit:cover;background:#111;border-radius:2px;display:block;margin-bottom:.5rem}
+.campics .row .b{min-height:36px;padding:.3rem .7rem;font-size:.82rem}
+.flag{color:#8a1f1f;font-weight:500;font-size:.85rem}
 </style>
 </head>
 <body>
@@ -72,6 +77,11 @@ dialog::backdrop{background:rgba(20,22,26,.85)}
     <button class="b ok" type="submit">Open</button>
   </form>
   <p class="msg" id="msg" role="status" aria-live="polite"></p>
+  <section id="cam" hidden><h2>21 Cam</h2>
+    <p class="meta">Posts go live right away. One that 3 people report is hidden until you look at it. Banning someone hides all their posts and stops them posting.</p>
+    <div class="range" role="group" aria-label="Which posts"><button class="b" type="button" data-cam="reported" aria-pressed="true">Reported</button><button class="b" type="button" data-cam="recent">Newest</button><a class="b" href="cam/" target="_blank" rel="noopener">Open 21 Cam</a></div>
+    <div id="camBody"><p class="empty">Loading…</p></div>
+  </section>
   <section id="club" hidden><h2>Print Club</h2><div id="clubBody"></div></section>
   <section id="coll" hidden><h2>Collectors wall</h2>
     <p class="meta">Names here hang on the Collectors wall in the 3D gallery. Buyers can add theirs at checkout; you can add one by hand (ask first), or hide any name.</p>
@@ -148,11 +158,75 @@ async function load(){
     [btn("Take down", "no", { action: "remove", photo_id: p.id }, "Take this photo down?")])));
   if (!live.children.length) live.appendChild(el("p", "empty", "Nothing live yet."));
   $("pending").hidden = false; $("live").hidden = false;
+  loadCam().catch(e => { $("camBody").replaceChildren(el("p", "empty", "21 Cam didn't load: " + e.message)); $("cam").hidden = false; });
   loadClub().catch(e => { $("clubBody").replaceChildren(el("p", "empty", "Print Club didn't load: " + e.message)); $("club").hidden = false; });
   loadCollectors().catch(e => { $("msg").textContent = e.message; });
   loadOrders().catch(e => { $("orderList").replaceChildren(el("p", "empty", "Orders didn't load: " + e.message)); $("orders").hidden = false; });
   loadStats().catch(e => { $("statBody").replaceChildren(el("p", "empty", "Stats didn't load: " + e.message)); });
 }
+
+
+/* ---------- 21 Cam ---------- */
+const CAM_MEDIA = "https://pkdktfsqtlunuskpdnov.supabase.co/storage/v1/object/public/cam/";
+let camFilter = "reported";
+function camBtn(label, cls, body, confirmText){
+  const b = el("button", "b " + (cls || ""), label); b.type = "button";
+  b.addEventListener("click", async () => {
+    if (confirmText && !confirm(confirmText)) return;
+    b.disabled = true;
+    try { await call(body); $("msg").textContent = "Done."; await loadCam(); } catch (e){ $("msg").textContent = e.message; b.disabled = false; }
+  });
+  return b;
+}
+async function loadCam(){
+  const d = await call({ action: "cam_list", filter: camFilter });
+  const box = $("camBody"); box.replaceChildren();
+  const tiles = el("div", "tiles"); tiles.append(tile(d.users || 0, "people with accounts"), tile(d.total || 0, "posts so far"), tile((d.banned || []).length, "banned"));
+  box.appendChild(tiles);
+  const why = {}; (d.reports || []).forEach(r => { (why[r.post_id] = why[r.post_id] || []).push(r.reason); });
+  const posts = d.posts || [];
+  box.appendChild(el("h3", "", camFilter === "reported" ? "Reported or hidden posts" : "Newest posts")).style.cssText = "font-family:var(--ui);font-size:.8rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin:1.4rem 0 .6rem";
+  if (!posts.length) box.appendChild(el("p", "empty", camFilter === "reported" ? "Nothing reported. All clear." : "No posts yet."));
+  const grid = el("div", "campics");
+  posts.forEach(p => {
+    const user = (p.cam_profiles || {}).username || "?", banned = (p.cam_profiles || {}).banned;
+    const c = el("div", "card");
+    if (p.kind === "clip"){ const v = el("video"); v.src = CAM_MEDIA + p.path; if (p.poster) v.poster = CAM_MEDIA + p.poster; v.controls = true; v.muted = true; v.playsInline = true; v.preload = "none"; c.appendChild(v); }
+    else { const im = el("img"); im.src = CAM_MEDIA + p.path; im.alt = p.caption || "post"; im.loading = "lazy"; im.style.cursor = "zoom-in"; im.addEventListener("click", () => { $("zoomImg").src = im.src; $("zoom").showModal(); }); c.appendChild(im); }
+    const u = el("a", "", "@" + user); u.href = "cam/#u/" + user; u.target = "_blank"; u.rel = "noopener";
+    const meta = el("p", "meta"); meta.append(u, " · " + when(p.created_at) + " · " + p.look + " · ♥ " + p.like_count + " · 💬 " + p.comment_count); c.appendChild(meta);
+    if (p.caption) c.appendChild(el("p", "", "“" + p.caption + "”")).style.margin = "0 0 .4rem";
+    if (p.report_count || p.hidden) c.appendChild(el("p", "flag", (p.hidden ? "Hidden · " : "") + p.report_count + " report" + (p.report_count === 1 ? "" : "s") + (why[p.id] ? ": " + [...new Set(why[p.id])].join(", ") : "")));
+    const row = el("div", "row");
+    row.append(p.hidden ? camBtn("Put back up", "ok", { action: "cam_post", post_id: p.id, filter: "show" }) : camBtn("Hide", "", { action: "cam_post", post_id: p.id, filter: "hide" }),
+      camBtn("Delete", "no", { action: "cam_post", post_id: p.id, filter: "delete" }, "Delete this post for good?"),
+      banned ? camBtn("Unban @" + user, "", { action: "cam_ban", user_id: p.user_id, banned: false })
+             : camBtn("Ban @" + user, "no", { action: "cam_ban", user_id: p.user_id, banned: true }, "Ban @" + user + "? All their posts come down and they can't post or comment."));
+    c.appendChild(row); grid.appendChild(c);
+  });
+  box.appendChild(grid);
+  const coms = d.comments || [];
+  if (coms.length){
+    const h = el("h3", "", "Hidden comments (reported twice)"); h.style.cssText = "font-family:var(--ui);font-size:.8rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin:1.4rem 0 .6rem"; box.appendChild(h);
+    const ul = el("ul", "list");
+    coms.forEach(cm => { const li = el("li"); li.append(el("span", "", "@" + ((cm.cam_profiles || {}).username || "?") + ": " + cm.body));
+      const r = el("span", "row"); r.append(camBtn("Put back", "", { action: "cam_comment", comment_id: cm.id, filter: "show" }), camBtn("Delete", "no", { action: "cam_comment", comment_id: cm.id, filter: "delete" })); li.appendChild(r); ul.appendChild(li); });
+    box.appendChild(ul);
+  }
+  const bans = d.banned || [];
+  if (bans.length){
+    const h = el("h3", "", "Banned"); h.style.cssText = "font-family:var(--ui);font-size:.8rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin:1.4rem 0 .6rem"; box.appendChild(h);
+    const ul = el("ul", "list");
+    bans.forEach(b => { const li = el("li"); li.append(el("span", "", "@" + b.username), camBtn("Unban", "", { action: "cam_ban", user_id: b.id, banned: false })); ul.appendChild(li); });
+    box.appendChild(ul);
+  }
+  $("cam").hidden = false;
+}
+document.querySelectorAll("[data-cam]").forEach(b => b.addEventListener("click", () => {
+  camFilter = b.dataset.cam;
+  document.querySelectorAll("[data-cam]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  loadCam().catch(e => { $("msg").textContent = e.message; });
+}));
 
 /* ---------- collectors wall ---------- */
 async function loadCollectors(){
@@ -257,7 +331,8 @@ async function loadOrders(){
 let statDays = 30;
 const EVENT_NAMES = { view: "Visits to the site", gallery: "Walked into the 3D gallery", theater: "Went into the theater", film: "Films played",
   piece: "Stopped at a piece", buy: "Opened a print / went to checkout", signup: "Drop sign-ups", inquiry: "Project inquiries",
-  room_made: "Rooms made", wall: "Opened “see it on your wall”", wall_ar: "Put a print on their wall (camera)", room_open: "Visitor rooms opened", share: "Room links copied", tab: "Tabs opened" };
+  room_made: "Rooms made", wall: "Opened “see it on your wall”", wall_ar: "Put a print on their wall (camera)", room_open: "Visitor rooms opened", share: "Room links copied", tab: "Tabs opened",
+  cam_view: "Opened 21 Cam", cam_open: "Opened the 21 Cam camera", cam_signup: "21 Cam sign-ups", cam_post: "21 Cam posts" };
 const nice = n => typeof n === "string" ? n : Number(n || 0).toLocaleString();
 function tile(n, label){ const t = el("div", "tile"); t.append(el("b", "", nice(n)), el("span", "", label)); return t; }
 function list(title, rows){
@@ -308,9 +383,9 @@ async function loadStats(){
   body.appendChild(cols);
   $("stats").hidden = false;
 }
-document.querySelectorAll(".range .b").forEach(b => b.addEventListener("click", () => {
+document.querySelectorAll("#stats .range .b").forEach(b => b.addEventListener("click", () => {
   statDays = Number(b.dataset.days);
-  document.querySelectorAll(".range .b").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  document.querySelectorAll("#stats .range .b").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
   loadStats().catch(e => { $("msg").textContent = e.message; });
 }));
 $("login").addEventListener("submit", async e => {
