@@ -37,7 +37,10 @@ export function createNav(L){
     return null;
   }
   const radiusAt = x => x > T.x0 ? 0.24 : R;            // the theater's side aisles are narrow
-  function blocked(x, z){ const r = radiusAt(x); return !inRects(x, z, r) || !!hitBlocker(x, z, r); }
+  // the theater loads after the first view: until it's there, its door is shut
+  let closed = false;
+  function setClosed(v){ if (closed !== v){ closed = v; grid = null; } }
+  function blocked(x, z){ const r = radiusAt(x); return (closed && x > T.x0 - 0.35) || !inRects(x, z, r) || !!hitBlocker(x, z, r); }
 
   function floorY(x, z){
     if (x < T.x0 - 0.05) return 0;
@@ -118,5 +121,5 @@ export function createNav(L){
     }
     return out;
   }
-  return { blocked, floorY, area, route, setVisitLength, hitBlocker, inRects, R };
+  return { blocked, floorY, area, route, setVisitLength, setClosed, hitBlocker, inRects, R };
 }

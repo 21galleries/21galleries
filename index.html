@@ -1502,7 +1502,7 @@ const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const COARSE = window.matchMedia("(pointer: coarse)").matches;
 const BASE = location.pathname.replace(/[^/]*$/, "");
 const ROOM_MODE = !!new URLSearchParams(location.search).get("room");
-const WORLD_V = /[?&]dev\b/.test(location.search) ? String(Date.now()) : "6b6eec21e9";   // ?dev always loads the newest code
+const WORLD_V = /[?&]dev\b/.test(location.search) ? String(Date.now()) : "9d11126b67";   // ?dev always loads the newest code
 let world = null, starting = null, isOpen = false, failed = false;
 const say = t => { const s = $("g3dSay"); if (s){ s.textContent = ""; setTimeout(() => { s.textContent = t; }, 30); } };
 let toastTimer = 0;
@@ -1681,7 +1681,7 @@ window.gallery21 = {
     const p = w.player;
     return { ready: true, act: p.act, quality: world.tier().tier, film: p.film, filmPlaying: p.filmPlaying, filmTime: p.filmTime, filmGaveUp: p.filmGaveUp,
       typed: Math.floor(p.typed), total: p.lay ? p.lay.total : 0, btnAlpha: p.btnAlpha, x: w.cam.x, z: w.cam.z, yaw: w.cam.yaw, pitch: w.cam.pitch, eye: p.eye,
-      pieces: w.pieces.length, area: w.nav.area(w.cam.x, w.cam.z), routing: p.routing };
+      pieces: w.pieces.length, area: w.nav.area(w.cam.x, w.cam.z), routing: p.routing, theater: !!w.theaterReady };
   },
   stats(){ return world ? world.stats() : null; },
   quality(t){ return world ? (t ? world.setTier(t) : world.tier()) : null; },

@@ -329,7 +329,7 @@ window.gallery21 = {
     const p = w.player;
     return { ready: true, act: p.act, quality: world.tier().tier, film: p.film, filmPlaying: p.filmPlaying, filmTime: p.filmTime, filmGaveUp: p.filmGaveUp,
       typed: Math.floor(p.typed), total: p.lay ? p.lay.total : 0, btnAlpha: p.btnAlpha, x: w.cam.x, z: w.cam.z, yaw: w.cam.yaw, pitch: w.cam.pitch, eye: p.eye,
-      pieces: w.pieces.length, area: w.nav.area(w.cam.x, w.cam.z), routing: p.routing };
+      pieces: w.pieces.length, area: w.nav.area(w.cam.x, w.cam.z), routing: p.routing, theater: !!w.theaterReady };
   },
   stats(){ return world ? world.stats() : null; },
   quality(t){ return world ? (t ? world.setTier(t) : world.tier()) : null; },

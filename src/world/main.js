@@ -55,11 +55,13 @@ export async function start(env){
   const files = await fetch(base + "files.json?v=" + env.v).then(r => r.json()).catch(() => ({}));
   const want = [];
   const add = (p, kind) => { want.push({ p, kind, size: files[p] || 300000 }); return p; };
-  ["hall", "fountain", "theater", "visit"].forEach(n => add("models/" + n + ".glb", "glb"));
+  // the theater (its model and light) comes after the first view, so the hall opens sooner; see loadTheater below
+  ["hall", "fountain", "visit"].forEach(n => add("models/" + n + ".glb", "glb"));
   const lmMan = await fetch(base + "lm/lightmaps.json?v=" + env.v).then(r => r.json());
   const pickSize = (sizes, n) => sizes.reduce((b, s) => Math.abs(s - n) < Math.abs(b - n) ? s : b, sizes[0]);
   // phones take the theater's light at 1024 (it is a dark room; this saves about 3 MB of download)
-  const LMNAMES = { hall: Q.lm, fountain: 1024, visit: 1024, theater_house: coarse ? 1024 : Q.lm, theater_aux: coarse ? 1024 : Q.lm };
+  const LMNAMES = { hall: Q.lm, fountain: 1024, visit: 1024 };
+  const THEATER_LM = { theater_house: coarse ? 1024 : Q.lm, theater_aux: coarse ? 1024 : Q.lm };
   for (const [n, sz] of Object.entries(LMNAMES)) add(`lm/${n}_${pickSize(lmMan[n].sizes, sz)}.ktx2`, "ktx");
   const TEXN = {
     floor_col: Q.floor, floor_nor: 1024, floor_rough: 1024, wall_nor: coarse ? 512 : 1024, wall_rough: 512, oak_col: 1024, oak_nor: 512,
@@ -110,9 +112,8 @@ export async function start(env){
     const p = `lm/${n}_${pickSize(lmMan[n].sizes, LMNAMES[n])}.ktx2`, t = await parseKTX(p);
     t.channel = 1; lms[n] = { tex: t, intensity: Math.PI * lmMan[n].max, man: lmMan[n] };
   }
-  lms.theater = lms.theater_house;
   const glbs = {};
-  for (const n of ["hall", "fountain", "theater", "visit"]) glbs[n] = await parseGLB("models/" + n + ".glb");
+  for (const n of ["hall", "fountain", "visit"]) glbs[n] = await parseGLB("models/" + n + ".glb");
 
   /* ---------- the scene ---------- */
   const scene = new THREE.Scene();
@@ -133,7 +134,7 @@ export async function start(env){
     }
     scene.add(root); root.updateMatrixWorld(true);
   }
-  adopt(glbs.hall.scene); adopt(glbs.fountain.scene); adopt(glbs.theater.scene);
+  adopt(glbs.hall.scene); adopt(glbs.fountain.scene);
   // the visitor hall: the entry, as many photo bays as it needs, and the far wall
   const VI = L.visit, nVisit = Math.min(VI.max_photos, env.VISIT.length);
   const pairs = Math.max(4, Math.ceil(nVisit / 2)), nMod = Math.max(5, pairs);
@@ -240,7 +241,6 @@ export async function start(env){
   };
   signFace("SignTheater", "hall", (x, w, h) => { x.fillStyle = "#0b0907"; x.fillRect(0, 0, w, h); x.fillStyle = "#ffd9a8"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "500 150px " + SERIF; x.letterSpacing = "38px"; x.fillText("THEATER", w / 2 + 19, h / 2 + 6); }, 1536, 288, true);
   signFace("Emit_Exit", "hall", (x, w, h) => { x.fillStyle = "#04140a"; x.fillRect(0, 0, w, h); x.fillStyle = "#3dff7a"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "700 120px Arial, sans-serif"; x.fillText("EXIT", w / 2, h / 2 + 4); }, 512, 224);
-  signFace("Emit_Exit", "theater", (x, w, h) => { x.fillStyle = "#04140a"; x.fillRect(0, 0, w, h); x.fillStyle = "#3dff7a"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "700 120px Arial, sans-serif"; x.fillText("EXIT", w / 2, h / 2 + 4); }, 512, 224);
   signFace("Marquee", "hall", (x, w, h) => { x.fillStyle = "#f3eee4"; x.fillRect(0, 0, w, h); x.fillStyle = "#111"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "600 84px " + SERIF; x.letterSpacing = "16px"; x.fillText("21 GALLERIES · CINEMA", w / 2, h / 2 + 4); }, 1536, 236, true);
   const nowShowing = signFace("Lightbox", "hall", (x, w, h) => { x.fillStyle = "#111"; x.fillRect(0, 0, w, h); }, 720, 1040);
   function drawLightbox(film, img){
@@ -381,7 +381,47 @@ export async function start(env){
   // the theater's own step and screen light
   M.stepBase = Math.PI * lmMan.theater_aux.channels.step;
   M.screenBase = Math.PI * lmMan.theater_aux.channels.screen;
-  for (const m of M.theaterMats) m.userData.lmBase = m.lightMapIntensity;
+
+  /* ---------- the theater, loaded in the background once the hall is up ---------- */
+  // Until it's in, the doorway is dark and shut. Anything that would take you inside walks you to the door and waits.
+  const door = new THREE.Mesh(new THREE.PlaneGeometry(L.theater.door.z1 - L.theater.door.z0 + 0.1, L.theater.door.h + 0.05), new THREE.MeshBasicMaterial({ color: 0x030303 }));
+  door.position.set(L.foyer.x1 + 0.03, (L.theater.door.h + 0.05) / 2, (L.theater.door.z0 + L.theater.door.z1) / 2); door.rotation.y = -Math.PI / 2; scene.add(door);
+  nav.setClosed(true); W.theaterReady = false;
+  const routeTo = W.player.routeTo;
+  W.player.routeTo = (x, z, yaw, done) => {
+    if (W.theaterReady || x <= L.theater.x0 - 0.35) return routeTo(x, z, yaw, done);
+    env.toastText("Opening the theater…");
+    routeTo(L.foyer.x1 - 1.0, 0, Math.PI / 2, () => theaterLoad.then(ok => { if (ok) routeTo(x, z, yaw, done); }));
+  };
+  async function fetchPlain(p){
+    const r = await fetch(base + p + "?s=" + (files[p] || 0)); if (!r.ok) throw new Error(p + " " + r.status); return r.arrayBuffer();
+  }
+  async function loadTheater(){
+    const lmPaths = Object.entries(THEATER_LM).map(([n, sz]) => [n, `lm/${n}_${pickSize(lmMan[n].sizes, sz)}.ktx2`]);
+    const [glbBuf, ...lmBufs] = await Promise.all([fetchPlain("models/theater.glb"), ...lmPaths.map(([, p]) => fetchPlain(p))]);
+    for (let i = 0; i < lmPaths.length; i++){
+      const [n] = lmPaths[i], t = await new Promise((ok, no) => ktx2.parse(lmBufs[i], ok, no));
+      t.channel = 1; lms[n] = { tex: t, intensity: Math.PI * lmMan[n].max, man: lmMan[n] };
+    }
+    lms.theater = lms.theater_house;
+    const g = await new Promise((ok, no) => gltfL.parse(glbBuf, base, ok, no));
+    adopt(g.scene);
+    for (const m of M.theaterMats) m.userData.lmBase = m.lightMapIntensity;
+    signFace("Emit_Exit", "theater", (x, w, h) => { x.fillStyle = "#04140a"; x.fillRect(0, 0, w, h); x.fillStyle = "#3dff7a"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "700 120px Arial, sans-serif"; x.fillText("EXIT", w / 2, h / 2 + 4); }, 512, 224);
+    try { if (renderer.compileAsync) await renderer.compileAsync(g.scene, camera, scene); } catch (_){}
+    scene.remove(door); door.geometry.dispose(); nav.setClosed(false); W.theaterReady = true;
+    return true;
+  }
+  // a few tries, in case the connection drops for a moment
+  let theaterLoad = null;
+  const startTheater = () => {
+    theaterLoad = (async () => {
+      for (let i = 0; i < 4; i++){
+        try { return await loadTheater(); } catch (e){ console.warn("theater", e); await new Promise(r => setTimeout(r, 2000 * (i + 1))); }
+      }
+      env.toastText("The theater didn't load. Reload the page to try again."); return false;
+    })();
+  };
 
   function run(){ if (running || held) return; running = true; last = performance.now(); renderer.setAnimationLoop(frame); }
   function pause(){ running = false; renderer.setAnimationLoop(null); }
@@ -389,6 +429,7 @@ export async function start(env){
   // the first picture is drawn before the loading screen goes, so nothing pops in
   renderer.compile(scene, camera); render();
   env.progress(1);
+  startTheater();
 
   const api = {
     W, run, pause,
