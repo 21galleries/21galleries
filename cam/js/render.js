@@ -62,7 +62,8 @@ precision highp float;
 varying vec2 v;
 uniform sampler2D uTex, uLut, uL1, uL2, uPix;
 uniform vec2 uRes;
-uniform float uSeed, uBars, uBandY, uLutOn, uMean, uMeanP;
+uniform float uSeed, uBars, uBandY, uLutOn, uMean, uMeanP, uAdjOn;
+uniform vec4 uAdjA, uAdjB;   // your own look: strength, exposure, contrast, warmth / tint, fade, grain, vignette
 uniform int uLook, uGrade, uFrame;
 
 float hash(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
@@ -256,14 +257,25 @@ void main(){
   c = clamp(c, 0., 1.);
   if (vk > 0.) c *= vig(uv, vk);
   if (gr > 0.) c = grain(c, px, gr);
+  if (uAdjOn > .5){                                                      // your own look, on top of the filter
+    if (uLook != 6) c = mix(src(suv), c, uAdjA.x);
+    c *= exp2(uAdjA.y);
+    c = (c - .5) * (1. + uAdjA.z * (uAdjA.z > 0. ? 1. : .75)) + .5;
+    c += vec3(uAdjA.w * .07 + uAdjB.x * .02, -uAdjB.x * .06, -uAdjA.w * .07 + uAdjB.x * .02);
+    c = mix(c, c * .8 + .13, uAdjB.y);
+    c = clamp(c, 0., 1.);
+    if (uAdjB.z > 0.) c = grain(c, px, uAdjB.z * .08);
+    if (uAdjB.w > 0.) c *= vig(uv, uAdjB.w * .6);
+  }
   if (uLook != 4) c += (hash(px + fract(uSeed * 13.7) * 97.) + hash(px.yx * 1.37 + fract(uSeed * 5.3) * 59.) - 1.) / 255.;   // tiny dither: no banding in skies
   gl_FragColor = vec4(clamp(c, 0., 1.), 1.);
 }`;
 
 
-const GL = (() => {
+/* One renderer per size. The filters always work in 720 × 900 "pixels" (uRes), so a 1440 × 1800 copy looks the same, only sharper. */
+function makeGL(CW, CH){
   try {
-    const c = canvas(W, H);
+    const c = canvas(CW, CH);
     const opts = { preserveDrawingBuffer: true, antialias: false, alpha: false };
     const gl = c.getContext("webgl", opts) || c.getContext("experimental-webgl", opts);
     if (!gl) return { ok: false };
@@ -295,7 +307,7 @@ const GL = (() => {
     const lutTex = id => { const L = id && LUTS[id]; if (!L || !L.ok) return null;
       if (!luts[id]){ luts[id] = tex(gl.LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, L.img); } return luts[id]; };
     const pass = (p, target, input) => { gl.useProgram(p.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, target ? target.f : null);
-      gl.viewport(0, 0, target ? target.w : W, target ? target.h : H);
+      gl.viewport(0, 0, target ? target.w : CW, target ? target.h : CH);
       if (input){ gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, input); } };
     const quad = () => gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     const unit = (n, t) => { gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, t); };
@@ -319,11 +331,22 @@ const GL = (() => {
       gl.uniform1i(u.uFrame, Math.max(0, FRAMES.findIndex(f => f.id === st.frame)));
       gl.uniform1f(u.uBars, st.bars ? 1 : 0); gl.uniform1f(u.uBandY, o.bandY || .5); gl.uniform1f(u.uMean, o.mean ? o.mean[0] : .05); gl.uniform1f(u.uMeanP, o.mean ? o.mean[1] : .45);
       gl.uniform1f(u.uSeed, o.seed);
+      const a = st.adj, on = adjOn(a);
+      if (u.uAdjOn) gl.uniform1f(u.uAdjOn, on ? 1 : 0);
+      if (on && u.uAdjA){ const v = k => (a[k] == null ? ADJ_DEF[k] : +a[k]) / 100;
+        gl.uniform4f(u.uAdjA, v("strength"), v("exposure"), v("contrast"), v("warmth")); gl.uniform4f(u.uAdjB, v("tint"), v("fade"), v("grain"), v("vignette")); }
       quad();
     };
-    return { ok: true, canvas: c, draw, gl };
+    return { ok: true, canvas: c, draw, gl, w: CW, h: CH };
   } catch (e){ console.warn("WebGL filters are off:", e); return { ok: false }; }
-})();
+}
+const GL = makeGL(W, H);
+let GLHI = null;
+function glHi(w, h){
+  if (GLHI && GLHI.w === w && GLHI.h === h) return GLHI;
+  if (GLHI && GLHI.gl){ const x = GLHI.gl.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); }
+  GLHI = makeGL(w, h); return GLHI;
+}
 
 /* ===================================================================
    Drawn on top, at full resolution, so they're in saved videos too:
@@ -351,7 +374,8 @@ const GLYPH = (() => {
     "U": ["#...#", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."], "V": ["#...#", "#...#", "#...#", "#...#", "#...#", ".#.#.", "..#.."],
     "Y": ["#...#", "#...#", ".#.#.", "..#..", "..#..", "..#..", "..#.."], ":": [".....", ".##..", ".##..", ".....", ".##..", ".##..", "....."],
     ".": [".....", ".....", ".....", ".....", ".....", ".##..", ".##.."], "▶": ["#....", "##...", "###..", "####.", "###..", "##...", "#...."],
-    " ": [".....", ".....", ".....", ".....", ".....", ".....", "....."]
+    " ": [".....", ".....", ".....", ".....", ".....", ".....", "....."], "/": ["....#", "...#.", "...#.", "..#..", ".#...", ".#...", "#...."],
+    "-": [".....", ".....", ".....", "#####", ".....", ".....", "....."], "'": ["..#..", "..#..", ".#...", ".....", ".....", ".....", "....."]
   };
   for (const [k, rows] of Object.entries(R)){ g[k] = []; rows.forEach((row, r) => [...row].forEach((ch, c) => { if (ch === "#") g[k].push([c, r]); })); }
   return g;
@@ -521,10 +545,18 @@ function overlay(ctx, st, o){
   } else if (look === "hearteyes" && o.faces && o.faces.length) drawHearts(ctx, o.faces, o.ph || 0);
   else if ((look === "sparkle" || look === "diamonds") && o.spots) drawLights(ctx, o.spots, look, o.ph || 0, o.faces);
   ctx.restore();
+  if (o.burn) burnText(ctx, o.burn, look);
   ctx.save(); ctx.textAlign = "right"; ctx.textBaseline = "alphabetic";
   if (look === "poster"){ ctx.font = "500 15px Inter, sans-serif"; ctx.fillStyle = "rgba(80,76,70,.72)"; ctx.fillText("21", 606, 790); }
   else { ctx.font = "600 26px Inter, sans-serif"; ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 6; ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fillText("21", W - 30, H - 34); }
   ctx.restore();
+}
+/* The same finished frame at scale × (a high-res copy for prints). The camcorder text and hearts are drawn at that scale too. */
+function renderHi(ctx, srcImg, st, o, scale, dx, dy){
+  const w = Math.round(W * scale), h = Math.round(H * scale), G = glHi(w, h);
+  ctx.save(); ctx.translate(dx || 0, dy || 0); ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
+  if (G.ok){ G.draw(srcImg, st, o); ctx.drawImage(G.canvas, 0, 0); } else ctx.drawImage(srcImg, 0, 0, w, h);
+  ctx.scale(scale, scale); overlay(ctx, st, o); ctx.restore();
 }
 /* Draw one finished frame into ctx (at an offset, for the sprite sheet). */
 function render(ctx, src, st, o, dx, dy){
@@ -536,12 +568,55 @@ function render(ctx, src, st, o, dx, dy){
   overlay(ctx, st, o);
   ctx.restore();
 }
-function drawCover(ctx, src, sw, sh, mirror, zoom){
-  const s = Math.max(W / sw, H / sh) * (zoom || 1), dw = sw * s, dh = sh * s;
-  ctx.save(); if (mirror){ ctx.translate(W, 0); ctx.scale(-1, 1); }
-  ctx.drawImage(src, (W - dw) / 2, (H - dh) / 2, dw, dh); ctx.restore();
+function drawCover(ctx, src, sw, sh, mirror, zoom, tw, th){
+  tw = tw || W; th = th || H;
+  const s = Math.max(tw / sw, th / sh) * (zoom || 1), dw = sw * s, dh = sh * s;
+  ctx.save(); if (mirror){ ctx.translate(tw, 0); ctx.scale(-1, 1); }
+  ctx.drawImage(src, (tw - dw) / 2, (th - dh) / 2, dw, dh); ctx.restore();
 }
-const fontsReady = document.fonts ? Promise.all([document.fonts.load("600 26px Inter"), document.fonts.load("500 15px Inter")]).catch(() => {}) : Promise.resolve();
+const fontsReady = document.fonts ? Promise.all(["600 26px Inter", "500 15px Inter", "600 34px Inter", "800 60px Inter"].map(f => document.fonts.load(f))).catch(() => {}) : Promise.resolve();
+
+/* Text burned into the frames: film subtitles, a camcorder date stamp, and title cards */
+const DATE_FMTS = [
+  { id: "vhs", name: "DEC. 13 2026", f: d => dateStr(d) },
+  { id: "us", name: "12/13/2026", f: d => pad(d.getMonth() + 1) + "/" + pad(d.getDate()) + "/" + d.getFullYear() },
+  { id: "eu", name: "13.12.2026", f: d => pad(d.getDate()) + "." + pad(d.getMonth() + 1) + "." + d.getFullYear() },
+  { id: "iso", name: "2026-12-13", f: d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) },
+  { id: "film", name: "'26 12 13", f: d => "'" + String(d.getFullYear()).slice(2) + " " + pad(d.getMonth() + 1) + " " + pad(d.getDate()) }
+];
+function wrapLines(ctx, text, max, most){
+  const words = String(text).trim().split(/\s+/), lines = []; let line = "";
+  words.forEach(w => { const t = line ? line + " " + w : w; if (ctx.measureText(t).width <= max || !line) line = t; else { lines.push(line); line = w; } });
+  if (line) lines.push(line);
+  if (lines.length > most){ lines.length = most; let l = lines[most - 1]; while (l.length > 1 && ctx.measureText(l + "…").width > max) l = l.slice(0, -1); lines[most - 1] = l + "…"; }
+  return lines;
+}
+function burnText(ctx, b, look){
+  if (b.date && look !== "vhs" && look !== "nightshot"){
+    const fm = DATE_FMTS.find(x => x.id === b.date) || DATE_FMTS[0];
+    osd(ctx, fm.f(b.when || new Date()), 44, H - 76, { s: 4, glow: 3, glowA: .3 });
+  }
+  if (b.sub){
+    ctx.save(); ctx.font = "600 34px Inter, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+    const lines = wrapLines(ctx, b.sub, 620, 2), lh = 44, y0 = H - 112 - (lines.length - 1) * lh;
+    ctx.lineJoin = "round"; ctx.lineWidth = 7; ctx.strokeStyle = "rgba(0,0,0,.82)"; ctx.fillStyle = "#fff";
+    ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = 8;
+    lines.forEach((l, k) => ctx.strokeText(l, W / 2, y0 + k * lh));
+    ctx.shadowBlur = 0; lines.forEach((l, k) => ctx.fillText(l, W / 2, y0 + k * lh));
+    ctx.restore();
+  }
+}
+/* A title card: a black frame with big white text (drawn in 720 × 900 units; scale the context for a bigger copy) */
+function titleCard(ctx, text){
+  ctx.save(); ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const t = String(text || "").toUpperCase(); let size = 76, lines;
+  for (; size >= 34; size -= 4){ ctx.font = "800 " + size + "px Inter, sans-serif"; lines = wrapLines(ctx, t, 600, 5); if (lines.every(l => ctx.measureText(l).width <= 600) && !lines.some(l => l.endsWith("…"))) break; }
+  ctx.font = "800 " + Math.max(size, 34) + "px Inter, sans-serif"; lines = wrapLines(ctx, t, 600, 5);
+  const lh = Math.max(size, 34) * 1.12, y0 = H / 2 - (lines.length - 1) * lh / 2;
+  lines.forEach((l, k) => ctx.fillText(l, W / 2, y0 + k * lh));
+  ctx.restore();
+}
 
 /* ===================================================================
    Faces (MediaPipe), for Heart Eyes and for framing the 2.39 : 1 band.

@@ -26,7 +26,7 @@ const GRADES = [
 ];
 const PIXES = [{ id: "s", db: "small", name: "Small" }, { id: "b", db: "big", name: "Big" }];
 const FRAMES = [{ id: "black", name: "Black" }, { id: "white", name: "White" }, { id: "oak", name: "Oak" }];
-const S = { look: "cinematic", grade: "wwh", bars: false, pix: "s", frame: "black" };   // filter settings
+const S = { look: "cinematic", grade: "wwh", bars: false, pix: "s", frame: "black", adj: null };   // filter settings (+ your own adjustments)
 const P = { fps: 4, bounce: false };                                                    // playback settings
 /* The sub-option saved with a post (the grade column), and back again */
 function subOf(st){ return st.look === "cinematic" ? st.grade : st.look === "pixel" ? (st.pix === "b" ? "big" : "small") : st.look === "poster" ? st.frame : null; }
@@ -83,8 +83,19 @@ function lookName(look, grade){
   return sub ? l.name + " · " + sub.name : l.name;
 }
 function postFps(p){ const f = +p.fps || 4; return f > 6 ? (f >= 14 ? 6 : f >= 10 ? 4 : 2.5) : f; }
-/* Play order. Bounce goes 0…20…1 and then back to 0, so the end photos never show twice in a row. */
-function seqOf(n, bounce){ const a = []; for (let i = 0; i < n; i++) a.push(i); if (bounce) for (let i = n - 2; i > 0; i--) a.push(i); return a; }
+/* Play order. Bounce goes 0…20…1 and then back to 0, so the end photos never show twice in a row.
+   timing (optional) holds a frame for 2 or 3 beats: it simply repeats in the order, so every player (feed, profile,
+   messages, the dashboard and the saved video) plays it the same way. */
+function seqOf(n, bounce, timing){
+  const hold = i => { const t = timing && +timing[i]; return t === 2 || t === 3 ? t : 1; };
+  const a = [], put = i => { for (let k = hold(i); k > 0; k--) a.push(i); };
+  for (let i = 0; i < n; i++) put(i); if (bounce) for (let i = n - 2; i > 0; i--) put(i); return a;
+}
+/* Your own look: sliders on top of any filter. Stored with posts and presets as whole numbers. */
+const ADJ_KEYS = ["strength", "exposure", "contrast", "warmth", "tint", "fade", "grain", "vignette"];
+const ADJ_DEF = { strength: 100, exposure: 0, contrast: 0, warmth: 0, tint: 0, fade: 0, grain: 0, vignette: 0 };
+function adjOn(a){ return !!a && ADJ_KEYS.some(k => a[k] != null && +a[k] !== ADJ_DEF[k]); }
+function adjClean(a){ if (!adjOn(a)) return null; const o = {}; ADJ_KEYS.forEach(k => { const v = Math.round(+a[k]); if (a[k] != null && v !== ADJ_DEF[k]) o[k] = v; }); return o; }
 function canvas(w, h){ const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
 function toBlob(c, type, q){ return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error("Couldn't make the image.")), type, q)); }
 

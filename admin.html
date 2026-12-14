@@ -206,7 +206,8 @@ function camTick(now){
 }
 function camLoop(p){
   const cv = document.createElement("canvas"); cv.width = 720; cv.height = 900; cv.setAttribute("role", "img"); cv.setAttribute("aria-label", "Post: " + camLook(p) + (p.caption ? ", " + p.caption : ""));
-  const n = p.frames || 21, seq = [...Array(n).keys()]; if (p.bounce) for (let i = n - 2; i > 0; i--) seq.push(i);
+  const n = p.frames || 21, seq = [], hold = i => { const t = p.timing && +p.timing[i]; return t === 2 || t === 3 ? t : 1; };   // a frame held 2× or 3× repeats
+  const put = i => { for (let k = hold(i); k > 0; k--) seq.push(i); }; for (let i = 0; i < n; i++) put(i); if (p.bounce) for (let i = n - 2; i > 0; i--) put(i);
   const f = +p.fps || 4, fps = f > 6 ? (f >= 14 ? 6 : f >= 10 ? 4 : 2.5) : f;   // posts saved before the change used 6, 10 or 14
   const L = { cv, x: cv.getContext("2d"), p, fps, seq, last: -1, sheet: null }; cv._loop = L;
   if (p.poster){ const im = new Image(); im.onload = () => { if (L.last < 0) L.x.drawImage(im, 0, 0, 720, 900); }; im.src = CAM_MEDIA + p.poster; }

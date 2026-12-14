@@ -31,8 +31,8 @@ window.addEventListener("hashchange", route);
 
 /* camera + review controls */
 const leave = () => go(backTo && backTo !== "camera" ? backTo : "feed");
-$("startBtn").addEventListener("click", shoot);
-$("camClose").addEventListener("click", leave);
+$("startBtn").addEventListener("click", onStart);
+$("camClose").addEventListener("click", () => camGuard(leave));
 $("camFlash").addEventListener("click", () => {
   if (!cam.flash && cam.facing !== "user" && cam.stream && !hasTorch()){ toast("This browser can't turn on the back camera's flash."); return; }
   cam.flash = !cam.flash; flashUI(); announce(cam.flash ? "Flash on" : "Flash off");
@@ -44,7 +44,7 @@ swipe($("stage")); swipe($("rvMedia"));
 $("stageIn").addEventListener("keydown", e => { if (e.key === "ArrowRight"){ e.preventDefault(); stepLook(1); } if (e.key === "ArrowLeft"){ e.preventDefault(); stepLook(-1); } });
 $("rvCapIn").addEventListener("input", e => { $("rvCount").textContent = e.target.value.length + " / 220"; });
 $("rvRetake").addEventListener("click", () => { closeReview(); if (location.hash === "#camera") openCam(); else go("camera"); });
-$("rvClose").addEventListener("click", () => confirmSheet("Discard this post?", "Your 21 photos will be thrown away.", "Discard", () => { closeReview(); leave(); }));
+$("rvClose").addEventListener("click", () => confirmSheet("Discard this post?", "Your photos will be thrown away.", "Discard", () => { closeReview(); leave(); }));
 $("rvSave").addEventListener("click", save);
 $("rvPost").addEventListener("click", postLoop);
 document.addEventListener("visibilitychange", () => {
@@ -57,4 +57,4 @@ sb.auth.onAuthStateChange(ev => { if (ev === "SIGNED_OUT"){ me = null; following
 $("dmBtn").addEventListener("click", async () => { if (!me && !(await authSheet("Sign up to send and receive messages."))) return; go("messages"); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && me){ refreshUnread(true); refreshActivity(true); } });
 loadMe().catch(() => {}).finally(route);
-window.__cam = { richText, following, get me(){ return me; }, S, P, cam, rv, A, ensureAssets, pickMime, render, fromLibrary, openReview, loadFaces, loadLut, lutId, ensureFaces, frameOpts, needFaces, findSpots, LUTS, get FL(){ return FL; }, get flNote(){ return flNote; }, GL };
+window.__cam = { richText, following, get me(){ return me; }, S, P, cam, rv, A, ensureAssets, pickMime, render, fromLibrary, openReview, loadFaces, loadLut, lutId, ensureFaces, frameOpts, needFaces, findSpots, LUTS, get FL(){ return FL; }, get flNote(){ return flNote; }, GL, SH, SM, ED, edBuild, applyLook, makeOriginals, renderHi, seqOf, smShot, smDone, onStart, composeTo, get myPresets(){ return myPresets; } };

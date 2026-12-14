@@ -6,7 +6,7 @@
    Messages are private: the database only ever hands them to the two people in the conversation,
    and every rule (requests, blocks, bans, rate limits) is checked there, not just here.
    =================================================================== */
-const MSG_COLS = "id, conversation_id, sender_id, body, post_id, created_at, deleted_at, post:cam_posts!cam_messages_post_id_fkey(id, kind, path, poster, fps, bounce, frames, look, grade, caption, user_id, cam_profiles!cam_posts_user_id_fkey(username))";
+const MSG_COLS = "id, conversation_id, sender_id, body, post_id, created_at, deleted_at, post:cam_posts!cam_messages_post_id_fkey(id, kind, path, poster, fps, bounce, frames, timing, look, grade, caption, user_id, cam_profiles!cam_posts_user_id_fkey(username))";
 const DM_PAGE = 30, DM_GROUP_MS = 3 * 60000;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 let dmUnread = { primary: 0, requests: 0 }, dmCh = null, dmChFor = null, dmLiveOk = false, chat = null, dmInboxView = null, unreadTmr = 0;

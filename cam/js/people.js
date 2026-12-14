@@ -686,7 +686,7 @@ function bannerPost(){
         row.append(btn("btn", "Back", () => pickStep(list)), btn("btn solid", "Use this post", () => { out = { kind: "post", post: p, url: MEDIA + (p.poster || p.path), focus: fo }; close(); }));
         body.appendChild(row); sl.focus({ preventScroll: true });
       };
-      sb.from("cam_posts").select("id, kind, path, poster, fps, bounce, frames, look, grade, caption, user_id").eq("user_id", me.id).eq("kind", "loop").eq("hidden", false)
+      sb.from("cam_posts").select("id, kind, path, poster, fps, bounce, frames, timing, look, grade, caption, user_id").eq("user_id", me.id).eq("kind", "loop").eq("hidden", false)
         .order("created_at", { ascending: false }).limit(60).then(({ data, error }) => {
           if (error){ ld.textContent = "Couldn't load your posts. "; ld.appendChild(btn("link", "Close", close)); return; }
           if (!data.length){ const e = el("div", "empty"); e.append(el("h2", "", "No posts yet"), el("p", "", "Press Start to make your first post, then use it here.")); body.replaceChildren(e); return; }
@@ -720,6 +720,17 @@ function feedTabs(tab){
   });
   return tabs;
 }
+/* Following: the order (and who reposted) comes from the database, then the posts themselves */
+async function followingPage(from){
+  const r = await sb.rpc("cam_following_ids", { p_limit: PAGE, p_offset: from });
+  if (r.error) return r;
+  const ids = (r.data || []).map(x => x.post_id); if (!ids.length) return { data: [], error: null };
+  const q = await sb.from("cam_posts").select(COLS).in("id", ids);
+  if (q.error) return q;
+  const by = new Map((q.data || []).map(p => [p.id, p]));
+  return { error: null, data: r.data.filter(x => by.has(x.post_id)).map(x => Object.assign({}, by.get(x.post_id),
+    { reposted_by: x.reposted_by, reposted_by_avatar: x.reposted_by_avatar, reposted_by_no: x.reposted_by_no, reposted_others: x.reposted_others, sort_at: x.sort_at })) };
+}
 async function renderFeed(){
   const main = clearMain(), tab = feedTab();
   const h1 = el("h1", "vh", "Feed"); main.appendChild(h1);
@@ -731,12 +742,11 @@ async function renderFeed(){
   let from = 0, done = false, busyF = false;
   const page = async () => {
     if (busyF || done) return; busyF = true;
-    let { data, error } = tab === "following"
-      ? await sb.rpc("cam_following_feed", { p_limit: PAGE, p_offset: from })
+    const { data, error } = tab === "following"
+      ? await followingPage(from)
       : await sb.from("cam_posts").select(COLS).eq("hidden", false).order("created_at", { ascending: false }).range(from, from + PAGE - 1);
     busyF = false;
     if (!main.contains(list)) return;
-    if (!error && tab === "following") data = data.map(r => Object.assign({}, r, { cam_profiles: { username: r.username, avatar: r.avatar, member_no: r.member_no } }));
     if (error){ loading.textContent = "Couldn't load the feed. "; loading.appendChild(btn("link", "Try again", () => { loading.textContent = "Loading…"; page(); })); return; }
     if (from === 0 && !data.length && tab === "following"){
       done = true; const e = el("div", "empty"); e.append(el("h2", "", "Follow people to see their posts here"));
@@ -783,7 +793,7 @@ async function renderProfile(username){
   const { data: prof } = await sb.from("cam_profiles").select(PROF_COLS).eq("username", username).maybeSingle();
   if (prof && me && prof.id === me.id) Object.assign(me, prof);
   if (!prof){ const e = el("div", "empty"); e.append(el("h2", "", "No one goes by @" + username + " here.")); main.appendChild(e); return; }
-  const { data: posts } = await sb.from("cam_posts").select("id, kind, path, poster, fps, bounce, frames, look, grade, caption, like_count").eq("user_id", prof.id).eq("hidden", false).order("created_at", { ascending: false }).limit(90);
+  const { data: posts } = await sb.from("cam_posts").select("id, kind, path, poster, fps, bounce, frames, timing, look, grade, caption, like_count").eq("user_id", prof.id).eq("hidden", false).order("created_at", { ascending: false }).limit(90);
   const list = posts || [];
   const blocked = me && me.id !== prof.id ? await isBlocked(prof.id) : false;
   if (me && me.id !== prof.id) await markFollowing([prof.id]);
@@ -806,10 +816,10 @@ async function renderProfile(username){
   }
   head.appendChild(acts);
   main.appendChild(head);
-  const pkey = "cam-ptab-" + prof.username; let ptab = "posts"; try { if (sessionStorage.getItem(pkey) === "reposts") ptab = "reposts"; } catch (_){}
-  const tabs = el("div", "ftabs ptabs"); tabs.setAttribute("role", "group"); tabs.setAttribute("aria-label", "Show");
+  const pkey = "cam-ptab-" + prof.username; let ptab = "posts"; try { const t = sessionStorage.getItem(pkey); if (t === "reposts" || t === "looks") ptab = t; } catch (_){}
+  const tabs = el("div", "ftabs ptabs three"); tabs.setAttribute("role", "group"); tabs.setAttribute("aria-label", "Show");
   const body = el("div");
-  [["posts", "Posts"], ["reposts", "Reposts"]].forEach(([k, label]) => { const b = btn("", "", () => show(k)); b.dataset.ptab = k; b.appendChild(el("span", "", label)); tabs.appendChild(b); });
+  [["posts", "Posts"], ["reposts", "Reposts"], ["looks", "Looks"]].forEach(([k, label]) => { const b = btn("", "", () => show(k)); b.dataset.ptab = k; b.appendChild(el("span", "", label)); tabs.appendChild(b); });
   main.append(tabs, body);
   let shown = 0;
   const show = async k => {
@@ -820,8 +830,9 @@ async function renderProfile(username){
       if (!list.length){ const e = el("div", "empty"); e.appendChild(el("p", "", me && me.id === prof.id ? "You haven't posted yet. Press Start." : "No posts yet.")); body.appendChild(e); return; }
       body.appendChild(postGrid(list)); return;
     }
+    if (k === "looks"){ await looksList(prof, body); return; }
     const ld = el("p", "loading", "Loading…"); ld.setAttribute("role", "status"); body.appendChild(ld);
-    const { data, error } = await sb.from("cam_reposts").select("created_at, post:cam_posts!cam_reposts_post_id_fkey(id, kind, path, poster, fps, bounce, frames, look, grade, caption, like_count, user_id)")
+    const { data, error } = await sb.from("cam_reposts").select("created_at, post:cam_posts!cam_reposts_post_id_fkey(id, kind, path, poster, fps, bounce, frames, timing, look, grade, caption, like_count, user_id)")
       .eq("user_id", prof.id).order("created_at", { ascending: false }).limit(90);
     if (my !== shown || !main.contains(body)) return;
     body.replaceChildren();

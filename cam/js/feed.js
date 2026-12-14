@@ -6,7 +6,7 @@
    =================================================================== */
 let me = null;
 const ME_COLS = "id, username, bio, avatar, follower_count, following_count, created_at, member_no";
-const PROF_COLS = ME_COLS + ", banner, banner_kind, banner_poster, banner_post_id, banner_focus, banner_post:cam_posts!cam_profiles_banner_post_id_fkey(id, kind, path, poster, fps, bounce, frames, user_id)";
+const PROF_COLS = ME_COLS + ", banner, banner_kind, banner_poster, banner_post_id, banner_focus, banner_post:cam_posts!cam_profiles_banner_post_id_fkey(id, kind, path, poster, fps, bounce, frames, timing, user_id)";
 async function loadMe(){
   const { data } = await sb.auth.getSession();
   const u = data.session && data.session.user;
@@ -160,7 +160,7 @@ const seeIO = hasIO ? new IntersectionObserver(es => es.forEach(e => { const L =
 function makeLoop(p, label, auto){
   const cv = canvas(W, H); cv.setAttribute("role", "img"); cv.setAttribute("aria-label", label);
   const L = { cv, ctx: cv.getContext("2d"), p, sheet: null, poster: null, loading: false, want: false, last: -1, start: performance.now(),
-    fps: postFps(p), seq: seqOf(p.frames || N, !!p.bounce) };
+    fps: postFps(p), seq: seqOf(p.frames || N, !!p.bounce, p.timing) };
   cv._loop = L;
   if (p.poster){ const im = new Image(); im.decoding = "async"; im.onload = () => { L.poster = im; if (!L.sheet) L.ctx.drawImage(im, 0, 0, W, H); }; im.src = MEDIA + p.poster; }
   if (auto){ if (hasIO){ nearIO.observe(cv); seeIO.observe(cv); } else playL(L); }
@@ -171,7 +171,7 @@ function makeLoop(p, label, auto){
    Feed, posts, comments, profiles
    =================================================================== */
 const PAGE = 8;
-const COLS = "id, kind, path, poster, clip, width, height, caption, look, grade, frames, fps, bounce, like_count, comment_count, repost_count, created_at, user_id, cam_profiles!cam_posts_user_id_fkey(username, avatar, member_no)";
+const COLS = "id, kind, path, poster, clip, width, height, caption, look, grade, frames, fps, bounce, timing, adjust, layout, mode, interval_ms, like_count, comment_count, repost_count, created_at, user_id, cam_profiles!cam_posts_user_id_fkey(username, avatar, member_no), preset:cam_presets!cam_posts_preset_id_fkey(id, name, user_id, look, grade, settings, owner:cam_profiles!cam_presets_user_id_fkey(username))";
 const liked = new Set();
 
 const reposted = new Set();
@@ -212,7 +212,7 @@ function postCard(p, single){
   const more = btn("icon-btn", "", () => postMenu(p, art), "More options"); more.appendChild(icon(IC.dots));
   head.append(ub, followBtn(who, "feed"), when, more);
   const media = el("div", "p-media");
-  const label = "Post by @" + user + ", " + lookName(p.look, p.grade) + (p.caption ? ": " + p.caption : "");
+  const label = "Post by @" + user + ", " + postLookName(p) + (p.layout && p.layout !== "single" ? ", " + layoutName(p.layout) + " layout" : "") + (p.mode === "stopmotion" ? ", stop-motion" : "") + (p.caption ? ": " + p.caption : "");
   if (p.kind === "loop"){ const L = makeLoop(p, label, true); media.appendChild(L.cv); }
   else { const im = el("img"); im.src = MEDIA + (p.poster || p.path); im.alt = label; im.loading = "lazy"; media.appendChild(im); }
   const burst = icon(IC.heart, true); burst.classList.add("burst"); media.appendChild(burst);
@@ -236,7 +236,9 @@ function postCard(p, single){
   rpB.hidden = !!(me && me.id === p.user_id);
   rpB.addEventListener("click", () => toggleRepost(p, rpB, rc));
   const shB = btn("act", "", () => share(p, user), "Share"); shB.appendChild(icon(IC.share));
-  acts.append(likeB, comB, rpB, shB, el("span", "p-look", lookName(p.look, p.grade)));
+  const lkName = postLookName(p), credit = lookCredit(p);
+  const lkB = btn("p-look", lkName + (credit ? " · look by @" + credit : ""), () => lookSheet(p), "Look: " + lkName + (credit ? ", by @" + credit : "") + ". Use this look");
+  acts.append(likeB, comB, rpB, shB, lkB);
   art.append(head, media, acts);
   if (single){ whoB = btn("p-com", "", () => whoReposted(p)); art.appendChild(whoB); }
   rpB._set();
@@ -283,9 +285,12 @@ function postMenu(p, art){
     const add = (label, fn) => m.appendChild(btn("", label, () => { close(); fn(); }));
     add("Share", () => share(p, (p.cam_profiles || {}).username || ""));
     if (me && me.id === p.user_id) add("Delete post", () => confirmSheet("Delete this post?", "It's gone for good, with its likes and comments.", "Delete", async () => {
+      const { data: o } = await sb.from("cam_posts").select("orig").eq("id", p.id).maybeSingle();
       const { error } = await sb.from("cam_posts").delete().eq("id", p.id);
       if (error) return toast("Couldn't delete it.");
-      sb.storage.from("cam").remove([p.path, p.poster, p.clip].filter(Boolean)); art.remove(); toast("Deleted");
+      sb.storage.from("cam").remove([p.path, p.poster, p.clip].filter(Boolean));
+      if (o && o.orig && o.orig.pages) sb.storage.from("cam-originals").remove([...Array(+o.orig.pages).keys()].map(k => o.orig.base + "-orig-" + k + ".jpg"));
+      art.remove(); toast("Deleted");
     }));
     else add("Report post", () => report({ post_id: p.id }, "post"));
     add("Cancel", () => {});
