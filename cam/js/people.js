@@ -743,14 +743,16 @@ async function renderFeed(){
   const main = clearMain(), tab = feedTab();
   const h1 = el("h1", "vh", "Feed"); main.appendChild(h1);
   main.appendChild(feedTabs(tab));
-  if (tab === "explore") main.appendChild(el("p", "lede", "Press Start. 21 photos become one post."));
+  if (tab === "explore") main.append(el("p", "lede", "Press Start. 21 photos become one post."), promptBanner());
   const list = el("div"); main.appendChild(list);
+  const seen = new Set();   // posts already shown (picks at the top of Explore don't show again further down)
   const sentinel = el("div", "sentinel"); main.appendChild(sentinel);
   const loading = el("p", "loading", "Loading…"); loading.setAttribute("role", "status"); main.appendChild(loading);
   let from = 0, done = false, busyF = false;
   const page = async () => {
     if (busyF || done) return; busyF = true;
-    const { data, error } = tab === "following"
+    const picks = tab === "explore" && from === 0 ? await loadPicks() : [];
+    let { data, error } = tab === "following"
       ? await followingPage(from)
       : await sb.from("cam_posts").select(COLS).eq("hidden", false).order("created_at", { ascending: false }).range(from, from + PAGE - 1);
     busyF = false;
@@ -768,10 +770,12 @@ async function renderFeed(){
       loading.remove(); const e = el("div", "empty"); e.append(el("h2", "", "No posts yet."), el("p", "", "Be the first to post one."));
       e.appendChild(btn("btn solid", "Start", () => go("camera"))); list.appendChild(e); done = true; return;
     }
+    const got = data.length; data = picks.concat(data.filter(p => !seen.has(p.id) && !picks.some(k => k.id === p.id)));
+    data.forEach(p => seen.add(p.id));
     await Promise.all([markLiked(data.map(d => d.id)), markFollowing(data.map(d => d.user_id)), markReposted(data.map(d => d.id))]);
     data.forEach(p => list.appendChild(postCard(p)));
-    from += data.length;
-    if (data.length < PAGE){ done = true; loading.remove(); }
+    from += got;
+    if (got < PAGE){ done = true; loading.remove(); }
     else if (sentinel.getBoundingClientRect().top < innerHeight * 2) page();
   };
   if (feedIO) feedIO.disconnect();

@@ -118,6 +118,7 @@ function actRow(g, fresh){
              btn("btn fbtn solid", "Accept", () => answerInvite(g.post_id, "accepted", () => done("Accepted")), "Accept " + who + "'s invite: the post shows on your profile too"));
     li.classList.add("has-yn"); li.appendChild(r);
   }
+  if (g.type === "prompt_winner" && g.post_id && me && g.post && g.post.user_id === me.id){ const r = el("div", "act-yn"); li.classList.add("has-yn"); li.appendChild(r); claimButton(g.post_id, r); }
   return li;
 }
 

@@ -86,6 +86,20 @@ dialog::backdrop{background:rgba(20,22,26,.85)}
 .badges p{margin:0 0 .7rem}
 .badges .row + .row{margin-top:.6rem}
 .badges input[type=datetime-local]{width:auto;min-width:14rem}
+.b[hidden]{display:none}
+.wpform{padding:1rem;border:1px solid var(--rule);border-radius:2px;background:rgba(255,255,255,.45);margin:0 0 1.2rem}
+.wpform h3{font-family:var(--ui);font-size:.8rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin:0 0 .6rem}
+.wpform .form{margin:0}
+.wpform textarea{font:inherit;min-height:46px;padding:.6rem .8rem;border:1px solid rgba(30,32,36,.3);border-radius:2px;background:#fff;width:min(100%,32rem);resize:vertical}
+.wpform label.wide{flex:1 1 100%}
+.wpstate{display:inline-block;border:1px solid currentColor;border-radius:999px;padding:.05em .55em;margin-left:.5rem;font-family:var(--ui);font-size:.72rem;font-weight:500;letter-spacing:.04em;vertical-align:middle}
+.wpstate.running{background:var(--fg);color:#fff;border-color:var(--fg)}
+.wpwin{display:grid;grid-template-columns:minmax(140px,200px) 1fr;gap:1rem;align-items:start;margin:.6rem 0 .8rem}
+.wpwin canvas,.wpwin img{width:100%;aspect-ratio:4/5;object-fit:cover;background:#111;border-radius:2px;display:block}
+.wpclaim{font-size:.92rem;white-space:pre-line;margin:.3rem 0 .6rem;padding:.6rem .8rem;border:1px solid var(--rule);border-radius:2px;background:#fff}
+.picked{color:#1f5a2a;font-weight:500;font-size:.85rem}
+.wpwinner{color:#8a5a00;font-weight:600;font-size:.85rem}
+@media (max-width:560px){ .wpwin{grid-template-columns:1fr} }
 </style>
 </head>
 <body>
@@ -102,6 +116,19 @@ dialog::backdrop{background:rgba(20,22,26,.85)}
     <p class="meta">Posts go live right away. One that 3 people report is hidden until you look at it. Banning someone hides all their posts and stops them posting.</p>
     <div class="range" role="group" aria-label="Which posts"><button class="b" type="button" data-cam="reported" aria-pressed="true">Reported</button><button class="b" type="button" data-cam="recent">Newest</button><button class="b" type="button" data-cam="people">People</button><a class="b" href="cam/" target="_blank" rel="noopener">Open 21 Cam</a></div>
     <div id="camBody"><p class="empty">Loading…</p></div>
+  </section>
+  <section id="wp" hidden><h2>Weekly prompt</h2>
+    <p class="meta">One prompt at a time. People enter from the review screen before they post. Pick favourites: they sit at the top of Explore with "Picked by 21" until the prompt ends, and the person gets a notification. Then choose one winner: they get a notification and add their address to claim a print. A prompt stays secret until it starts.</p>
+    <form class="wpform" id="wpForm"><h3 id="wpFormH">New prompt</h3>
+      <div class="form">
+        <label>Title <input id="wpTitle" maxlength="60" required placeholder="e.g. Golden hour"></label>
+        <label>Starts <input id="wpStart" type="datetime-local" required></label>
+        <label>Ends <input id="wpEnd" type="datetime-local" required></label>
+        <label class="wide">Description (optional) <textarea id="wpDesc" maxlength="300" rows="2" placeholder="One or two lines about what to shoot."></textarea></label>
+        <button class="b ok" type="submit" id="wpSave">Schedule it</button><button class="b" type="button" id="wpCancel" hidden>Cancel</button>
+      </div>
+    </form>
+    <div id="wpBody"><p class="empty">Loading…</p></div>
   </section>
   <section id="club" hidden><h2>Print Club</h2><div id="clubBody"></div></section>
   <section id="coll" hidden><h2>Collectors wall</h2>
@@ -180,6 +207,7 @@ async function load(){
   if (!live.children.length) live.appendChild(el("p", "empty", "Nothing live yet."));
   $("pending").hidden = false; $("live").hidden = false;
   loadCam().catch(e => { $("camBody").replaceChildren(el("p", "empty", "21 Cam didn't load: " + e.message)); $("cam").hidden = false; });
+  loadPrompts().catch(e => { $("wpBody").replaceChildren(el("p", "empty", "Weekly prompt didn't load: " + e.message)); $("wp").hidden = false; });
   loadClub().catch(e => { $("clubBody").replaceChildren(el("p", "empty", "Print Club didn't load: " + e.message)); $("club").hidden = false; });
   loadCollectors().catch(e => { $("msg").textContent = e.message; });
   loadOrders().catch(e => { $("orderList").replaceChildren(el("p", "empty", "Orders didn't load: " + e.message)); $("orders").hidden = false; });
@@ -294,9 +322,12 @@ async function loadCam(){
     const u = el("a", "", "@" + user); u.href = "cam/#u/" + user; u.target = "_blank"; u.rel = "noopener";
     const meta = el("p", "meta cwho"); meta.append(camAv(prof), ...camWithNo(u, prof), " · " + camFollowers(prof.follower_count) + " · " + when(p.created_at) + " · " + camLook(p) + " · ♥ " + p.like_count + " · 💬 " + p.comment_count + " · ↻ " + (p.repost_count || 0)); c.appendChild(meta);
     if (p.caption) c.appendChild(el("p", "", "“" + p.caption + "”")).style.margin = "0 0 .4rem";
+    if (p.pick) c.appendChild(el("p", "picked", "Picked by 21" + (new Date(p.pick.until) > new Date() ? ", at the top of Explore until " + when(p.pick.until) : "")));
     if (p.report_count || p.hidden) c.appendChild(el("p", "flag", (p.hidden ? "Hidden · " : "") + p.report_count + " report" + (p.report_count === 1 ? "" : "s") + (why[p.id] ? ": " + [...new Set(why[p.id])].join(", ") : "")));
     const row = el("div", "row");
     row.append(p.hidden ? camBtn("Put back up", "ok", { action: "cam_post", post_id: p.id, filter: "show" }) : camBtn("Hide", "", { action: "cam_post", post_id: p.id, filter: "hide" }),
+      ...(p.hidden ? [] : [p.pick ? camBtn("Unpick", "", { action: "cam_pick", post_id: p.id, on: false }, "Unpick this post? It leaves the top of Explore and its \"picked\" notification goes away.")
+                                  : camBtn("Pick", "", { action: "cam_pick", post_id: p.id, on: true }, "Pick this post? It goes to the top of Explore with \"Picked by 21\", and @" + user + " gets a notification.")]),
       camBtn("Delete", "no", { action: "cam_post", post_id: p.id, filter: "delete" }, "Delete this post for good? Its images and video file are removed too."),
       banned ? camBtn("Unban @" + user, "", { action: "cam_ban", user_id: p.user_id, banned: false })
              : camBtn("Ban @" + user, "no", { action: "cam_ban", user_id: p.user_id, banned: true }, "Ban @" + user + "? All their posts come down and they can't post or comment."),
@@ -399,6 +430,131 @@ document.querySelectorAll("[data-cam]").forEach(b => b.addEventListener("click",
   document.querySelectorAll("[data-cam]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
   loadCam().catch(e => { $("msg").textContent = e.message; });
 }));
+
+/* ---------- 21 Cam: the weekly prompt ---------- */
+const wpOpen = new Set();   // prompts whose entries are showing
+let wpEdit = 0;             // the prompt being edited (0: a new one)
+const wpLocal = t => { const d = new Date(t); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+const wpDay = t => new Date(t).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const wpH3 = t => { const h = el("h3", "", t); h.style.cssText = "font-family:var(--ui);font-size:.8rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin:1rem 0 .5rem"; return h; };
+function wpFormReset(after){
+  wpEdit = 0; $("wpFormH").textContent = "New prompt"; $("wpSave").textContent = "Schedule it"; $("wpCancel").hidden = true;
+  $("wpTitle").value = ""; $("wpDesc").value = "";
+  // next Monday 00:00 for a week, or straight after the last prompt
+  let st = new Date(); st.setHours(0, 0, 0, 0); st.setDate(st.getDate() + ((8 - st.getDay()) % 7 || 7));
+  if (after && new Date(after) > st) st = new Date(after);
+  $("wpStart").value = wpLocal(st); $("wpEnd").value = wpLocal(new Date(st.getTime() + 7 * 864e5));
+}
+function wpBtn(label, cls, body, confirmText){
+  const b = el("button", "b " + (cls || ""), label); b.type = "button";
+  b.addEventListener("click", async () => {
+    if (confirmText && !confirm(confirmText)) return;
+    b.disabled = true;
+    try { await call(body); $("msg").textContent = "Done."; await loadPrompts(); if (body.action === "cam_pick") loadCam().catch(() => {}); } catch (e){ $("msg").textContent = e.message; b.disabled = false; }
+  });
+  return b;
+}
+async function loadPrompts(){
+  const d = await call({ action: "cam_prompts" });
+  const box = $("wpBody"); box.replaceChildren();
+  const list = d.prompts || [];
+  if (!wpEdit){ const last = list.reduce((m, p) => !m || p.ends_at > m ? p.ends_at : m, ""); wpFormReset(last); }
+  if (!list.length) box.appendChild(el("p", "empty", "No prompts yet. Schedule the first one above."));
+  for (const p of list){
+    const c = el("div", "card"), h = el("h3", "", p.title);
+    h.appendChild(el("span", "wpstate " + p.state, p.state === "scheduled" ? "Scheduled" : p.state === "running" ? "Running now" : "Ended"));
+    c.append(h, el("p", "meta", wpDay(p.starts_at) + " → " + wpDay(p.ends_at) + " · " + p.entries + (p.entries === 1 ? " entry" : " entries") + " · " + p.picks + (p.picks === 1 ? " pick" : " picks")));
+    if (p.description) c.appendChild(el("p", "", p.description)).style.margin = "0 0 .6rem";
+    if (p.winner) c.appendChild(wpWinner(p));
+    const row = el("div", "row");
+    {   // an ended or running prompt keeps its start; its title, text and end can still change
+      const ed = el("button", "b", "Edit"); ed.type = "button";
+      ed.addEventListener("click", () => {
+        wpEdit = p.id; $("wpFormH").textContent = "Edit “" + p.title + "”"; $("wpSave").textContent = "Save changes"; $("wpCancel").hidden = false;
+        $("wpTitle").value = p.title; $("wpDesc").value = p.description || ""; $("wpStart").value = wpLocal(p.starts_at); $("wpEnd").value = wpLocal(p.ends_at);
+        $("wpStart").disabled = p.state !== "scheduled";
+        $("wpForm").scrollIntoView({ behavior: "smooth", block: "start" }); $("wpTitle").focus({ preventScroll: true });
+      });
+      row.appendChild(ed);
+    }
+    if (p.state === "scheduled") row.appendChild(wpBtn("Delete", "no", { action: "cam_prompt_delete", id: p.id }, "Delete “" + p.title + "”? It hasn't started, so nobody has seen it."));
+    if (p.state !== "scheduled"){
+      const tg = el("button", "b", wpOpen.has(p.id) ? "Hide entries" : "See entries (" + p.entries + ")"); tg.type = "button";
+      tg.setAttribute("aria-expanded", String(wpOpen.has(p.id)));
+      tg.addEventListener("click", () => { if (wpOpen.has(p.id)) wpOpen.delete(p.id); else wpOpen.add(p.id); loadPrompts().catch(e => { $("msg").textContent = e.message; }); });
+      row.appendChild(tg);
+      const a = el("a", "b", "Open in 21 Cam"); a.href = "cam/#prompt/" + p.id; a.target = "_blank"; a.rel = "noopener"; row.appendChild(a);
+    }
+    c.appendChild(row);
+    if (wpOpen.has(p.id)) c.appendChild(await wpEntries(p));
+    box.appendChild(c);
+  }
+  $("wp").hidden = false;
+}
+/* The winner, and their claim: name, address and where the print is */
+function wpWinner(p){
+  const w = p.winner, u = (w.cam_profiles || {}).username || "?", box = el("div", "wpwin");
+  box.appendChild(w.kind === "loop" ? camLoop(w) : Object.assign(el("img"), { src: CAM_MEDIA + (w.poster || w.path), alt: "Winning post" }));
+  const info = el("div"), who = el("p", "meta cwho"), a = el("a", "", "@" + u); a.href = "cam/#u/" + u; a.target = "_blank"; a.rel = "noopener";
+  who.append(el("span", "wpwinner", "Winner · "), camAv(w.cam_profiles), ...camWithNo(a, w.cam_profiles)); info.appendChild(who);
+  const cl = p.claim;
+  if (!cl) info.appendChild(el("p", "", "They haven't claimed their print yet. They see “Claim your print” in their Activity."));
+  else {
+    const ad = cl.address || {};
+    info.appendChild(el("p", "", "Claimed " + when(cl.created_at) + (cl.updated_at && cl.updated_at !== cl.created_at ? " (address changed " + when(cl.updated_at) + ")" : "") + " · status: " + cl.status));
+    info.appendChild(el("div", "wpclaim", [cl.name, ad.line1, ad.line2, [ad.city, ad.state, ad.postal_code].filter(Boolean).join(", "), ad.country].filter(Boolean).join("\n")));
+    if (cl.note) info.appendChild(el("p", "meta", cl.note));
+    // Sending it needs the contact-sheet print file, which comes with prints (the next update). That button will ask
+    // you to confirm first, because it places a real Printful order on your card.
+    info.appendChild(el("p", "meta", "“Send the print” comes with the print update: it places a real Printful order, so it will ask you to confirm first."));
+  }
+  const row = el("div", "row");
+  if (!cl) row.appendChild(wpBtn("Clear the winner", "no", { action: "cam_winner", id: p.id, post_id: null }, "Clear the winner? Their “Your post won” notification goes away."));
+  info.appendChild(row);
+  box.appendChild(info);
+  return box;
+}
+async function wpEntries(p){
+  const wrap = el("div"); wrap.appendChild(wpH3("Entries, newest first"));
+  let d;
+  try { d = await call({ action: "cam_prompt_entries", id: p.id }); } catch (e){ wrap.appendChild(el("p", "empty", "Entries didn't load: " + e.message)); return wrap; }
+  const posts = d.posts || [];
+  if (!posts.length){ wrap.appendChild(el("p", "empty", "No entries yet.")); return wrap; }
+  const grid = el("div", "campics");
+  posts.forEach(e => {
+    const user = (e.cam_profiles || {}).username || "?", c = el("div", "card");
+    c.appendChild(e.kind === "loop" ? camLoop(e) : Object.assign(el("img"), { src: CAM_MEDIA + (e.poster || e.path), alt: e.caption || "post" }));
+    const meta = el("p", "meta cwho"), a = el("a", "", "@" + user); a.href = "cam/#p/" + e.id; a.target = "_blank"; a.rel = "noopener";
+    meta.append(camAv(e.cam_profiles), ...camWithNo(a, e.cam_profiles), " · " + when(e.created_at) + " · ♥ " + e.like_count); c.appendChild(meta);
+    if (e.caption) c.appendChild(el("p", "", "“" + e.caption + "”")).style.margin = "0 0 .4rem";
+    if (p.winner_post_id === e.id) c.appendChild(el("p", "wpwinner", "Winner"));
+    if (e.pick) c.appendChild(el("p", "picked", "Picked by 21"));
+    if (e.hidden) c.appendChild(el("p", "flag", "Hidden"));
+    const row = el("div", "row");
+    if (!e.hidden){
+      row.appendChild(e.pick ? wpBtn("Unpick", "", { action: "cam_pick", post_id: e.id, on: false }, "Unpick this post? It leaves the top of Explore and its \"picked\" notification goes away.")
+                             : wpBtn("Pick", "", { action: "cam_pick", post_id: e.id, on: true }, "Pick this post? It goes to the top of Explore with \"Picked by 21\" until the prompt ends, and @" + user + " gets a notification."));
+      if (p.winner_post_id !== e.id && !(p.claim))
+        row.appendChild(wpBtn("Choose as winner", "ok", { action: "cam_winner", id: p.id, post_id: e.id },
+          (p.winner_post_id ? "Make this the winner instead? The old winner's notification goes away, and " : "Choose this as the winner? ") + "@" + user + " gets a notification and can claim a print."));
+    }
+    c.appendChild(row); grid.appendChild(c);
+  });
+  wrap.appendChild(grid);
+  return wrap;
+}
+$("wpForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const st = new Date($("wpStart").value), en = new Date($("wpEnd").value);
+  if (!(en > st)){ $("msg").textContent = "It has to end after it starts."; $("wpEnd").focus(); return; }
+  const body = { action: "cam_prompt_save", title: $("wpTitle").value.trim(), description: $("wpDesc").value.trim(), starts_at: st.toISOString(), ends_at: en.toISOString() };
+  if (wpEdit) body.id = wpEdit;
+  $("wpSave").disabled = true;
+  try { await call(body); $("msg").textContent = wpEdit ? "Saved." : "Scheduled."; wpEdit = 0; $("wpStart").disabled = false; await loadPrompts(); }
+  catch (err){ $("msg").textContent = err.message; }
+  $("wpSave").disabled = false;
+});
+$("wpCancel").addEventListener("click", () => { $("wpStart").disabled = false; wpFormReset(); });
 
 /* ---------- collectors wall ---------- */
 async function loadCollectors(){
@@ -504,7 +660,7 @@ let statDays = 30;
 const EVENT_NAMES = { view: "Visits to the site", gallery: "Walked into the 3D gallery", theater: "Went into the theater", film: "Films played",
   piece: "Stopped at a piece", buy: "Opened a print / went to checkout", signup: "Drop sign-ups", inquiry: "Project inquiries",
   room_made: "Rooms made", wall: "Opened “see it on your wall”", wall_ar: "Put a print on their wall (camera)", room_open: "Visitor rooms opened", share: "Room links copied", tab: "Tabs opened",
-  cam_view: "Opened 21 Cam", cam_open: "Opened the 21 Cam camera", cam_signup: "21 Cam sign-ups", cam_post: "21 Cam posts" };
+  cam_view: "Opened 21 Cam", cam_open: "Opened the 21 Cam camera", cam_signup: "21 Cam sign-ups", cam_post: "21 Cam posts", cam_prompt_join: "Weekly prompt: joins, entries and claims" };
 const nice = n => typeof n === "string" ? n : Number(n || 0).toLocaleString();
 function tile(n, label){ const t = el("div", "tile"); t.append(el("b", "", nice(n)), el("span", "", label)); return t; }
 function list(title, rows){

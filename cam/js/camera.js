@@ -234,7 +234,7 @@ function openReview(frames, o){
   rv.start = performance.now(); rv.last = -1; rv.dirty = true; rv.bandY = .5; rv.mean = null; rv.faceJob = null;
   A.sheet = null; A.sheetKey = ""; A.clip = null; A.clipKey = ""; A.gen++;
   $("review").querySelector(".rv-panel").inert = false;
-  edReset(frames, o); edBuild(); loadMyPresets(); fillWith(); remixUI();
+  edReset(frames, o); edBuild(); loadMyPresets(); fillWith(); remixUI(); promptReviewUI();
   $("review").hidden = false; document.documentElement.classList.add("locked"); $("review").scrollTop = 0;
   $("rvErr").textContent = ""; status("");
   refreshChips(); fillPlayback(); faceHint();
@@ -421,10 +421,11 @@ async function postLoop(){
       user_id: me.id, kind: "loop", path: files[0][0], poster: files[1][0], clip: files[2][0], width: W, height: H,
       caption: $("rvCapIn").value.trim().slice(0, 220), look: a.st.look, grade: subOf(a.st),
       frames: a.n, fps: a.fps, bounce: a.bounce, timing: a.timing, adjust: adjClean(a.st.adj), preset_id: cp ? cp.id : null,
-      layout: ED.layout, mode: ED.mode, interval_ms: ED.mode === "auto" && ED.interval ? ED.interval : null, orig, remix_of: REMIX ? REMIX.id : null
+      layout: ED.layout, mode: ED.mode, interval_ms: ED.mode === "auto" && ED.interval ? ED.interval : null, orig, remix_of: REMIX ? REMIX.id : null, prompt_id: promptEntryId()
     }).select("id").single();
     if (error) throw new Error(error.message);   // the database's own words: "You can post up to 10 times an hour…", "This post can't be remixed."
     if (REMIX) hit("cam_remix", "posted");
+    if (promptEntryId()){ hit("cam_prompt_join", "entry"); PR.cur = undefined; }
     if (made) await tagAfterPost(made.id);
     REMIX = null;
     hit("cam_post", a.st.look);
