@@ -8,11 +8,11 @@
    =================================================================== */
 const SHUTTER = [100, 150, 200, 300, 400, 500, 750, 1000, 1500, 2000, 3000, 4000, 5000];   // ms between photos
 const LAYOUTS = [{ id: "single", name: "Single" }, { id: "strip", name: "Strip" }, { id: "grid", name: "2 × 2" }, { id: "split", name: "Split" }];
-const SH = { interval: SHOT_MS, mode: "auto", layout: "single", onion: 35 };
+const SH = { interval: SHOT_MS, mode: "auto", layout: "single", onion: 35, pass: false };
 try {
   const s = JSON.parse(localStorage.getItem("cam-shoot") || "null");
   if (s){ if (SHUTTER.includes(s.interval)) SH.interval = s.interval; if (s.mode === "stopmotion") SH.mode = s.mode;
-    if (LAYOUTS.some(l => l.id === s.layout)) SH.layout = s.layout; if (s.onion >= 0 && s.onion <= 80) SH.onion = s.onion; }
+    if (LAYOUTS.some(l => l.id === s.layout)) SH.layout = s.layout; if (s.onion >= 0 && s.onion <= 80) SH.onion = s.onion; SH.pass = s.pass === true; }
 } catch (_){}
 if (SH.mode === "stopmotion" && SH.layout === "split") SH.layout = "single";
 function saveShoot(){ try { localStorage.setItem("cam-shoot", JSON.stringify(SH)); } catch (_){} }
@@ -23,10 +23,10 @@ function shutterText(ms){ return shutterName(ms) + " · " + secs(ms) + " apart �
 const layoutName = id => (LAYOUTS.find(l => l.id === id) || LAYOUTS[0]).name;
 
 /* The options button (bottom right of the camera) and its panel */
-function optsLabel(){ return (SH.mode === "stopmotion" ? "Stop-motion" : secs(SH.interval)) + (SH.layout !== "single" ? " · " + layoutName(SH.layout) : ""); }
+function optsLabel(){ return (SH.mode === "stopmotion" ? "Stop-motion" : secs(SH.interval)) + (SH.layout !== "single" ? " · " + layoutName(SH.layout) : "") + (SH.pass && SH.mode === "auto" ? " · Pass" : ""); }
 function syncOptsBtn(){
   const b = $("camOptsBtn"); b.textContent = optsLabel();
-  b.setAttribute("aria-label", "Shooting options: " + (SH.mode === "stopmotion" ? "stop-motion" : shutterText(SH.interval)) + ", layout " + layoutName(SH.layout));
+  b.setAttribute("aria-label", "Shooting options: " + (SH.mode === "stopmotion" ? "stop-motion" : shutterText(SH.interval)) + ", layout " + layoutName(SH.layout) + (SH.pass && SH.mode === "auto" ? ", passing the camera" : ""));
   b.setAttribute("aria-expanded", String(!$("camOpts").hidden));
 }
 function segOf(labelId, items, on, pick){
@@ -61,6 +61,12 @@ function buildOpts(){
     SH.layout = v; saveShoot(); buildOpts(); announce(layoutName(v) + " layout");
   }));
   if (SH.layout === "split" && SH.mode === "auto") box.appendChild(el("p", "opt-v", "Shoot take one, then take two. They play side by side."));
+  if (SH.mode === "auto"){
+    box.append(h("optPassH", "Who's shooting"), segOf("optPassH", [["me", "Just me", "Just me"], ["pass", "Pass the camera", "Pass the camera: two people on one phone"]], SH.pass ? "pass" : "me", v => {
+      SH.pass = v === "pass"; saveShoot(); buildOpts(); announce(SH.pass ? "Pass the camera. Halfway through, it waits for your friend." : "Just me");
+    }));
+    if (SH.pass) box.appendChild(el("p", "opt-v", SH.layout === "split" ? "You shoot take one, they shoot take two." : "You shoot the first half. It waits while you pass the phone, then your friend shoots the rest."));
+  }
   syncOptsBtn();
   if (focusV){ const f = [...box.querySelectorAll("button,input")].find(x => x.dataset.v === focusV || x.id === focusV); if (f) f.focus({ preventScroll: true }); }
 }
@@ -195,7 +201,7 @@ function smUI(){
   d.setAttribute("aria-label", n < 7 ? "Finish. Take at least 7 photos first; you have " + n + "." : "Finish with " + n + " photos");
   $("startBtn").classList.toggle("sm", on);
   if (!cam.run) $("startBtn").setAttribute("aria-label", startLabel());
-  if (busyTake){ const h = $("camHint"); h.textContent = "Take one done. Now take two."; h.hidden = false; }
+  if (busyTake){ const h = $("camHint"); h.textContent = SH.pass ? "Take one done. Pass the camera: take two is theirs." : "Take one done. Now take two."; h.hidden = false; }
 }
 function onionSkin(ctx){
   const last = SM.frames[SM.frames.length - 1];
@@ -227,7 +233,7 @@ function edReset(raw, o){
   o = o || {};
   ED.items = raw.map((f, i) => ({ id: ++edSeq, f, f2: o.f2 ? o.f2[i] : null, hold: 1, sub: 0 }));
   ED.layout = o.f2 ? "split" : (o.layout && o.layout !== "split" ? o.layout : "single");
-  ED.mode = o.mode || null; ED.interval = o.interval || null; ED.sel = -1;
+  ED.mode = o.mode || null; ED.interval = o.interval || null; ED.sel = -1; ED.collabs = []; ED.pass = !!o.pass;
   ED.title = { at: "", text: "", hold: 2 }; ED.subs = [{ id: 1, text: "" }]; ED.date = "";
 }
 const titleCount = () => ED.title.at === "both" ? 2 : ED.title.at ? 1 : 0;

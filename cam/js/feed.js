@@ -5,7 +5,7 @@
    Accounts
    =================================================================== */
 let me = null;
-const ME_COLS = "id, username, bio, avatar, follower_count, following_count, created_at, member_no";
+const ME_COLS = "id, username, bio, avatar, follower_count, following_count, created_at, member_no, remix_off";
 const PROF_COLS = ME_COLS + ", banner, banner_kind, banner_poster, banner_post_id, banner_focus, banner_post:cam_posts!cam_profiles_banner_post_id_fkey(id, kind, path, poster, fps, bounce, frames, timing, user_id)";
 async function loadMe(){
   const { data } = await sb.auth.getSession();
@@ -171,7 +171,7 @@ function makeLoop(p, label, auto){
    Feed, posts, comments, profiles
    =================================================================== */
 const PAGE = 8;
-const COLS = "id, kind, path, poster, clip, width, height, caption, look, grade, frames, fps, bounce, timing, adjust, layout, mode, interval_ms, like_count, comment_count, repost_count, created_at, user_id, cam_profiles!cam_posts_user_id_fkey(username, avatar, member_no), preset:cam_presets!cam_posts_preset_id_fkey(id, name, user_id, look, grade, settings, owner:cam_profiles!cam_presets_user_id_fkey(username))";
+const COLS = "id, kind, path, poster, clip, width, height, caption, look, grade, frames, fps, bounce, timing, adjust, layout, mode, interval_ms, like_count, comment_count, repost_count, remix_of, remix_off, remix_count, created_at, user_id, cam_profiles!cam_posts_user_id_fkey(username, avatar, member_no, remix_off), src:remix_of(id, cam_profiles!cam_posts_user_id_fkey(username)), collabs:cam_collabs!cam_collabs_post_id_fkey(user_id, status, who:cam_profiles!cam_collabs_user_id_fkey(username, avatar, member_no)), preset:cam_presets!cam_posts_preset_id_fkey(id, name, user_id, look, grade, settings, owner:cam_profiles!cam_presets_user_id_fkey(username))";
 const liked = new Set();
 
 const reposted = new Set();
@@ -196,7 +196,8 @@ async function toggleRepost(p, b, cnt){
 function postCard(p, single){
   const user = (p.cam_profiles && p.cam_profiles.username) || "someone";
   const art = el("article", "post"); art.dataset.id = p.id;
-  art.setAttribute("aria-label", (p.reposted_by ? "Reposted by @" + p.reposted_by + ". " : "") + "Post by @" + user + ", " + agoLong(p.created_at));
+  const withNames = withOf(p).map(u => "@" + u.username);
+  art.setAttribute("aria-label", (p.reposted_by ? "Reposted by @" + p.reposted_by + ". " : "") + "Post by @" + user + (withNames.length ? " with " + withNames.join(" and ") : "") + ", " + agoLong(p.created_at));
   if (p.reposted_by){
     const line = el("div", "p-rp"), others = p.reposted_others || 0;
     const rpw = el("span", "uname"), rpl = btn("link un-t", "@" + p.reposted_by, () => go("u/" + p.reposted_by)); rpw.appendChild(rpl);
@@ -239,12 +240,15 @@ function postCard(p, single){
   const lkName = postLookName(p), credit = lookCredit(p);
   const lkB = btn("p-look", lkName + (credit ? " · look by @" + credit : ""), () => lookSheet(p), "Look: " + lkName + (credit ? ", by @" + credit : "") + ". Use this look");
   acts.append(likeB, comB, rpB, shB, lkB);
-  art.append(head, media, acts);
+  const sub = postSub(p); art.append(head); if (sub) art.appendChild(sub);
+  const inv = inviteBar(p); if (inv) art.appendChild(inv);
+  art.append(media, acts);
   if (single){ whoB = btn("p-com", "", () => whoReposted(p)); art.appendChild(whoB); }
   rpB._set();
   if (p.caption){ const c = el("p", "p-cap"); c.append(el("b", "", "@" + user), richText(p.caption, true)); art.appendChild(c); }
   art._comments = hl => comments(p, cc, hl);
   if (p.comment_count){ art.appendChild(btn("p-com", p.comment_count === 1 ? "View 1 comment" : "View all " + p.comment_count + " comments", () => comments(p, cc))); }
+  if (p.remix_count){ art.appendChild(btn("p-com", p.remix_count === 1 ? "1 remix" : p.remix_count + " remixes", () => remixList(p), "See the " + (p.remix_count === 1 ? "remix" : p.remix_count + " remixes") + " of this post")); }
   return art;
 }
 async function toggleLike(p, b, cnt){
@@ -284,7 +288,14 @@ function postMenu(p, art){
     const m = el("div", "menu"); card.appendChild(m);
     const add = (label, fn) => m.appendChild(btn("", label, () => { close(); fn(); }));
     add("Share", () => share(p, (p.cam_profiles || {}).username || ""));
-    if (me && me.id === p.user_id) add("Delete post", () => confirmSheet("Delete this post?", "It's gone for good, with its likes and comments.", "Delete", async () => {
+    const mine = me && me.id === p.user_id, col = me && (p.collabs || []).find(c => c.user_id === me.id && c.status === "accepted");
+    if (canRemix(p)) add("Remix", () => remixPost(p));
+    if (mine){
+      add("Collaborators", () => collabSheet(p));
+      add(p.remix_off ? "Allow remixes" : "Turn off remixes", () => setPostRemix(p, !p.remix_off));
+    }
+    if (col) add("Remove me from this post", () => confirmSheet("Remove yourself?", "This post won't show on your profile or say you were in it.", "Remove", () => answerInvite(p.id, "declined", () => { col.status = "declined"; const s = art.querySelector(".p-sub"); if (s){ const n = postSub(p); if (n) s.replaceWith(n); else s.remove(); } })));
+    if (mine) add("Delete post", () => confirmSheet("Delete this post?", "It's gone for good, with its likes and comments.", "Delete", async () => {
       const { data: o } = await sb.from("cam_posts").select("orig").eq("id", p.id).maybeSingle();
       const { error } = await sb.from("cam_posts").delete().eq("id", p.id);
       if (error) return toast("Couldn't delete it.");

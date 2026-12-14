@@ -371,6 +371,7 @@ function editProfile(setup){
         bnBox.append(el("h3", "", "Banner"), prev, bo); card.appendChild(bnBox); showBn();
       }
       let dmFrom = me.dm_from || "everyone", dmBox = null;   // who can message me
+      let rmOff = !!me.remix_off, rmBox = null;              // can people remix my posts
       if (!setup){
         dmBox = el("div", "ep-dm"); const h3 = el("h3", "", "Who can message me"), seg = el("div", "seg"), hint = el("p", "seg-l");
         h3.id = "dmFromH"; seg.setAttribute("role", "group"); seg.setAttribute("aria-labelledby", "dmFromH");
@@ -379,6 +380,12 @@ function editProfile(setup){
           hint.textContent = dmFrom === "everyone" ? "People you don't follow go to Requests and can send one message until you accept." : "Only people you follow can start a conversation with you."; };
         syncDm();
         dmBox.append(h3, seg, hint, btn("link", "Blocked accounts", () => blockedSheet()));
+        rmBox = el("div", "ep-dm ep-rm"); const rh = el("h3", "", "Remixes"), rs = el("div", "seg"), rhint = el("p", "seg-l");
+        rh.id = "rmH"; rs.setAttribute("role", "group"); rs.setAttribute("aria-labelledby", "rmH");
+        [["on", "Allow remixes"], ["off", "Off"]].forEach(([k, l]) => { const b = btn("", l, () => { rmOff = k === "off"; syncRm(); }); b.dataset.v = k; rs.appendChild(b); });
+        const syncRm = () => { rs.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.v === "off") === rmOff)));
+          rhint.textContent = rmOff ? "No one can remix your posts." : "People can use a post's look, layout and timing for their own, credited to you. You can turn it off on any post from its ⋯ menu."; };
+        syncRm(); rmBox.append(rh, rs, rhint);
       }
       const f = el("form"), fl = el("div", "field"), lb = el("label", "", "Bio"), ta = el("textarea"), cnt = el("span", "bio-count");
       ta.id = "bioIn"; lb.htmlFor = "bioIn"; ta.maxLength = 150; ta.value = me.bio || ""; ta.rows = 3; ta.placeholder = "A few words about you";
@@ -387,7 +394,7 @@ function editProfile(setup){
       fl.append(lb, ta, cnt);
       const err = el("div", "err"); err.setAttribute("role", "alert");
       const save = el("button", "btn solid" + (setup ? "" : " block"), "Save"); save.type = "submit";
-      f.append(fl); if (dmBox) f.appendChild(dmBox); f.appendChild(err);
+      f.append(fl); if (dmBox) f.appendChild(dmBox); if (rmBox) f.appendChild(rmBox); f.appendChild(err);
       if (setup){ const row = el("div", "twobtn"); row.append(btn("btn", "Skip", close), save); f.appendChild(row); } else f.appendChild(save);
       card.appendChild(f);
       f.addEventListener("submit", async e => {
@@ -397,6 +404,7 @@ function editProfile(setup){
         try {
           const row = { bio };
           if (!setup && dmFrom !== (me.dm_from || "everyone")) row.dm_from = dmFrom;
+          if (!setup && rmOff !== !!me.remix_off) row.remix_off = rmOff;
           if (pend === "remove") row.avatar = null;
           else if (pend){
             const path = me.id + "/avatar-" + Date.now().toString(36) + ".jpg", small = await smallCopy(pend.blob);
@@ -423,7 +431,7 @@ function editProfile(setup){
           if (error) throw new Error(/own posts/.test(error.message) ? "You can only use one of your own posts as a banner." : "Couldn't save your profile. Try again.");
           if (bp && oldBn.length) sb.storage.from("cam").remove(oldBn);   // the old banner's files go
           if (pend && old) sb.storage.from("cam").remove([old, smallAv(old)]);   // the old photo goes
-          me.bio = bio; if ("avatar" in row) me.avatar = row.avatar; if ("dm_from" in row) me.dm_from = row.dm_from;
+          me.bio = bio; if ("avatar" in row) me.avatar = row.avatar; if ("dm_from" in row) me.dm_from = row.dm_from; if ("remix_off" in row) me.remix_off = row.remix_off;
           if ("banner_kind" in row){ ["banner", "banner_kind", "banner_poster", "banner_post_id", "banner_focus"].forEach(k => { me[k] = row[k]; }); me.banner_post = bp && bp.kind === "post" ? bp.post : null; }
           if (pend) refreshAvatars(me);
           close(); toast(setup ? "Profile set up" : "Profile saved");
@@ -793,8 +801,14 @@ async function renderProfile(username){
   const { data: prof } = await sb.from("cam_profiles").select(PROF_COLS).eq("username", username).maybeSingle();
   if (prof && me && prof.id === me.id) Object.assign(me, prof);
   if (!prof){ const e = el("div", "empty"); e.append(el("h2", "", "No one goes by @" + username + " here.")); main.appendChild(e); return; }
-  const { data: posts } = await sb.from("cam_posts").select("id, kind, path, poster, fps, bounce, frames, timing, look, grade, caption, like_count").eq("user_id", prof.id).eq("hidden", false).order("created_at", { ascending: false }).limit(90);
-  const list = posts || [];
+  const TILE = "id, kind, path, poster, fps, bounce, frames, timing, look, grade, caption, like_count, created_at, user_id";
+  const [{ data: posts }, { data: cols }] = await Promise.all([
+    sb.from("cam_posts").select(TILE).eq("user_id", prof.id).eq("hidden", false).order("created_at", { ascending: false }).limit(90),
+    // posts they're a collaborator on (they accepted) show on their profile too
+    sb.from("cam_collabs").select("post:cam_posts!cam_collabs_post_id_fkey(" + TILE + ", cam_profiles!cam_posts_user_id_fkey(username))").eq("user_id", prof.id).eq("status", "accepted").limit(90)
+  ]);
+  const list = (posts || []).concat((cols || []).map(c => c.post).filter(p => p && !p.hidden).map(p => Object.assign(p, { by: p.cam_profiles && p.cam_profiles.username })))
+    .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 90);
   const blocked = me && me.id !== prof.id ? await isBlocked(prof.id) : false;
   if (me && me.id !== prof.id) await markFollowing([prof.id]);
   const head = el("section", "prof"), top = el("div", "prof-top"), who = el("div", "prof-who"), stats = el("div", "stats");
@@ -848,7 +862,8 @@ function postGrid(list){
   list.forEach(p => {
     const item = el("div"); item.setAttribute("role", "listitem"); item.style.display = "contents";
     const tile = btn("tile"); item.appendChild(tile);
-    tile.setAttribute("aria-label", "Open post: " + lookName(p.look, p.grade) + (p.caption ? ", " + p.caption : ""));
+    tile.setAttribute("aria-label", "Open post" + (p.by ? " by @" + p.by + ", a collab" : "") + ": " + lookName(p.look, p.grade) + (p.caption ? ", " + p.caption : ""));
+    if (p.by){ const t = el("span", "tile-with"); t.appendChild(icon(IC.people)); t.setAttribute("aria-hidden", "true"); tile.appendChild(t); }
     const im = el("img"); im.src = MEDIA + (p.poster || p.path); im.alt = ""; im.loading = "lazy"; tile.appendChild(im);
     let L = null;
     const start = () => { if (p.kind !== "loop") return; if (!L){ L = makeLoop(p, "", false); L.cv.setAttribute("aria-hidden", "true"); L.cv.removeAttribute("role"); tile.appendChild(L.cv); }

@@ -111,6 +111,13 @@ function actRow(g, fresh){
   main.setAttribute("aria-label", (fresh ? "New. " : "") + say + " " + agoLong(g.created_at) + ".");
   li.appendChild(main);
   if (g.type === "follow" && g.actors.length === 1) li.appendChild(followBackBtn(g.actors[0]));
+  if (g.type === "collab_invite" && g.actors.length === 1 && g.post_id){
+    const who = "@" + g.actors[0].username, r = el("div", "act-yn");
+    const done = t => { r.replaceChildren(el("span", "act-said", t)); };
+    r.append(btn("btn fbtn", "Decline", () => answerInvite(g.post_id, "declined", () => done("Declined")), "Decline " + who + "'s invite"),
+             btn("btn fbtn solid", "Accept", () => answerInvite(g.post_id, "accepted", () => done("Accepted")), "Accept " + who + "'s invite: the post shows on your profile too"));
+    li.classList.add("has-yn"); li.appendChild(r);
+  }
   return li;
 }
 

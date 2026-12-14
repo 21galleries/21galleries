@@ -485,3 +485,34 @@ main{max-width:560px;margin:0 auto;padding-bottom:calc(var(--nav) + var(--sb) + 
 .lk-k{flex:none;min-width:76px;font-size:13px;color:var(--g1)}
 @media (max-width:420px){ .adj-grid{gap:0 12px} .fr-btns .side{padding:0 10px} }
 .chips .chip.on,.chips.sub .chip.on{background:#fff;color:#000;border-color:#fff}
+/* ---------- Phase 3: remixes and collaborators ---------- */
+.p-sub{padding:2px 16px 0 58px;font-size:13px;color:var(--g1);line-height:1.4;overflow-wrap:anywhere}
+.p-sub .link{color:#fff;font-size:13px;min-height:32px;padding:0 2px;vertical-align:baseline}
+.inv-bar{margin:8px 16px 4px;padding:10px 12px;border:1px solid var(--line2);font-size:14px}
+.inv-bar .twobtn{margin-top:8px}
+.remix-tag{position:absolute;top:10px;left:10px;display:flex;align-items:center;gap:2px;max-width:calc(100% - 20px);background:#000;border:1px solid var(--line2);padding-left:10px;font-size:13px}
+.remix-tag span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.remix-tag .icon-btn{width:40px;height:40px;flex:none}
+.pass-card{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:rgba(0,0,0,.86)}
+.pass-card[hidden]{display:none}
+.pass-card h3{margin:0;font-size:26px;font-weight:600}
+.pass-card p{margin:0 0 6px;max-width:28ch;color:var(--g1)}
+.pass-card .btn{min-width:180px}
+.rv-remix{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 0;padding:10px 12px;border:1px solid var(--line2);font-size:14px}
+.rv-remix[hidden]{display:none}
+.rv-with .btn{margin-top:6px}
+.with-list{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.with-chip{display:flex;align-items:center;gap:6px;border:1px solid var(--line2);padding-left:6px;font-size:14px}
+.with-chip .icon-btn{width:44px;height:44px}
+.tile-with{position:absolute;top:6px;right:6px;width:22px;height:22px;display:grid;place-items:center;background:#000;border-radius:2px;z-index:1}
+.tile-with svg{width:16px;height:16px}
+.act-list li.has-yn{flex-wrap:wrap;padding-bottom:10px}
+.act-yn{display:flex;gap:8px;margin-left:72px}
+.act-said{font-size:13px;color:var(--g1);min-height:44px;display:flex;align-items:center}
+.rmx .who{display:flex;align-items:center;gap:12px;background:none;border:0;color:var(--fg);text-align:left;min-height:64px;width:100%;padding:0}
+.rmx .who small{display:block;color:var(--g1);font-size:13px}
+.counter:not([hidden]) ~ .remix-tag{display:none}
+.rv-with{padding:0 16px}
+.rv-remix{margin:14px 16px 0}
+.act-list li.has-yn .act-main{flex:1 1 100%}
+.act-list li.has-yn .act-yn{margin:0 0 0 72px}

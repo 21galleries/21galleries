@@ -140,7 +140,7 @@ function resetCamUI(){ flashOff(); $("camFlash").disabled = false; $("count3").h
    Split shoots twice: take one, then take two. */
 async function shoot(){
   if (cam.busy || !cam.stream || video.readyState < 2) return;
-  const iv = SH.interval, split = SH.layout === "split", take2 = split && !!cam.take1;
+  const iv = SH.interval, split = SH.layout === "split", take2 = split && !!cam.take1, pass = SH.pass && !split, half = Math.ceil(N / 2);
   const run = { cancel: false, long: iv >= 1000, why: "" }; cam.run = run;
   cam.busy = true; $("startBtn").disabled = !run.long; $("camLib").disabled = true; $("camFlip").disabled = true; $("camFlash").disabled = true; $("camOptsBtn").disabled = true;
   $("camOpts").hidden = true; $("camAdj").hidden = true; syncAdjChips(); syncOptsBtn();
@@ -156,7 +156,7 @@ async function shoot(){
   c3.hidden = true; announce(run.long ? "Shooting " + N + " photos over " + fmtDur(iv * N) + ". Keep the phone still." : "Shooting");
   if (run.long) wakeOn();
   const counter = $("counter"); counter.hidden = false; counter.textContent = "00 / " + N;
-  const frames = [], mirror = cam.facing === "user", t0 = performance.now() + 10;
+  const frames = [], mirror = cam.facing === "user"; let t0 = performance.now() + 10;
   for (let i = 0; i < N; i++){
     await waitUntil(t0 + i * iv, run);
     if ($("cam").hidden) return quit("");
@@ -167,17 +167,30 @@ async function shoot(){
     if (run.long) shotUI(true, (i + 1) / N);
     const f = $("flash"); f.classList.remove("go"); void f.offsetWidth; f.classList.add("go");
     if (navigator.vibrate) try { navigator.vibrate(8); } catch (_){}
+    if (pass && i === half - 1){   // pass the camera: wait for the other person, count down again, then shoot the rest
+      flashOff(); counter.hidden = true;
+      if (!(await passPause(run))) return quit($("cam").hidden ? "" : run.why || "Cancelled. Nothing was kept.");
+      counter.hidden = false; flashOn();
+      for (const n of [3, 2, 1]){
+        c3.hidden = false; c3.textContent = n; announce(String(n)); await waitUntil(performance.now() + 650, run);
+        if ($("cam").hidden) return quit(""); if (run.cancel) return quit(run.why || "Cancelled. Nothing was kept.");
+      }
+      c3.hidden = true; announce("Shooting");
+      t0 = performance.now() + 10 - (i + 1) * iv;
+    }
   }
   flashOff(); wakeOff(); cam.run = null; shotUI(false);
   if (split && !take2){
     cam.take1 = frames; cam.busy = false; resetCamUI(); $("startBtn").disabled = false;
-    announce("Take one done. Now take two: press Start when you're ready."); setTimeout(() => $("startBtn").focus(), 50); return;
+    if (SH.pass) announce("Take one done. Pass the camera: your friend presses Start for take two.");
+    else announce("Take one done. Now take two: press Start when you're ready.");
+    setTimeout(() => $("startBtn").focus(), 50); return;
   }
   announce("Done. " + N + " photos.");
   await sleep(150);
   const t1 = take2 ? cam.take1 : null; cam.take1 = null; cam.busy = false; closeCam();
-  if (t1) openReview(t1, { f2: frames, mode: "auto", interval: iv });
-  else openReview(frames, { layout: SH.layout, mode: "auto", interval: iv });
+  if (t1) openReview(t1, { f2: frames, mode: "auto", interval: iv, pass: SH.pass });
+  else openReview(frames, { layout: SH.layout, mode: "auto", interval: iv, pass: SH.pass });
 }
 
 /* Photos from the library (also used when the camera is off) */
@@ -221,7 +234,7 @@ function openReview(frames, o){
   rv.start = performance.now(); rv.last = -1; rv.dirty = true; rv.bandY = .5; rv.mean = null; rv.faceJob = null;
   A.sheet = null; A.sheetKey = ""; A.clip = null; A.clipKey = ""; A.gen++;
   $("review").querySelector(".rv-panel").inert = false;
-  edReset(frames, o); edBuild(); loadMyPresets();
+  edReset(frames, o); edBuild(); loadMyPresets(); fillWith(); remixUI();
   $("review").hidden = false; document.documentElement.classList.add("locked"); $("review").scrollTop = 0;
   $("rvErr").textContent = ""; status("");
   refreshChips(); fillPlayback(); faceHint();
@@ -404,13 +417,16 @@ async function postLoop(){
     orig = await makeOriginals(a.frames, a.st, base, (i, n) => status("Saving the full-size copy… " + i + " / " + n)).catch(() => null);
     status("");
     const cp = curPresetOf(a.st);
-    const { error } = await sb.from("cam_posts").insert({
+    const { data: made, error } = await sb.from("cam_posts").insert({
       user_id: me.id, kind: "loop", path: files[0][0], poster: files[1][0], clip: files[2][0], width: W, height: H,
       caption: $("rvCapIn").value.trim().slice(0, 220), look: a.st.look, grade: subOf(a.st),
       frames: a.n, fps: a.fps, bounce: a.bounce, timing: a.timing, adjust: adjClean(a.st.adj), preset_id: cp ? cp.id : null,
-      layout: ED.layout, mode: ED.mode, interval_ms: ED.mode === "auto" && ED.interval ? ED.interval : null, orig
-    });
-    if (error) throw new Error(/10 times/.test(error.message) ? "You can post up to 10 times an hour. Try again later." : error.message);
+      layout: ED.layout, mode: ED.mode, interval_ms: ED.mode === "auto" && ED.interval ? ED.interval : null, orig, remix_of: REMIX ? REMIX.id : null
+    }).select("id").single();
+    if (error) throw new Error(error.message);   // the database's own words: "You can post up to 10 times an hour…", "This post can't be remixed."
+    if (REMIX) hit("cam_remix", "posted");
+    if (made) await tagAfterPost(made.id);
+    REMIX = null;
     hit("cam_post", a.st.look);
     if (ED.mode === "stopmotion") hit("cam_stopmotion", String(a.n));
     if (ED.mode === "auto" && ED.interval >= 1000) hit("cam_timelapse", String(ED.interval));
