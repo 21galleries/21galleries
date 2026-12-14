@@ -45,6 +45,7 @@ const IC = {
   back: '<path d="M15 5l-7 7 7 7"/>',
   plane: '<path d="M21 3 3 10.4l7.2 3.1L13.4 21z"/><path d="M21 3 10.2 13.5"/>',
   people: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c.6-3.4 3-5.3 6-5.3s5.4 1.9 6 5.3"/><path d="M15.2 5.6a3 3 0 0 1 0 5.8M17.6 14.6c1.8.7 3 2.4 3.4 4.9"/>',
+  pin: '<path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/>',
   muted: '<path d="M6.5 16.5V11a5.5 5.5 0 0 1 9.4-3.9M17.5 11v5.5l1.5 1.5H9M10 20.5a2 2 0 0 0 4 0M4 4l16 16"/>'
 };
 const sleep = ms => new Promise(r => setTimeout(r, ms));

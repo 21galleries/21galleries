@@ -802,13 +802,18 @@ async function renderProfile(username){
   if (prof && me && prof.id === me.id) Object.assign(me, prof);
   if (!prof){ const e = el("div", "empty"); e.append(el("h2", "", "No one goes by @" + username + " here.")); main.appendChild(e); return; }
   const TILE = "id, kind, path, poster, fps, bounce, frames, timing, look, grade, caption, like_count, created_at, user_id";
-  const [{ data: posts }, { data: cols }] = await Promise.all([
+  const pins = (Array.isArray(prof.pins) ? prof.pins : []).slice(0, PIN_MAX);
+  const [{ data: posts }, { data: cols }, colls, { data: pinned }] = await Promise.all([
     sb.from("cam_posts").select(TILE).eq("user_id", prof.id).eq("hidden", false).order("created_at", { ascending: false }).limit(90),
     // posts they're a collaborator on (they accepted) show on their profile too
-    sb.from("cam_collabs").select("post:cam_posts!cam_collabs_post_id_fkey(" + TILE + ", cam_profiles!cam_posts_user_id_fkey(username))").eq("user_id", prof.id).eq("status", "accepted").limit(90)
+    sb.from("cam_collabs").select("post:cam_posts!cam_collabs_post_id_fkey(" + TILE + ", cam_profiles!cam_posts_user_id_fkey(username))").eq("user_id", prof.id).eq("status", "accepted").limit(90),
+    loadCollections(prof.id),
+    pins.length ? sb.from("cam_posts").select(TILE).in("id", pins).eq("user_id", prof.id).eq("hidden", false) : Promise.resolve({ data: [] })
   ]);
-  const list = (posts || []).concat((cols || []).map(c => c.post).filter(p => p && !p.hidden).map(p => Object.assign(p, { by: p.cam_profiles && p.cam_profiles.username })))
-    .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 90);
+  // pinned posts go first, in the order they were pinned, with a pin mark
+  const pinList = pins.map(id => (pinned || []).find(p => p.id === id)).filter(Boolean).map(p => Object.assign(p, { pinned: true }));
+  const list = pinList.concat((posts || []).filter(p => !pins.includes(p.id)).concat((cols || []).map(c => c.post).filter(p => p && !p.hidden).map(p => Object.assign(p, { by: p.cam_profiles && p.cam_profiles.username })))
+    .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 90 - pinList.length));
   const blocked = me && me.id !== prof.id ? await isBlocked(prof.id) : false;
   if (me && me.id !== prof.id) await markFollowing([prof.id]);
   const head = el("section", "prof"), top = el("div", "prof-top"), who = el("div", "prof-who"), stats = el("div", "stats");
@@ -834,6 +839,8 @@ async function renderProfile(username){
   const tabs = el("div", "ftabs ptabs three"); tabs.setAttribute("role", "group"); tabs.setAttribute("aria-label", "Show");
   const body = el("div");
   [["posts", "Posts"], ["reposts", "Reposts"], ["looks", "Looks"]].forEach(([k, label]) => { const b = btn("", "", () => show(k)); b.dataset.ptab = k; b.appendChild(el("span", "", label)); tabs.appendChild(b); });
+  const mineP = !!(me && me.id === prof.id);
+  if (colls && (colls.length || mineP) && !blocked) main.appendChild(collectionRow(prof, colls, mineP));
   main.append(tabs, body);
   let shown = 0;
   const show = async k => {
@@ -862,7 +869,8 @@ function postGrid(list){
   list.forEach(p => {
     const item = el("div"); item.setAttribute("role", "listitem"); item.style.display = "contents";
     const tile = btn("tile"); item.appendChild(tile);
-    tile.setAttribute("aria-label", "Open post" + (p.by ? " by @" + p.by + ", a collab" : "") + ": " + lookName(p.look, p.grade) + (p.caption ? ", " + p.caption : ""));
+    tile.setAttribute("aria-label", (p.pinned ? "Pinned. " : "") + "Open post" + (p.by ? " by @" + p.by + ", a collab" : p.from ? " by @" + p.from : "") + ": " + lookName(p.look, p.grade) + (p.caption ? ", " + p.caption : ""));
+    if (p.pinned){ const t = el("span", "tile-pin"); t.appendChild(icon(IC.pin)); t.setAttribute("aria-hidden", "true"); tile.appendChild(t); }
     if (p.by){ const t = el("span", "tile-with"); t.appendChild(icon(IC.people)); t.setAttribute("aria-hidden", "true"); tile.appendChild(t); }
     const im = el("img"); im.src = MEDIA + (p.poster || p.path); im.alt = ""; im.loading = "lazy"; tile.appendChild(im);
     let L = null;

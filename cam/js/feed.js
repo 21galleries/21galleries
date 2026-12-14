@@ -5,7 +5,7 @@
    Accounts
    =================================================================== */
 let me = null;
-const ME_COLS = "id, username, bio, avatar, follower_count, following_count, created_at, member_no, remix_off";
+const ME_COLS = "id, username, bio, avatar, follower_count, following_count, created_at, member_no, remix_off, pins";
 const PROF_COLS = ME_COLS + ", banner, banner_kind, banner_poster, banner_post_id, banner_focus, banner_post:cam_posts!cam_profiles_banner_post_id_fkey(id, kind, path, poster, fps, bounce, frames, timing, user_id)";
 async function loadMe(){
   const { data } = await sb.auth.getSession();
@@ -290,6 +290,8 @@ function postMenu(p, art){
     add("Share", () => share(p, (p.cam_profiles || {}).username || ""));
     const mine = me && me.id === p.user_id, col = me && (p.collabs || []).find(c => c.user_id === me.id && c.status === "accepted");
     if (canRemix(p)) add("Remix", () => remixPost(p));
+    if (mine) add(isPinned(p) ? "Unpin from profile" : "Pin to profile", () => setPin(p, !isPinned(p)));
+    if (canCollect(p)) add("Add to collection", () => addToCollection(p));
     if (mine){
       add("Collaborators", () => collabSheet(p));
       add(p.remix_off ? "Allow remixes" : "Turn off remixes", () => setPostRemix(p, !p.remix_off));

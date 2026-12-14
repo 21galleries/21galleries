@@ -2,7 +2,7 @@
 "use strict";
 
 /* ===================================================================
-   Routes: #feed, #camera, #me, #u/<name>, #p/<id>, #p/<id>/c/<comment id>, #messages, #messages/<id>, #activity
+   Routes: #feed, #camera, #me, #u/<name>, #c/<collection id>, #p/<id>, #p/<id>/c/<comment id>, #messages, #messages/<id>, #activity
    =================================================================== */
 let current = "feed";
 function go(r){ if (location.hash !== "#" + r) location.hash = r; else route(); }
@@ -23,6 +23,7 @@ function route(){
   else if (h.startsWith("messages/")) renderChat(h.slice(9));
   else if (h === "me") renderProfile(null);
   else if (h.startsWith("u/")) renderProfile(h.slice(2));
+  else if (/^c\/\d+$/.test(h)) renderCollection(+h.slice(2));
   else if (h.startsWith("p/")){ const m = h.match(/^p\/(\d+)(?:\/c\/(\d+))?$/); renderPost(m ? +m[1] : 0, m && m[2] ? +m[2] : 0); }
   else renderFeed();
 }
