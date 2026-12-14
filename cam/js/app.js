@@ -1,0 +1,60 @@
+/* 21 Cam: app.js (plain script; files share one global scope, loaded in order by index.html) */
+"use strict";
+
+/* ===================================================================
+   Routes: #feed, #camera, #me, #u/<name>, #p/<id>, #p/<id>/c/<comment id>, #messages, #messages/<id>, #activity
+   =================================================================== */
+let current = "feed";
+function go(r){ if (location.hash !== "#" + r) location.hash = r; else route(); }
+function route(){
+  const h = decodeURIComponent(location.hash.slice(1)) || "feed";
+  document.querySelectorAll(".nav-tab").forEach(b => {
+    const on = (b.dataset.go === "me" && (h === "me" || (me && h === "u/" + me.username))) || (b.dataset.go === "feed" && (h === "feed" || h === "search" || h.startsWith("p/")));
+    if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
+  if (h === "camera"){ if ($("review").hidden && $("cam").hidden) openCam(); return; }
+  if (!$("cam").hidden) closeCam();
+  if (!$("review").hidden) closeReview();
+  backTo = h; current = h;
+  window.scrollTo(0, 0);
+  if (h === "search") renderSearch();
+  else if (h === "messages") renderInbox();
+  else if (h === "activity") renderActivity();
+  else if (h.startsWith("messages/")) renderChat(h.slice(9));
+  else if (h === "me") renderProfile(null);
+  else if (h.startsWith("u/")) renderProfile(h.slice(2));
+  else if (h.startsWith("p/")){ const m = h.match(/^p\/(\d+)(?:\/c\/(\d+))?$/); renderPost(m ? +m[1] : 0, m && m[2] ? +m[2] : 0); }
+  else renderFeed();
+}
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-go]"); if (!b) return; e.preventDefault(); go(b.dataset.go); });
+window.addEventListener("hashchange", route);
+
+/* camera + review controls */
+const leave = () => go(backTo && backTo !== "camera" ? backTo : "feed");
+$("startBtn").addEventListener("click", shoot);
+$("camClose").addEventListener("click", leave);
+$("camFlash").addEventListener("click", () => {
+  if (!cam.flash && cam.facing !== "user" && cam.stream && !hasTorch()){ toast("This browser can't turn on the back camera's flash."); return; }
+  cam.flash = !cam.flash; flashUI(); announce(cam.flash ? "Flash on" : "Flash off");
+});
+$("camFlip").addEventListener("click", () => { cam.facing = cam.facing === "user" ? "environment" : "user"; startStream(); });
+$("camLib").addEventListener("click", () => $("libFile").click());
+$("libFile").addEventListener("change", e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; fromLibrary(f); });
+swipe($("stage")); swipe($("rvMedia"));
+$("stageIn").addEventListener("keydown", e => { if (e.key === "ArrowRight"){ e.preventDefault(); stepLook(1); } if (e.key === "ArrowLeft"){ e.preventDefault(); stepLook(-1); } });
+$("rvCapIn").addEventListener("input", e => { $("rvCount").textContent = e.target.value.length + " / 220"; });
+$("rvRetake").addEventListener("click", () => { closeReview(); if (location.hash === "#camera") openCam(); else go("camera"); });
+$("rvClose").addEventListener("click", () => confirmSheet("Discard this post?", "Your 21 photos will be thrown away.", "Discard", () => { closeReview(); leave(); }));
+$("rvSave").addEventListener("click", save);
+$("rvPost").addEventListener("click", postLoop);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden){ if (cam.stream && !cam.busy) stopStream(); }
+  else if (!$("cam").hidden && !cam.stream && $("camMsg").hidden) startStream();
+});
+
+hit("cam_view");
+sb.auth.onAuthStateChange(ev => { if (ev === "SIGNED_OUT"){ me = null; following.clear(); reposted.clear(); dmBlocked.clear(); dmStop(); } });
+$("dmBtn").addEventListener("click", async () => { if (!me && !(await authSheet("Sign up to send and receive messages."))) return; go("messages"); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && me){ refreshUnread(true); refreshActivity(true); } });
+loadMe().catch(() => {}).finally(route);
+window.__cam = { richText, following, get me(){ return me; }, S, P, cam, rv, A, ensureAssets, pickMime, render, fromLibrary, openReview, loadFaces, loadLut, lutId, ensureFaces, frameOpts, needFaces, findSpots, LUTS, get FL(){ return FL; }, get flNote(){ return flNote; }, GL };
