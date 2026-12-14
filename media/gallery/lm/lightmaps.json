@@ -1,0 +1,39 @@
+{
+ "fountain": {
+  "max": 19.3659,
+  "sizes": [
+   1024
+  ]
+ },
+ "visit": {
+  "max": 7.69922,
+  "sizes": [
+   1024
+  ]
+ },
+ "theater_house": {
+  "max": 2.45675,
+  "sizes": [
+   2048,
+   1024
+  ]
+ },
+ "theater_aux": {
+  "max": 1,
+  "sizes": [
+   2048,
+   1024
+  ],
+  "channels": {
+   "step": 1.63637,
+   "screen": 1.60353
+  }
+ },
+ "hall": {
+  "max": 34.875,
+  "sizes": [
+   2048,
+   1024
+  ]
+ }
+}

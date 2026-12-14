@@ -1,13 +1,13 @@
 """Build the redesigned site page.
 Takes the works list (photos, films, prints and their Stripe links) from the existing build,
 and puts it into the new layout with the reel, tabs, the 3D room and the theater."""
-import pathlib, re, subprocess
+import pathlib, re, subprocess, sys
 
 HERE = pathlib.Path(__file__).parent
 ORIG = (pathlib.Path(__file__).parent / 'index.orig.html').read_text()
 
 # the works list, with images inline, from the old build
-subprocess.run(['python3', str(HERE / 'build.py')], check=True, stdout=subprocess.DEVNULL)
+subprocess.run([sys.executable, str(HERE / 'build.py')], check=True, stdout=subprocess.DEVNULL)
 old = (HERE / 'dist' / 'index.html').read_text()
 a = old.index('/* ===== Prints.')
 b = old.index('\n];', old.index('const WORKS = [')) + 3

@@ -1,8 +1,11 @@
 
-<div class="g3d" id="g3d" role="application" aria-label="Walkable gallery. Arrow keys walk and turn. Enter opens the piece you are standing at. Escape steps outside to the rest of the site.">
+<div class="g3d" id="g3d" role="application" aria-label="Walkable gallery. Arrow keys walk and turn. Enter opens the piece you are standing at. M opens the map. Escape steps outside to the rest of the site.">
   <canvas id="g3dCanvas" tabindex="0"></canvas>
-  <div class="g3d-load" id="g3dLoad"><p>Hanging the work…</p></div>
-  <div class="g3d-top"><span class="g3d-name">21 Galleries</span><span class="g3d-acts"><button type="button" class="g3d-alert g3d-fov" id="g3dFov" title="Change how wide you see">View: Normal</button><a class="g3d-alert g3d-out" href="#drops">Drop alerts</a><a class="g3d-exit" href="#top">Step outside</a></span></div>
+  <div class="g3d-load" id="g3dLoad"><div class="g3d-load-in"><p>Hanging the work…</p><div class="g3d-prog" role="progressbar" aria-label="Loading the gallery" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="g3dBar"></i></div><span id="g3dPct" aria-hidden="true">0%</span></div></div>
+  <div class="g3d-flat" id="g3dFlat" hidden></div>
+  <p class="sr-only" id="g3dSay" aria-live="polite"></p><p class="sr-only" id="g3dHere" aria-live="polite"></p>
+  <div class="g3d-top"><span class="g3d-name">21 Galleries</span><span class="g3d-acts"><button type="button" class="g3d-alert g3d-vr" id="g3dVR" hidden>Enter VR</button><button type="button" class="g3d-alert" id="g3dMap" aria-label="Map">Map</button><button type="button" class="g3d-alert" id="g3dSound" aria-pressed="true">Sound on</button><button type="button" class="g3d-alert g3d-fov" id="g3dFov" title="How wide you see, and quality" aria-haspopup="true">View: Normal</button><a class="g3d-alert g3d-out" href="#drops">Drop alerts</a><a class="g3d-exit" href="#top">Step outside</a></span></div>
+  <div class="g3d-view" id="g3dView" hidden role="group" aria-label="View settings"></div>
   <div class="g3d-hint" id="g3dHint">Push the stick to walk. Drag to look around. Tap a piece to walk up to it.</div>
   <div class="g3d-stick" id="g3dStick" aria-hidden="true"><div class="g3d-knob" id="g3dKnob"></div></div>
   <button type="button" class="g3d-chip right" id="g3dChip" hidden></button>

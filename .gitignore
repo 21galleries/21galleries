@@ -1,0 +1,6 @@
+# Original 3D source models (Polycam downloads): never publish these
+src/models/source/
+# Blender build intermediates and downloaded source textures (re-made by the scripts in src/models)
+src/models/work/
+# Python caches
+__pycache__/
