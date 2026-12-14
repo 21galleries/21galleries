@@ -1,0 +1,70 @@
+
+<div class="g3d" id="g3d" role="application" aria-label="Walkable gallery. Arrow keys walk and turn. Enter opens the piece you are standing at. Escape steps outside to the rest of the site.">
+  <canvas id="g3dCanvas" tabindex="0"></canvas>
+  <div class="g3d-load" id="g3dLoad"><p>Hanging the work…</p></div>
+  <div class="g3d-top"><span class="g3d-name">21 Galleries</span><span class="g3d-acts"><button type="button" class="g3d-alert g3d-fov" id="g3dFov" title="Change how wide you see">View: Normal</button><a class="g3d-alert g3d-out" href="#drops">Drop alerts</a><a class="g3d-exit" href="#top">Step outside</a></span></div>
+  <div class="g3d-hint" id="g3dHint">Push the stick to walk. Drag to look around. Tap a piece to walk up to it.</div>
+  <div class="g3d-stick" id="g3dStick" aria-hidden="true"><div class="g3d-knob" id="g3dKnob"></div></div>
+  <button type="button" class="g3d-chip right" id="g3dChip" hidden></button>
+  <div class="th-ui th-prompt" id="thPrompt" hidden role="dialog" aria-label="Theater">
+    <p class="th-big">Welcome to the theater.</p>
+    <p>Take a seat to pick a film.</p>
+    <div class="th-row"><button type="button" class="th-btn th-main" id="thSit">Sit down</button><button type="button" class="th-btn" id="thNot">Not now</button></div>
+  </div>
+  <div class="th-ui th-menu" id="thMenu" hidden role="group" aria-label="Pick a film">
+    <div class="th-pick">
+      <button type="button" class="th-arrow" id="thPrev" aria-label="Previous film">‹</button>
+      <div class="th-now"><b id="thTitle"></b><span id="thLine"></span></div>
+      <button type="button" class="th-arrow" id="thNext" aria-label="Next film">›</button>
+    </div>
+    <div class="th-row"><button type="button" class="th-btn th-main" id="thPlay">Play</button><button type="button" class="th-btn" id="thShuffle">Shuffle</button><button type="button" class="th-btn th-quiet" id="thStand">Stand up</button></div>
+    <p class="th-turn" id="thTurn" hidden>Turn your phone sideways for a bigger screen.</p>
+  </div>
+  <div class="th-ui th-ctrl" id="thCtrl" hidden role="group" aria-label="Film controls">
+    <button type="button" class="th-btn" id="thPause">Pause</button><button type="button" class="th-btn" id="thBack">Films</button><button type="button" class="th-btn th-quiet" id="thExit">Exit theater</button>
+  </div>
+  <div class="th-ui th-end" id="thEnd" hidden role="dialog" aria-label="Film finished">
+    <p class="th-big" id="thEndMsg">Thanks for watching.</p>
+    <div class="th-row"><button type="button" class="th-btn th-main" id="thAgain">Watch again</button><button type="button" class="th-btn" id="thAnother">Choose another film</button><button type="button" class="th-btn th-quiet" id="thLeave">Exit theater</button></div>
+    <a class="th-link" id="thLink" target="_blank" rel="noopener" hidden></a>
+  </div>
+  <div class="g3d-toast" id="g3dToast" hidden><a id="g3dToastLink" target="_blank" rel="noopener"></a></div>
+</div>
+<script>/* the page comes first; a link to #gallery opens the room straight away */
+if (location.hash === "#gallery" || /[?&]room=/.test(location.search)) document.documentElement.style.overflow = "hidden"; else document.getElementById("g3d").hidden = true;</script>
+<!-- purchase panel -->
+<dialog id="buy" aria-labelledby="buyTitle">
+  <div class="buy-in">
+    <img id="buyImg" alt="">
+    <div class="buy-body">
+      <h3 id="buyTitle"></h3>
+      <p class="buy-line" id="buyLine"></p>
+      <div class="buy-finish" id="buyFinish" role="group" aria-label="Print or framed"></div>
+      <p class="buy-note" id="buyNote">Matte paper print, made to order. Plus $5 shipping, US only.</p>
+      <div class="buy-sizes" id="buySizes" role="group" aria-label="Print size"></div>
+      <a class="btn buy-go" id="buyGo" target="_blank" rel="noopener">Checkout</a>
+      <button type="button" class="buy-wall" id="buyWall">See it on your wall</button>
+      <p class="buy-soon" id="buySoon" hidden>Checkout opens soon. To reserve one now, message <a href="https://www.instagram.com/21galleries__/" target="_blank" rel="noopener">@21galleries__</a> on Instagram or email <a href="mailto:21galleriescontact@gmail.com">21galleriescontact@gmail.com</a>.</p>
+      <p class="buy-test" id="buyTest" hidden>Practice checkout. No real payment is taken.</p>
+      <button type="button" class="buy-close" id="buyClose">Close</button>
+    </div>
+  </div>
+</dialog>
+<dialog id="wallView" aria-labelledby="wallTitle">
+  <div class="wall-in">
+    <div class="wall-stage" id="wallStage"><p class="wall-load" id="wallLoad">Loading the print…</p></div>
+    <div class="wall-side">
+      <h3 id="wallTitle">See it on your wall</h3>
+      <p class="wall-sub" id="wallSub"></p>
+      <button type="button" class="btn wall-ar" id="wallAR" hidden>Open camera</button>
+      <p class="wall-tip" id="wallTip" hidden>Point your phone at a wall, then tap to place it. It shows at its real size.</p>
+      <div class="wall-qr" id="wallQR" hidden>
+        <div id="wallQRImg" aria-hidden="true"></div>
+        <p>Scan with your phone camera to see this print on your wall at real size.</p>
+      </div>
+      <p class="wall-tip" id="wallNoAR" hidden>This phone can't show it on the wall, but you can turn the print around here.</p>
+      <button type="button" class="btn wall-ar" id="wallCopy" hidden>Copy link</button>
+      <button type="button" class="buy-close" id="wallClose">Close</button>
+    </div>
+  </div>
+</dialog>

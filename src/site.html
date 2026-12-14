@@ -1,0 +1,217 @@
+<a class="skip" href="#panels">Skip to the work</a>
+
+<header class="top" id="top">
+  <div class="top-in">
+    <a class="logo" href="#home" aria-label="21 Galleries, back to the start">21 Galleries</a>
+    <div class="tabs" role="tablist" aria-label="Sections">
+      <button type="button" role="tab" id="tab-work" aria-controls="work" aria-selected="true">Work</button>
+      <button type="button" role="tab" id="tab-shop" aria-controls="shop" aria-selected="false" tabindex="-1">Shop</button>
+      <button type="button" role="tab" id="tab-make" aria-controls="make" aria-selected="false" tabindex="-1">Make a room</button>
+      <button type="button" role="tab" id="tab-hire" aria-controls="hire" aria-selected="false" tabindex="-1">Work with me</button>
+      <button type="button" role="tab" id="tab-about" aria-controls="about" aria-selected="false" tabindex="-1">About</button>
+    </div>
+    <a class="b b-line b-small walk-btn" href="#gallery">Walk the gallery</a>
+  </div>
+</header>
+
+<section class="hero" id="home" aria-label="Reel">
+  <video class="reel" id="reel" muted loop playsinline preload="none" poster="media/reel-poster.jpg" aria-hidden="true" tabindex="-1"></video>
+  <div class="tint" id="tint" aria-hidden="true"></div>
+  <div class="hero-in">
+    <h1 class="vh">21 Galleries: music videos, short films and photographs, made in Los Angeles</h1>
+    <nav class="hero-nav" aria-label="Where to go">
+      <a href="#work" data-tab="work"><span>Films and photos</span><i aria-hidden="true">→</i></a>
+      <a href="#shop" data-tab="shop"><span>Shop</span><i aria-hidden="true">→</i></a>
+      <a href="#hire" data-tab="hire"><span>Work with me</span><i aria-hidden="true">→</i></a>
+      <a href="#make" data-tab="make"><span>Make your own room</span><i aria-hidden="true">→</i></a>
+      <a href="#gallery"><span>Walk the 3D gallery</span><i aria-hidden="true">→</i></a>
+      <a href="cam/" class="cam-link"><span><b>21 Cam</b></span><i aria-hidden="true">↗</i></a>
+    </nav>
+  </div>
+  <button type="button" class="reel-toggle" id="reelToggle" aria-pressed="false">Pause reel</button>
+</section>
+
+<main id="panels">
+
+  <section class="panel p-work" id="work" role="tabpanel" aria-labelledby="tab-work" tabindex="-1">
+    <div class="p-head">
+      <h2>Work</h2>
+      <p>Tap a frame to watch or look closer. Every film also plays in the theater inside the 3D gallery.</p>
+    </div>
+    <div class="wall" id="wall"></div>
+  </section>
+
+  <section class="panel p-shop" id="shop" role="tabpanel" aria-labelledby="tab-shop" tabindex="-1" hidden>
+    <div class="p-head">
+      <h2>Shop</h2>
+      <p>Everything is made to order and ships in the US. Shipping is $5, or $10 for framed prints.</p>
+    </div>
+    <nav class="shop-nav" aria-label="In the shop"><a href="#s-prints" data-jump="s-prints">Prints</a><a href="#s-puzzles" data-jump="s-puzzles">Puzzles</a><a href="#s-stills" data-jump="s-stills">Film stills</a><a href="#club" data-jump="club">Print Club</a></nav>
+
+    <section class="s-block" id="s-prints" aria-labelledby="h-prints">
+      <div class="s-head"><h3 id="h-prints">Prints</h3><p>Matte prints. 8 × 10 in for $30, 12 × 18 in for $45. Framed from $65.</p></div>
+      <div class="shop" id="shopGrid" role="list" aria-label="Prints for sale"></div>
+      <p class="shop-hint" aria-hidden="true">Swipe for more prints.</p>
+    </section>
+
+    <section class="s-block" id="s-puzzles" aria-labelledby="h-puzzles">
+      <div class="s-head"><h3 id="h-puzzles">Puzzles</h3><p>Every photo as a jigsaw puzzle. 252 pieces for $35, 520 pieces for $45.</p></div>
+      <div class="shop puzzles" id="puzzleGrid" role="list" aria-label="Puzzles for sale"></div>
+      <p class="shop-hint" aria-hidden="true">Swipe for more puzzles.</p>
+    </section>
+
+    <section class="s-block" id="s-stills" aria-labelledby="h-stills">
+      <div class="s-head"><h3 id="h-stills">Film stills</h3><p>Frames from my films, printed 14 × 11 in with the moment they come from. $35.</p></div>
+      <div id="stillSets"></div>
+    </section>
+
+    <div class="drops club" id="club">
+      <div class="drops-text">
+        <h3>Print Club</h3>
+        <p>A new 8 × 10 print in the mail every season, picked by me. $25 every 3 months, shipping included. Cancel anytime by emailing me.</p>
+      </div>
+      <div class="club-go"><a class="b" id="clubJoin" href="https://buy.stripe.com/dRm6oHdji7964ZKaWP7bW0K" target="_blank" rel="noopener">Join the Print Club</a><span>$25 / 3 months</span></div>
+    </div>
+    <div class="drops" id="drops">
+      <div class="drops-text">
+        <h3>Get the next drop</h3>
+        <p>New prints come out in small numbered runs. Leave your email and I'll tell you when the next one opens.</p>
+      </div>
+      <form class="f-drop" id="dropForm" name="drops" method="POST" action="https://formspree.io/f/maeoovzq">
+        <input type="hidden" name="_subject" value="New drop sign-up">
+        <input type="hidden" name="type" value="Drop alert sign-up">
+        <p class="trap" hidden><label>Leave this empty <input name="_gotcha" tabindex="-1" autocomplete="off"></label></p>
+        <label class="f-label" for="dropEmail">Email</label>
+        <div class="f-row">
+          <input class="f-in" id="dropEmail" type="email" name="email" required placeholder="you@email.com" autocomplete="email">
+          <button class="b b-solid" type="submit">Notify me</button>
+        </div>
+        <p class="f-fine">Only emails about new drops. Reply "unsubscribe" any time to stop them.</p>
+        <p class="f-msg" id="dropMsg" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+
+  <section class="panel p-make" id="make" role="tabpanel" aria-labelledby="tab-make" tabindex="-1" hidden>
+    <div class="p-head">
+      <h2>Make a room</h2>
+      <p>Hang up to 6 of your best photos in your own room in the 3D gallery, and get a link to share it. Pick one to hang on the visitor wall too.</p>
+    </div>
+    <div class="make-grid">
+      <form class="f-make" id="makeForm" novalidate>
+        <p class="trap" hidden><label>Leave this empty <input name="_gotcha" tabindex="-1" autocomplete="off"></label></p>
+        <div class="f-two">
+          <div><label class="f-label" for="mkOwner">Your name or @handle</label>
+          <input class="f-in" id="mkOwner" maxlength="40" required autocomplete="nickname" placeholder="@yourname"></div>
+          <div><label class="f-label" for="mkTitle">Name your room</label>
+          <input class="f-in" id="mkTitle" maxlength="60" required placeholder="Summer in Oakland"></div>
+        </div>
+        <div class="drop-zone" id="mkDrop">
+          <input type="file" id="mkFiles" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/*" multiple>
+          <label for="mkFiles" class="b b-line">Choose photos</label>
+          <span class="dz-note" id="mkCount">Up to 6 photos. Location data is removed before upload.</span>
+        </div>
+        <ol class="mk-list" id="mkList" aria-label="Your photos"></ol>
+        <label class="f-check"><input type="checkbox" id="mkRights" required> These are my photos, and 21 Galleries can show them on this site.</label>
+        <button class="b b-solid f-send" type="submit" id="mkSend">Send my room</button>
+        <p class="f-fine">Every room is checked before it goes up, usually within a day.</p>
+        <p class="f-msg" id="mkMsg" role="status" aria-live="polite"></p>
+      </form>
+      <div class="mk-done" id="mkDone" hidden tabindex="-1">
+        <h3>Your room is in.</h3>
+        <p>It goes live once it's approved. This will be your link:</p>
+        <div class="f-row"><input class="f-in" id="mkLink" readonly><button class="b b-line" type="button" id="mkCopy">Copy link</button></div>
+        <p class="f-fine">Save it now. It opens your room in the 3D gallery as soon as it's approved.</p>
+        <button class="b b-line" type="button" id="mkAgain">Make another room</button>
+      </div>
+      <aside class="wall2d">
+        <h3>On the visitor wall</h3>
+        <div class="wall2d-grid" id="wall2d"><p class="f-fine">No photos yet. Yours could be the first.</p></div>
+        <a class="b b-line b-small" href="#gallery">Walk to the visitor wall</a>
+      </aside>
+    </div>
+  </section>
+
+  <section class="panel p-hire" id="hire" role="tabpanel" aria-labelledby="tab-hire" tabindex="-1" hidden>
+    <div class="hire-grid">
+      <div class="hire-left">
+        <h2>Work with me</h2>
+        <p class="hire-lead">Tell me what you're making. I'll reply by email with ideas and a price.</p>
+        <ul class="svc">
+          <li><b>Creative direction for rollouts</b></li>
+          <li><b>Music videos</b></li>
+          <li><b>Websites and 3D animation</b><span>I can create your website. It can be fully 3D, or half 3D and half flat.</span></li>
+          <li><b>Photo and content days</b></li>
+          <li><b>Editing</b></li>
+        </ul>
+        <p class="hire-alt">Rather message? <a href="https://www.instagram.com/21galleries__/" target="_blank" rel="noopener">@21galleries__ on Instagram</a> or <a href="mailto:21galleriescontact@gmail.com">21galleriescontact@gmail.com</a></p>
+      </div>
+      <form class="f-ask" id="askForm" name="inquiry" method="POST" action="https://formspree.io/f/maeoovzq">
+        <input type="hidden" name="_subject" value="New project inquiry">
+        <input type="hidden" name="type" value="Project inquiry">
+        <p class="trap" hidden><label>Leave this empty <input name="_gotcha" tabindex="-1" autocomplete="off"></label></p>
+        <h3>Your project</h3>
+        <div class="f-two">
+          <div><label class="f-label" for="askName">Name or artist name</label>
+          <input class="f-in" id="askName" name="name" required autocomplete="name"></div>
+          <div><label class="f-label" for="askEmail">Email</label>
+          <input class="f-in" id="askEmail" type="email" name="email" required autocomplete="email"></div>
+        </div>
+        <fieldset class="f-pick">
+          <legend class="f-label">What do you need?</legend>
+          <label><input type="checkbox" name="services" value="Creative direction"> Creative direction</label>
+          <label><input type="checkbox" name="services" value="Music video"> Music video</label>
+          <label><input type="checkbox" name="services" value="Website or 3D animation"> Website or 3D animation</label>
+          <label><input type="checkbox" name="services" value="Photo or content day"> Photo or content day</label>
+          <label><input type="checkbox" name="services" value="Editing"> Editing</label>
+        </fieldset>
+        <div class="f-two">
+          <div><label class="f-label" for="askBudget">Budget</label>
+          <select class="f-in" id="askBudget" name="budget">
+            <option value="Not sure yet">Not sure yet</option>
+            <option>Under $500</option>
+            <option>$500 to $1,500</option>
+            <option>$1,500 to $5,000</option>
+            <option>Over $5,000</option>
+          </select></div>
+          <div><label class="f-label" for="askWhen">When do you need it?</label>
+          <input class="f-in" id="askWhen" name="timeline" placeholder="A date, or roughly when"></div>
+        </div>
+        <label class="f-label" for="askMsg">The idea</label>
+        <textarea class="f-in" id="askMsg" name="message" rows="4" required placeholder="The song or project, links, references, anything that helps"></textarea>
+        <button class="b b-solid f-send" type="submit">Send</button>
+        <p class="f-msg" id="askMsg2" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+
+  <section class="panel p-about" id="about" role="tabpanel" aria-labelledby="tab-about" tabindex="-1" hidden>
+    <div class="about-grid">
+      <div class="about-text">
+        <h2>About</h2>
+        <p class="about-lead">Director, writer, editor.</p>
+        <p>From Northern California, now in Los Angeles. I make short films and shoot, direct and edit media for artists.</p>
+        <h3>Contact</h3>
+        <div class="about-links">
+          <a class="b b-solid" href="https://www.instagram.com/21galleries__/" target="_blank" rel="noopener">Instagram</a>
+          <a class="b b-line" href="mailto:21galleriescontact@gmail.com">21galleriescontact@gmail.com</a>
+        </div>
+      </div>
+      <figure class="about-pic">
+        <img src="CHESS_SRC" alt="A black and white chessboard where the pawns are cut-out people from a 1950s theater audience in 3D glasses, plus a dancer silhouette" loading="lazy">
+      </figure>
+    </div>
+  </section>
+
+</main>
+
+<div class="foot-wrap"><footer class="foot">
+  <span>© 21 Galleries, Los Angeles</span>
+  <span class="foot-links"><a href="#shop" data-tab="shop" data-focus="dropEmail">Drop alerts</a><a href="https://www.instagram.com/21galleries__/" target="_blank" rel="noopener">Instagram</a><a href="mailto:21galleriescontact@gmail.com">Email</a></span>
+</footer></div>
+
+<dialog id="viewer" aria-label="Full view">
+  <div class="stage" id="stage"></div>
+  <div class="vbar"><div><b id="vTitle"></b><span id="vLine"></span></div><div class="vact"><a id="vLink" target="_blank" rel="noopener" hidden></a><button type="button" class="vbuy" id="vBuy" hidden>Buy print</button><button type="button" id="vClose">Close</button></div></div>
+  <p class="vdesc" id="vDesc" hidden></p>
+</dialog>
