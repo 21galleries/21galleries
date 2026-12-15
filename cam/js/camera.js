@@ -22,7 +22,7 @@ function fillChips(row, sub){
   const sel = row.querySelector('[aria-pressed="true"]');
   if (sel && row.offsetParent){ const r = row.getBoundingClientRect(), s = sel.getBoundingClientRect(); if (s.left < r.left + 16 || s.right > r.right - 16) row.scrollBy({ left: s.left - r.left - (r.width - s.width) / 2, behavior: "smooth" }); }
 }
-function refreshChips(){ fillChips($("camLooks"), $("camSub")); fillChips($("rvLooks"), $("rvSub")); syncLock(); }
+function refreshChips(){ fillChips($("camLooks"), $("camSub")); fillChips($("rvLooks"), $("rvSub")); }
 function setLook(id){ S.look = id; changed(); }
 function stepLook(dir){ const L = visibleLooks(), i = L.findIndex(l => l.id === S.look); setLook(L[(i + dir + L.length) % L.length].id); announce(lookName(S.look, subOf(S))); }
 function changed(){
@@ -398,8 +398,6 @@ function download(file){
 async function postLoop(){
   const b = $("rvPost"); if (b.disabled) return;
   $("rvErr").textContent = "";
-  const lk = lockedNow();
-  if (lk){ $("rvErr").textContent = lk.name + " is in the " + lk.pack.name + " pack. Unlock it, or pick another look."; const ub = document.querySelector("#rvLock .lk-btn"); if (ub) ub.focus(); return; }
   if (!(await needMe("Sign up to post."))) return;
   busy(b, "Posting…");
   const uploaded = [], panel = $("review").querySelector(".rv-panel"); let orig = null;

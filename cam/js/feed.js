@@ -45,9 +45,10 @@ function sheet(title, build){
 function rulesSheet(){
   sheet("Community rules", (card, close) => {
     const ol = el("ol", "rules");
-    ["Post things you shot yourself.", "No nudity or sexual content.", "No hate, harassment, threats or bullying.", "No violence, gore or anything dangerous.", "No spam, scams or ads.", "Be kind in the comments.", "In messages too: no harassment, spam or unwanted sexual messages."].forEach(t => ol.appendChild(el("li", "", t)));
+    ["Post things you shot yourself.", "No nudity or sexual content.", "No hate, harassment, threats or bullying.", "No violence, gore or anything dangerous.", "No spam, scams or ads.", "Be kind in the comments.", "In messages too: no harassment, spam or unwanted sexual messages.", "Remix to make something of your own. Don't remix someone's post to mock or bully them.", "Only tag people as collaborators if they made the post with you.", "Weekly prompts: enter with something you shot yourself for the prompt."].forEach(t => ol.appendChild(el("li", "", t)));
     card.appendChild(ol);
     card.appendChild(el("p", "", "A post reported by 3 people is hidden until Ben reviews it. You can block or report anyone, from their profile or from a conversation. Breaking the rules gets an account banned."));
+    card.appendChild(el("p", "", "Don't want remixes? Turn them off for all your posts in Edit profile, or for one post from its ⋯ menu. Tagged in a post you didn't make? Decline it, and the tag goes away."));
     card.appendChild(btn("btn block", "Got it", close));
   });
 }

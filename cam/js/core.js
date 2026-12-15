@@ -18,7 +18,7 @@ const LOOKS = [
   { id: "greenblack", name: "Green & Black" }, { id: "pixel", name: "Pixelated" }, { id: "hearteyes", name: "Heart Eyes" },
   { id: "sparkle", name: "Sparkle" }, { id: "diamonds", name: "Diamonds" }, { id: "rio", name: "Rio" },
   { id: "poster", name: "Poster Frame" },
-  // Phase 6 looks: only shown when the cam_looks table makes them available (drops, early members, packs)
+  // Phase 6 looks: only shown when the cam_looks table makes them available (drops, early members)
   { id: "winter", name: "Winter", lut: true, gated: true }, { id: "gold", name: "Gold", lut: true, gated: true },
   { id: "bridge", name: "Bridge", lut: true, gated: true }, { id: "fog", name: "Fog", lut: true, gated: true },
   { id: "pastel", name: "Pastel", lut: true, gated: true }, { id: "mono", name: "Black & White", lut: true, gated: true },

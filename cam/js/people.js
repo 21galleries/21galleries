@@ -831,7 +831,7 @@ async function renderProfile(username){
   if (blocked) head.appendChild(el("p", "bio", "You blocked @" + prof.username + ". They can't message you, and you don't see their posts."));
   const acts = el("div", "acts");
   if (me && me.id === prof.id){
-    acts.append(btn("btn", "Edit profile", () => editProfile(false)), btn("btn", "Log out", async () => { await sb.auth.signOut(); me = null; liked.clear(); following.clear(); reposted.clear(); toast("Logged out"); go("feed"); }));
+    acts.append(btn("btn", "Edit profile", () => editProfile(false)), btn("btn", "Community rules", rulesSheet), btn("btn", "Log out", async () => { await sb.auth.signOut(); me = null; liked.clear(); following.clear(); reposted.clear(); toast("Logged out"); go("feed"); }));
   } else {
     const more = btn("icon-btn prof-more", "", () => profMenu(prof), "More options for @" + prof.username); more.appendChild(icon(IC.dots));
     if (blocked) acts.append(btn("btn", "Unblock", async () => { if (await setBlock(prof, false)) route(); }, "Unblock @" + prof.username), more);
