@@ -167,8 +167,9 @@ function whoReposted(p){
   peopleSheet("Reposted by", "No reposts yet.",
     (from, to) => sb.from("cam_reposts").select("created_at, p:cam_profiles!cam_reposts_user_id_fkey(id, username, avatar, bio, member_no)").eq("post_id", p.id).order("created_at", { ascending: false }).range(from, to));
 }
-function peopleSheet(title, emptyText, fetchPage){
-  sheet(title, (card, close) => {
+function peopleSheet(title, emptyText, fetchPage, opts){
+  opts = opts || {};
+  sheet(title, (card, close, onClose) => {
     const ul = el("ul", "ulist"); card.appendChild(ul);
     const st = el("p", "loading", "Loading…"); st.setAttribute("role", "status"); card.appendChild(st);
     const more = btn("btn block ulist-more", "Show more", () => load()); more.hidden = true; card.appendChild(more);
@@ -179,12 +180,16 @@ function peopleSheet(title, emptyText, fetchPage){
       busyL = false; more.disabled = false;
       if (error){ st.hidden = false; st.textContent = "Couldn't load this list. "; st.appendChild(btn("link", "Try again", load)); return; }
       const people = (data || []).map(r => r.p).filter(Boolean);
-      await markFollowing(people.map(p => p.id));
+      if (!opts.known) await markFollowing(people.map(p => p.id));   // known: the follow state came with the list
       people.forEach(p => ul.appendChild(personRow(p, close)));
       from += (data || []).length;
       st.hidden = from > 0; if (!from) st.textContent = emptyText;
       more.hidden = (data || []).length < LIST_PAGE;
+      if (!more.hidden && io && more.getBoundingClientRect().top < card.getBoundingClientRect().bottom + 300) load();
     };
+    // the next 30 load by themselves as you scroll near the end ("Show more" stays for keyboards and old browsers)
+    const io = hasIO ? new IntersectionObserver(es => { if (es[0].isIntersecting && !more.hidden) load(); }, { root: card, rootMargin: "300px" }) : null;
+    if (io){ io.observe(more); onClose(() => io.disconnect()); }
     load();
   });
 }
@@ -759,7 +764,8 @@ async function renderFeed(){
   let from = 0, done = false, busyF = false;
   const page = async () => {
     if (busyF || done) return; busyF = true;
-    const picks = tab === "explore" && from === 0 ? await loadPicks() : [];
+    // Explore starts with today's top post, then the weekly prompt's picks
+    const [tops, picks] = tab === "explore" && from === 0 ? await Promise.all([loadTop(), loadPicks()]) : [[], []];
     let { data, error } = tab === "following"
       ? await followingPage(from)
       : await sb.from("cam_posts").select(COLS).eq("hidden", false).order("created_at", { ascending: false }).range(from, from + PAGE - 1);
@@ -778,7 +784,8 @@ async function renderFeed(){
       loading.remove(); const e = el("div", "empty"); e.append(el("h2", "", "No posts yet."), el("p", "", "Be the first to post one."));
       e.appendChild(btn("btn solid", "Start", () => go("camera"))); list.appendChild(e); done = true; return;
     }
-    const got = data.length; data = picks.concat(data.filter(p => !seen.has(p.id) && !picks.some(k => k.id === p.id)));
+    const got = data.length, first = tops.concat(picks.filter(k => !tops.some(t => t.id === k.id)));
+    data = first.concat(data.filter(p => !seen.has(p.id) && !first.some(k => k.id === p.id)));
     data.forEach(p => seen.add(p.id));
     await Promise.all([markLiked(data.map(d => d.id)), markFollowing(data.map(d => d.user_id)), markReposted(data.map(d => d.id))]);
     data.forEach(p => list.appendChild(postCard(p)));
@@ -794,7 +801,8 @@ async function renderFeed(){
 async function renderPost(id, commentId){
   const main = clearMain();
   main.appendChild(el("h1", "vh", "Post"));
-  const { data } = await sb.from("cam_posts").select(COLS).eq("id", id).maybeSingle();
+  const [{ data }, top] = await Promise.all([sb.from("cam_posts").select(COLS).eq("id", id).maybeSingle(), loadTop(true)]);
+  if (data && top && top.id === data.id) data.top_day = top.top_day;   // "Top today · Dec 14" while it's pinned
   if (!data){ const e = el("div", "empty"); e.append(el("h2", "", "This post isn't here anymore.")); e.appendChild(btn("btn", "See the feed", () => go("feed"))); main.appendChild(e); return; }
   await Promise.all([markLiked([data.id]), markFollowing([data.user_id]), markReposted([data.id])]);
   const card = postCard(data, true); main.appendChild(card);

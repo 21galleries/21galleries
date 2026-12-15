@@ -141,7 +141,8 @@ function tick(now){
   loopRaf = live.size ? requestAnimationFrame(tick) : 0;
   live.forEach(L => {
     if (!L.sheet || (L.sq && L.sq.o && !L.osheet)) return;
-    const k = Math.floor((now - L.start) * L.fps / 1000) % L.seq.length, i = L.seq[k];
+    const k0 = Math.floor((now - L.start) * L.fps / 1000), end = L.once && k0 >= L.seq.length;
+    const i = end ? L.seq[L.seq.length - 1] : L.seq[k0 % L.seq.length]; L.ended = end;
     if (i === L.last) return; L.last = i;
     if (L.sq) sqDraw(L, i);   // a 21²: both halves, frame i of each
     else L.ctx.drawImage(L.sheet, (i % SX) * W, Math.floor(i / SX) * H, W, H, 0, 0, W, H);
@@ -149,6 +150,7 @@ function tick(now){
 }
 function playL(L){ live.add(L); L.want = true; loadSheet(L); if (!loopRaf) loopRaf = requestAnimationFrame(tick); }
 function pauseL(L){ live.delete(L); }
+function replayL(L){ if (!L || !L.once) return; L.start = performance.now(); L.last = -1; L.ended = false; }
 /* Sprite sheets are decoded once, before they're drawn (a 21² has two: yours and the original's) */
 function loadSheet(L){
   if (L.loading || !L.p.path) return;
@@ -173,7 +175,7 @@ function makeLoop(p, label, auto){
   const cv = canvas(W, H); cv.setAttribute("role", "img"); cv.setAttribute("aria-label", label);
   const L = { cv, ctx: cv.getContext("2d"), p, sheet: null, poster: null, loading: false, want: false, last: -1, start: performance.now(),
     fps: postFps(p), seq: seqOf(p.frames || N, !!p.bounce, p.timing) };
-  cv._loop = L; L.sq = sqPart(p);
+  cv._loop = L; L.sq = sqPart(p); L.once = p.playback === "once";
   if (L.sq){   // a 21²: the two covers side by side until the sheets are in
     const pk = (k, path) => { if (!path) return; const im = new Image(); im.crossOrigin = "anonymous"; im.decoding = "async"; im.onload = () => { L[k] = im; if (!L.sheet) sqPosterDraw(L); }; im.src = MEDIA + path; };
     pk("poster", p.poster); if (L.sq.o) pk("oposter", L.sq.o.poster);
@@ -187,7 +189,7 @@ function makeLoop(p, label, auto){
    Feed, posts, comments, profiles
    =================================================================== */
 const PAGE = 8;
-const COLS = "id, kind, path, poster, clip, width, height, caption, look, grade, frames, fps, bounce, timing, adjust, layout, mode, interval_ms, like_count, comment_count, repost_count, remix_of, remix_off, remix_count, prompt_id, created_at, user_id, sq_of, sq_layout, sq_pip, sq_count, sq_lost, allow_sq, cam_profiles!cam_posts_user_id_fkey(username, avatar, member_no, remix_off, sq_policy), sq:sq_of(id, path, poster, frames, user_id, cam_profiles!cam_posts_user_id_fkey(username)), pick:cam_picks!cam_picks_post_id_fkey(created_at), prompt:cam_prompts!cam_posts_prompt_id_fkey(id, title, winner_post_id), src:remix_of(id, cam_profiles!cam_posts_user_id_fkey(username)), collabs:cam_collabs!cam_collabs_post_id_fkey(user_id, status, who:cam_profiles!cam_collabs_user_id_fkey(username, avatar, member_no)), preset:cam_presets!cam_posts_preset_id_fkey(id, name, user_id, look, grade, settings, owner:cam_profiles!cam_presets_user_id_fkey(username))";
+const COLS = "id, kind, path, poster, clip, width, height, caption, look, grade, frames, fps, bounce, timing, adjust, layout, mode, interval_ms, like_count, comment_count, repost_count, remix_of, remix_off, remix_count, prompt_id, created_at, user_id, sq_of, sq_layout, sq_pip, sq_count, sq_lost, allow_sq, cover_frame, playback, border, location, comments_off, hide_likes, alt_text, cam_profiles!cam_posts_user_id_fkey(username, avatar, member_no, remix_off, sq_policy), tags:cam_post_tags!cam_post_tags_post_id_fkey(user_id, who:cam_profiles!cam_post_tags_user_id_fkey(username, avatar, member_no)), sq:sq_of(id, path, poster, frames, user_id, cam_profiles!cam_posts_user_id_fkey(username)), pick:cam_picks!cam_picks_post_id_fkey(created_at), prompt:cam_prompts!cam_posts_prompt_id_fkey(id, title, winner_post_id), src:remix_of(id, cam_profiles!cam_posts_user_id_fkey(username)), collabs:cam_collabs!cam_collabs_post_id_fkey(user_id, status, who:cam_profiles!cam_collabs_user_id_fkey(username, avatar, member_no)), preset:cam_presets!cam_posts_preset_id_fkey(id, name, user_id, look, grade, settings, owner:cam_profiles!cam_presets_user_id_fkey(username))";
 const liked = new Set();
 
 const reposted = new Set();
@@ -223,6 +225,7 @@ function postCard(p, single){
       document.createTextNode((others ? " and " + others + (others === 1 ? " other" : " others") : "") + " reposted"));
     art.appendChild(line);
   }
+  if (p.top_day) art.appendChild(topLine(p, single));
   const head = el("div", "p-head");
   const who = { id: p.user_id, username: user, avatar: (p.cam_profiles || {}).avatar, member_no: (p.cam_profiles || {}).member_no };
   const ub = btn("p-user", "", () => go("u/" + user)); ub.append(avatarEl(who, 32), nameEl("span", who, { inBtn: true }));
@@ -231,21 +234,25 @@ function postCard(p, single){
   head.append(ub, followBtn(who, "feed"), when, more);
   const media = el("div", "p-media");
   const label = (isSq(p) ? "21² by @" + user + (sqo ? " with @" + sqo + ", both halves playing in sync" : ", only their half: the original isn't available") : "Post by @" + user) + ", " + postLookName(p) + (p.layout && p.layout !== "single" ? ", " + layoutName(p.layout) + " layout" : "") + (p.mode === "stopmotion" ? ", stop-motion" : "") + (p.caption ? ": " + p.caption : "");
-  if (p.kind === "loop"){ const L = makeLoop(p, label, true); media.appendChild(L.cv); sqTags(media, p); }
-  else { const im = el("img"); im.src = MEDIA + (p.poster || p.path); im.alt = label; im.loading = "lazy"; media.appendChild(im); }
+  const alt = p.alt_text ? (isSq(p) ? "21² by @" : "Post by @") + user + ": " + p.alt_text : label;
+  let loopL = null;
+  if (p.kind === "loop"){ const L = loopL = makeLoop(p, alt, true); media.appendChild(L.cv); sqTags(media, p); }
+  else { const im = el("img"); im.src = MEDIA + (p.poster || p.path); im.alt = alt; im.loading = "lazy"; media.appendChild(im); }
   const burst = icon(IC.heart, true); burst.classList.add("burst"); media.appendChild(burst);
   const acts = el("div", "p-acts");
-  const likeB = btn("act"); likeB.appendChild(icon(IC.heart)); const lc = el("span", "", String(p.like_count || 0)); lc.setAttribute("aria-hidden", "true"); likeB.appendChild(lc);
-  const setLiked = () => { const on = liked.has(p.id); likeB.classList.toggle("on", on); likeB.setAttribute("aria-pressed", String(on)); likeB.setAttribute("aria-label", "Like, " + lc.textContent + (lc.textContent === "1" ? " like" : " likes")); };
+  const likeB = btn("act lk"); likeB.appendChild(icon(IC.heart)); const lc = el("span", "", String(p.like_count || 0)); lc.setAttribute("aria-hidden", "true");
+  const lcB = likeCountBtn(p, lc);
+  const setLiked = () => { const on = liked.has(p.id); likeB.classList.toggle("on", on); likeB.setAttribute("aria-pressed", String(on)); likeB.setAttribute("aria-label", "Like"); lcB._set(); };
   likeB._set = setLiked; setLiked();
   likeB.addEventListener("click", () => toggleLike(p, likeB, lc));
   let lastTap = 0;
-  media.addEventListener("click", () => { const now = Date.now();
+  media.addEventListener("click", () => { const now = Date.now(); if (loopL && loopL.ended) replayL(loopL);
     if (now - lastTap < 320){ burst.classList.remove("go"); void burst.getBoundingClientRect(); burst.classList.add("go"); if (!liked.has(p.id)) toggleLike(p, likeB, lc); lastTap = 0; }
     else lastTap = now; });
   const comB = btn("act"); comB.appendChild(icon(IC.chat)); const cc = el("span", "", String(p.comment_count || 0)); cc.setAttribute("aria-hidden", "true"); comB.appendChild(cc);
   const setCom = () => comB.setAttribute("aria-label", "Comments, " + cc.textContent); setCom(); cc._set = setCom;
   comB.addEventListener("click", () => comments(p, cc));
+  comB.hidden = !!p.comments_off && !(me && me.id === p.user_id);
   const rpB = btn("act rp"); rpB.appendChild(icon(IC.repost)); const rc = el("span", "", String(p.repost_count || 0)); rc.setAttribute("aria-hidden", "true"); rpB.appendChild(rc);
   let whoB = null;
   rpB._set = () => { const on = reposted.has(p.id); rpB.classList.toggle("on", on); rpB.setAttribute("aria-pressed", String(on));
@@ -256,16 +263,17 @@ function postCard(p, single){
   const shB = btn("act", "", () => share(p, user), "Share"); shB.appendChild(icon(IC.share));
   const lkName = postLookName(p), credit = lookCredit(p);
   const lkB = btn("p-look", lkName + (credit ? " · look by @" + credit : ""), () => lookSheet(p), "Look: " + lkName + (credit ? ", by @" + credit : "") + ". Use this look");
-  acts.append(likeB, comB, rpB, shB, ...sqActs(p), lkB);
+  acts.append(likeB, lcB, comB, rpB, shB, ...sqActs(p), lkB);
   const sub = postSub(p); art.append(head); if (sub) art.appendChild(sub);
   const pl = promptLine(p); if (pl) art.appendChild(pl);
+  if (p.location) art.appendChild(placeLine(p));
   const inv = inviteBar(p); if (inv) art.appendChild(inv);
   art.append(media, acts);
   if (single){ whoB = btn("p-com", "", () => whoReposted(p)); art.appendChild(whoB); }
   rpB._set();
   if (p.caption){ const c = el("p", "p-cap"); c.append(el("b", "", "@" + user), richText(p.caption, true)); art.appendChild(c); }
-  art._comments = hl => comments(p, cc, hl);
-  if (p.comment_count){ art.appendChild(btn("p-com", p.comment_count === 1 ? "View 1 comment" : "View all " + p.comment_count + " comments", () => comments(p, cc))); }
+  art._comments = hl => comments(p, cc, hl); art._p = p; art._single = !!single;
+  if (p.comment_count && !comB.hidden){ art.appendChild(btn("p-com", p.comment_count === 1 ? "View 1 comment" : "View all " + p.comment_count + " comments", () => comments(p, cc))); }
   if (p.remix_count){ art.appendChild(btn("p-com", p.remix_count === 1 ? "1 remix" : p.remix_count + " remixes", () => remixList(p), "See the " + (p.remix_count === 1 ? "remix" : p.remix_count + " remixes") + " of this post")); }
   return art;
 }
@@ -313,6 +321,8 @@ function postMenu(p, art){
     if (canCollect(p)) add("Add to collection", () => addToCollection(p));
     if (canSq(p)) add("Make a 21²", () => sqStart(p));
     if (p.sq_of && p.sq && p.sq.id) add("Open the original", () => go("p/" + p.sq.id));
+    if (mine) add("Edit post", () => editPost(p, art));
+    if (me && !mine && (p.tags || []).some(t => t.user_id === me.id)) add("Remove my tag", () => confirmSheet("Remove your tag?", "The post won't say you're in it anymore.", "Remove", () => untagMe(p, art)));
     if (mine){
       add("Collaborators", () => collabSheet(p));
       add(p.remix_off ? "Allow remixes" : "Turn off remixes", () => setPostRemix(p, !p.remix_off));
@@ -352,59 +362,5 @@ async function report(target, what){
         close(); toast(error && /duplicate/i.test(error.message) ? "You already reported this." : error ? "Couldn't send the report." : "Thanks. Ben will take a look.");
       }));
     });
-  });
-}
-function comments(p, countEl, highlight){
-  sheet("Comments", (card) => {
-    const ul = el("ul", "coms"); card.appendChild(ul);
-    const replyBar = el("div", "reply-bar"); replyBar.hidden = true; card.appendChild(replyBar);
-    const form = el("form", "com-form"); const inp = el("input"); inp.maxLength = 300; inp.placeholder = "Add a comment"; inp.setAttribute("aria-label", "Add a comment"); inp.autocomplete = "off";
-    const send = el("button", "btn solid", "Post"); send.type = "submit"; form.append(inp, send, mentionAuto(inp, "up")); card.appendChild(form);
-    let replyTo = null;
-    const setReply = c => {
-      replyTo = c; replyBar.hidden = !c; replyBar.replaceChildren();
-      if (c){
-        replyBar.append(el("span", "", "Replying to @" + c.username), btn("", "Cancel", () => { setReply(null); inp.focus(); }, "Cancel reply"));
-        const at = "@" + c.username + " "; if (!inp.value.startsWith(at)) inp.value = (at + inp.value).slice(0, 300);
-        inp.setAttribute("aria-label", "Reply to @" + c.username); inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length);
-      } else inp.setAttribute("aria-label", "Add a comment");
-    };
-    let firstLoad = true;
-    const load = async () => {
-      const { data } = await sb.from("cam_comments").select("id, body, created_at, user_id, cam_profiles!cam_comments_user_id_fkey(username, avatar, member_no)").eq("post_id", p.id).order("created_at", { ascending: true }).limit(200);
-      ul.replaceChildren();
-      if (!data || !data.length){ const li = el("li"); const s = el("span", "body", "No comments yet."); s.style.color = "var(--g1)"; li.appendChild(s); ul.appendChild(li); }
-      (data || []).forEach(c => {
-        const u = (c.cam_profiles && c.cam_profiles.username) || "someone";
-        const li = el("li"), body = el("div", "body"); li.dataset.cid = c.id;
-        body.append(nameEl("span", { username: u, member_no: (c.cam_profiles || {}).member_no }), richText(c.body, true), el("span", "when", ago(c.created_at)));
-        li.append(avatarEl({ id: c.user_id, username: u, avatar: (c.cam_profiles || {}).avatar }, 32), body);
-        const mine = me && me.id === c.user_id, acts = el("div", "acts");
-        acts.appendChild(btn("x", "Reply", async () => { if (!(await needMe("Sign up to reply."))) return; setReply({ id: c.id, username: u }); }, "Reply to @" + u));
-        li.appendChild(acts);
-        acts.appendChild(btn("x", mine ? "Delete" : "Report", async () => {
-          if (mine){ await sb.from("cam_comments").delete().eq("id", c.id); countEl.textContent = String(Math.max(0, +countEl.textContent - 1)); if (countEl._set) countEl._set(); load(); }
-          else report({ comment_id: c.id }, "comment");
-        }, (mine ? "Delete" : "Report") + " this comment by @" + u));
-        ul.appendChild(li);
-      });
-      if (firstLoad && highlight){
-        const hl = ul.querySelector('li[data-cid="' + (+highlight) + '"]');
-        if (hl){ hl.classList.add("hl"); hl.scrollIntoView({ block: "center" }); }
-      }
-      firstLoad = false;
-    };
-    form.addEventListener("submit", async e => {
-      e.preventDefault(); const body = inp.value.trim(); if (!body) return;
-      if (!(await needMe("Sign up to comment."))) return;
-      send.disabled = true;
-      const row = { post_id: p.id, user_id: me.id, body };
-      if (replyTo && body.includes("@" + replyTo.username)) row.reply_to = replyTo.id;
-      const { error } = await sb.from("cam_comments").insert(row);
-      send.disabled = false;
-      if (error) return toast(/Slow down/.test(error.message) ? "Slow down a little. Try again later." : "Couldn't post that.");
-      inp.value = ""; setReply(null); countEl.textContent = String(+countEl.textContent + 1); if (countEl._set) countEl._set(); load();
-    });
-    load();
   });
 }

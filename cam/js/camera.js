@@ -237,7 +237,7 @@ function openReview(frames, o){
   A.sheet = null; A.sheetKey = ""; A.clip = null; A.clipKey = ""; A.gen++;
   $("review").querySelector(".rv-panel").inert = false;
   if (o && o.sq && SQ){ P.fps = SQ.fps; P.bounce = SQ.bounce; }
-  edReset(frames, o); edBuild(); loadMyPresets(); fillWith(); remixUI(); promptReviewUI(); sqReviewUI();
+  edReset(frames, o); moreReset(); edBuild(); loadMyPresets(); fillWith(); remixUI(); promptReviewUI(); sqReviewUI();
   $("review").hidden = false; document.documentElement.classList.add("locked"); $("review").scrollTop = 0;
   $("rvErr").textContent = ""; status("");
   refreshChips(); fillPlayback(); faceHint();
@@ -264,7 +264,9 @@ function reviewLoop(){
     const k = Math.floor((performance.now() - rv.start) * SQ.fps / 1000) % SQ.seq.length, i = SQ.seq[k];
     if (i === rv.last && !rv.dirty) return; rv.last = i; rv.dirty = false; return sqReviewDraw(i);
   }
-  const s = seqOf(rv.frames.length, P.bounce, rv.timing), k = Math.floor((performance.now() - rv.start) * P.fps / 1000) % s.length, i = s[k];
+  // play once: the preview holds the last photo for a second, then shows it again
+  const s = seqOf(rv.frames.length, P.bounce, rv.timing), len = s.length + (P.once ? Math.max(1, Math.round(P.fps)) : 0);
+  const k = Math.floor((performance.now() - rv.start) * P.fps / 1000) % len, i = s[Math.min(k, s.length - 1)];
   if (i === rv.last && !rv.dirty) return;
   rv.last = i; rv.dirty = false;
   drawOut(rv.ctx, i, rv.frames[i], S);
@@ -298,14 +300,14 @@ function ensureFaces(frames){
 }
 function fillPlayback(){
   $("rvSpeed").replaceChildren(...SPEEDS.map(([name, fps]) => { const b = btn("", name, () => { P.fps = fps; rv.start = performance.now(); fillPlayback(); fillFrames(); scheduleBake(); }, name + ", " + fps + " photos a second"); b.setAttribute("aria-pressed", String(P.fps === fps)); return b; }));
-  $("rvMode").replaceChildren(...[["Loop", false], ["Bounce", true]].map(([name, on]) => { const b = btn("", name, () => { P.bounce = on; fillPlayback(); fillFrames(); scheduleBake(); }, on ? "Bounce: plays forward, then backward" : "Loop: plays forward, then starts over"); b.setAttribute("aria-pressed", String(P.bounce === on)); return b; }));
+  $("rvMode").replaceChildren(...PLAYS.map(([k, name, say]) => { const b = btn("", name, () => { setPlay(k); rv.start = performance.now(); fillPlayback(); fillFrames(); scheduleBake(); }, say); b.setAttribute("aria-pressed", String(playOf() === k)); return b; }));
 }
 
 /* What gets posted: a 7 × 3 sprite sheet of finished frames, a cover (frame 1) and an MP4/WebM clip.
    They're made in the background after you stop changing things, so Save and Post are quick. */
 const A = { sheet: null, sheetKey: "", clip: null, clipKey: "", gen: 0, ver: 0 };
 let chain = Promise.resolve(), bakeTimer = 0;
-const keyOf = st => [st.look, st.grade, st.bars, st.pix, st.frame, JSON.stringify(adjClean(st.adj)), ED.ver].join("|");   // ED.ver: the frames, their order, timing and text
+const keyOf = st => [st.look, st.grade, st.bars, st.pix, st.frame, JSON.stringify(adjClean(st.adj)), ED.ver, ED.border].join("|");   // ED.ver: the frames, their order, timing and text
 function scheduleBake(){ A.ver++; clearTimeout(bakeTimer); if (!rv.frames) return; bakeTimer = setTimeout(() => { ensureAssets().catch(() => {}); }, 900); }
 function ensureAssets(){ const p = chain.then(makeAssets); chain = p.catch(() => {}); return p; }
 /* Save and Post: if a setting changes while the files are being made, start again with the new settings. */
@@ -317,7 +319,7 @@ async function makeAssets(){
   const frames = rv.frames, timing = rv.timing, gen = A.gen, ver = A.ver; if (!frames) throw new Error("stale");
   const n = frames.length;
   const alive = () => gen === A.gen && ver === A.ver;
-  const st = Object.assign({}, S), fps = P.fps, bounce = P.bounce, key = keyOf(st), ck = key + "|" + fps + "|" + bounce;
+  const st = Object.assign({}, S), fps = P.fps, bounce = P.bounce, once = !!P.once, key = keyOf(st), ck = key + "|" + fps + "|" + bounce + "|" + once;
   await fontsReady; await loadLut(lutId(st));
   if (A.sheetKey !== key){
     // Heart Eyes waits for the faces; the other looks wait a few seconds at most (they use faces only for framing)
@@ -334,7 +336,7 @@ async function makeAssets(){
   if (A.clipKey !== ck){
     status("Making your video…");
     try {
-      const clip = await recordClip(A.sheet, fps, bounce, alive, n, timing);
+      const clip = await recordClip(A.sheet, fps, bounce, alive, n, timing, null, once);
       if (!alive()) throw new Error("stale");
       A.clip = clip; A.clipKey = ck;
     } finally { if (gen === A.gen) status(""); }
@@ -347,14 +349,15 @@ function pickMime(){
   return ["video/mp4;codecs=avc1.42E01E", "video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find(t => { try { return MediaRecorder.isTypeSupported(t); } catch (_){ return false; } }) || "";
 }
 let recCanvas = null;
-async function recordClip(sheet, fps, bounce, alive, n, timing, drawFn){
+async function recordClip(sheet, fps, bounce, alive, n, timing, drawFn, once){
   const mime = pickMime();
   if (!recCanvas){ recCanvas = canvas(W, H); recCanvas.setAttribute("aria-hidden", "true"); recCanvas.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1"; document.body.appendChild(recCanvas); }
   if (!mime || !recCanvas.captureStream) throw new Error("This browser can't make videos.");
   const rx = recCanvas.getContext("2d");
   const draw = drawFn ? i => drawFn(rx, i) : i => rx.drawImage(sheet, (i % SX) * W, Math.floor(i / SX) * H, W, H, 0, 0, W, H);   // drawFn: a 21², both halves
-  const s = seqOf(n || N, bounce, timing), reps = Math.max(1, Math.ceil(5.9 / (s.length / fps))), order = [];
+  const s = seqOf(n || N, bounce, timing), reps = once ? 1 : Math.max(1, Math.ceil(5.9 / (s.length / fps))), order = [];
   for (let r = 0; r < reps; r++) order.push(...s);
+  if (once) for (let r = 0; r < Math.max(1, Math.round(fps * 1.5)); r++) order.push(s[s.length - 1]);   // play once: hold the last photo
   // Each photo is shown for exactly 1/fps seconds. The canvas is captured only when we ask (requestFrame),
   // a few times per photo, so the video runs at about 30 frames a second with hard cuts on the photo boundaries.
   const hold = 1000 / fps, per = Math.max(1, Math.round(hold / (1000 / 30)));
@@ -386,7 +389,7 @@ function busy(b, text){ if (text){ b.dataset.label = b.textContent; b.textConten
 async function save(){
   const b = $("rvSave"); if (b.disabled) return;
   $("rvErr").textContent = "";
-  busy(b, A.clip && A.clipKey === keyOf(S) + "|" + P.fps + "|" + P.bounce ? "Saving…" : "Making…");
+  busy(b, A.clip && A.clipKey === keyOf(S) + "|" + P.fps + "|" + P.bounce + "|" + !!P.once ? "Saving…" : "Making…");
   try {
     const a = await freshAssets(), clip = ED.sq && SQ ? await sqClip(a) : a.clip;
     const name = "21-cam-" + (ED.sq && SQ ? "21sq-" : "") + new Date().toISOString().slice(0, 19).replace(/[-:T]/g, "") + "." + clip.ext;
@@ -411,7 +414,8 @@ async function postLoop(){
   panel.inert = true;   // nothing changes while it's being posted
   try {
     const a = await freshAssets();
-    const cover = canvas(W, H); cover.getContext("2d").drawImage(a.sheet, 0, 0, W, H, 0, 0, W, H);
+    const more = moreRow(a.n), ci = more.cover_frame || 0;   // the cover is the frame you picked (frame 1 unless you chose)
+    const cover = canvas(W, H); cover.getContext("2d").drawImage(a.sheet, (ci % SX) * W, Math.floor(ci / SX) * H, W, H, 0, 0, W, H);
     const [sheetBlob, coverBlob] = await Promise.all([toBlob(a.sheet, "image/jpeg", .85), toBlob(cover, "image/jpeg", .88)]);
     const base = me.id + "/" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const files = [[base + "-sheet.jpg", sheetBlob, "image/jpeg"], [base + "-cover.jpg", coverBlob, "image/jpeg"], [base + "-clip." + a.clip.ext, a.clip.blob, a.clip.type]];
@@ -429,13 +433,14 @@ async function postLoop(){
       caption: $("rvCapIn").value.trim().slice(0, 220), look: a.st.look, grade: subOf(a.st),
       frames: a.n, fps: a.fps, bounce: a.bounce, timing: a.timing, adjust: adjClean(a.st.adj), preset_id: cp ? cp.id : null,
       layout: ED.layout, mode: ED.mode, interval_ms: ED.mode === "auto" && ED.interval ? ED.interval : null, orig, remix_of: REMIX && !ED.sq ? REMIX.id : null, prompt_id: promptEntryId(),
-      ...(ED.sq && SQ ? { sq_of: SQ.p.id, sq_layout: SQ.layout, sq_pip: SQ.layout === "pip" ? SQ.pip : null } : { allow_sq: ED.allowSq !== false })
+      ...(ED.sq && SQ ? { sq_of: SQ.p.id, sq_layout: SQ.layout, sq_pip: SQ.layout === "pip" ? SQ.pip : null } : { allow_sq: ED.allowSq !== false }),
+      ...more
     }).select("id").single();
     if (error) throw new Error(error.message);   // the database's own words: "You can post up to 10 times an hour…", "This post can't be remixed."
     if (REMIX) hit("cam_remix", "posted");
     if (ED.sq && SQ){ hit("cam_sq_post", SQ.layout); sqStop(true); }
     if (promptEntryId()){ hit("cam_prompt_join", "entry"); PR.cur = undefined; }
-    if (made) await tagAfterPost(made.id);
+    if (made){ await tagAfterPost(made.id); await tagsAfterPost(made.id); }
     REMIX = null;
     hit("cam_post", a.st.look);
     if (ED.mode === "stopmotion") hit("cam_stopmotion", String(a.n));

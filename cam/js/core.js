@@ -33,7 +33,7 @@ const GRADES = [
 const PIXES = [{ id: "s", db: "small", name: "Small" }, { id: "b", db: "big", name: "Big" }];
 const FRAMES = [{ id: "black", name: "Black" }, { id: "white", name: "White" }, { id: "oak", name: "Oak" }];
 const S = { look: "cinematic", grade: "wwh", bars: false, pix: "s", frame: "black", adj: null };   // filter settings (+ your own adjustments)
-const P = { fps: 4, bounce: false };                                                    // playback settings
+const P = { fps: 4, bounce: false, once: false };                                                    // playback settings
 /* The sub-option saved with a post (the grade column), and back again */
 function subOf(st){ return st.look === "cinematic" ? st.grade : st.look === "pixel" ? (st.pix === "b" ? "big" : "small") : st.look === "poster" ? st.frame : null; }
 

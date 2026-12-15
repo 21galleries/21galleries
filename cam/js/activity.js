@@ -12,7 +12,7 @@ const ACT_COLS = "id, type, created_at, read_at, post_id, comment_id, "
   + "post:cam_posts!cam_notifications_post_id_fkey(id, poster, path, kind, user_id, look, grade, sq_of, sq:sq_of(id, poster, path)), "
   + "comment:cam_comments!cam_notifications_comment_id_fkey(id, body)";
 const ACT_GROUP = { like: 1, repost: 1, remix: 1, sq: 1 };    // these stack: "@a, @b and 12 others liked your post" (follows stay one a row, each with Follow back)
-const ACT_NEEDS_POST = { sq: 1, like: 1, comment: 1, reply: 1, repost: 1, remix: 1, collab_invite: 1, collab_accepted: 1, picked: 1, prompt_winner: 1, print: 1 };
+const ACT_NEEDS_POST = { tag: 1, top_today: 1, sq: 1, like: 1, comment: 1, reply: 1, repost: 1, remix: 1, collab_invite: 1, collab_accepted: 1, picked: 1, prompt_winner: 1, print: 1 };
 let actUnread = 0, actView = null, actTmr = 0;
 
 function actBadge(){
@@ -43,7 +43,7 @@ function actNames(actors, into){
   const n = actors.length, shown = actors.slice(0, n === 3 ? 2 : Math.min(n, 2));
   shown.forEach((u, i) => {
     if (i) into.append(n === 2 ? " and " : ", ");
-    if (i === 0) into.append(nameEl("b", u, { inBtn: true })); else into.append(el("b", "", "@" + u.username));
+    const n_ = i === 0 ? nameEl("b", u, { inBtn: true }) : el("b", "", "@" + u.username); n_.dataset.u = u.username; n_.classList.add("act-name"); into.append(n_);
   });
   const rest = n - shown.length;
   if (rest) into.append(" and " + rest + (rest === 1 ? " other" : " others"));
@@ -61,12 +61,13 @@ function actWhat(g){
     case "follow": return "started following you.";
     case "remix": return "remixed your post.";
     case "sq": return "made a 21² with your post.";
+    case "tag": return "tagged you in a post.";
     case "collab_invite": return "wants to add you as a collaborator.";
     case "collab_accepted": return "accepted your collab.";
     default: return "";
   }
 }
-const ACT_SOLO = { picked: "21 picked your post for this week's prompt.", prompt_winner: "Your post won this week's prompt.", print: "Your print is on its way." };
+const ACT_SOLO = { top_today: "Your post was Top today on 21 Cam.", picked: "21 picked your post for this week's prompt.", prompt_winner: "Your post won this week's prompt.", print: "Your print is on its way." };
 function actTarget(g){
   if (g.type === "follow") return "u/" + g.actors[0].username;
   if (g.comment_id && g.post_id) return "p/" + g.post_id + "/c/" + g.comment_id;
@@ -79,7 +80,7 @@ function actGroups(rows){
   const week = Date.now() - 7 * 86400000, secs = [["New", []], ["This week", []], ["Earlier", []]];
   rows.forEach(r => {
     if (ACT_NEEDS_POST[r.type] && !r.post) return;                 // the post is gone or hidden from you
-    if (r.type !== "picked" && r.type !== "prompt_winner" && r.type !== "print" && !r.actor) return;
+    if (!ACT_SOLO[r.type] && !r.actor) return;
     const s = !r.read_at ? secs[0][1] : new Date(r.created_at).getTime() > week ? secs[1][1] : secs[2][1];
     // 21²s group by your post (the one they were made with); the notification itself points at the 21²
     const key = ACT_GROUP[r.type] ? r.type + ":" + (r.type === "sq" && r.post && r.post.sq_of ? "o" + r.post.sq_of : r.post_id || "") : "id:" + r.id;
@@ -97,7 +98,7 @@ function followBackBtn(u){
 }
 function actRow(g, fresh){
   const li = el("li"); if (fresh) li.className = "new";
-  const main = btn("act-main", "", () => go(actTarget(g)));
+  const main = btn("act-main", "", e => { const n = e.target.closest && e.target.closest("[data-u]"); go(n ? "u/" + n.dataset.u : actTarget(g)); });
   const avs = el("span", "act-avs" + (g.actors.length > 1 ? " two" : ""));
   if (g.actors.length) g.actors.slice(0, 2).forEach((u, i) => avs.appendChild(avatarEl(u, g.actors.length > 1 ? 30 : 44)));
   else { const l = el("span", "av act-21", "21"); l.setAttribute("aria-hidden", "true"); avs.appendChild(l); }
@@ -109,13 +110,16 @@ function actRow(g, fresh){
     if (g.type === "sq"){ txt.append(" made a ", sqMark(), " with your post."); } else txt.append(" " + w);
   }
   const when = el("span", "act-when", " " + ago(g.created_at)); txt.appendChild(when);
-  main.append(avs, txt);
+  let avB = null;
+  if (g.actors.length){ avB = btn("act-avb", "", () => go("u/" + g.actors[0].username), "Open @" + g.actors[0].username + "'s profile"); avB.appendChild(avs); main.classList.add("has-avb"); main.appendChild(txt); }
+  else main.append(avs, txt);
   if (g.type === "sq" && g.post){   // both halves: theirs and yours
     const two = el("span", "act-two"); [g.post, g.post.sq].filter(Boolean).forEach(x => { const im = el("img", "act-thumb"); im.src = MEDIA + (x.poster || x.path); im.alt = ""; im.loading = "lazy"; two.appendChild(im); });
     main.appendChild(two);
   }
   else if (g.post){ const im = el("img", "act-thumb"); im.src = MEDIA + (g.post.poster || g.post.path); im.alt = ""; im.loading = "lazy"; main.appendChild(im); }
   main.setAttribute("aria-label", (fresh ? "New. " : "") + say + " " + agoLong(g.created_at) + ".");
+  if (avB) li.appendChild(avB);
   li.appendChild(main);
   if (g.type === "follow" && g.actors.length === 1) li.appendChild(followBackBtn(g.actors[0]));
   if (g.type === "collab_invite" && g.actors.length === 1 && g.post_id){

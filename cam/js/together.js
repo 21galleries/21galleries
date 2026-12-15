@@ -67,7 +67,9 @@ async function setPostRemix(p, off){
    Collaborators
    =================================================================== */
 const COLLAB_COLS = "id, status, user_id, who:cam_profiles!cam_collabs_user_id_fkey(id, username, avatar, member_no)";
-const withOf = p => (p.collabs || []).filter(c => c.status === "accepted" && c.who).map(c => Object.assign({ id: c.user_id }, c.who));
+/* collaborators who accepted, then the people tagged in the post */
+const withOf = p => { const l = (p.collabs || []).filter(c => c.status === "accepted" && c.who).map(c => Object.assign({ id: c.user_id }, c.who));
+  (p.tags || []).forEach(t => { if (t.who && !l.some(u => u.id === t.user_id)) l.push(Object.assign({ id: t.user_id, tag: true }, t.who)); }); return l; };
 const myInvite = p => me && (p.collabs || []).find(c => c.user_id === me.id && c.status === "pending");
 
 /* "Remix of @a · with @b and @c" under a post's name */
@@ -83,7 +85,7 @@ function postSub(p){
   const ws = withOf(p);
   if (ws.length){
     const s = el("span", "p-with"); s.append("with ");
-    ws.forEach((u, i) => { if (i) s.append(i === ws.length - 1 ? " and " : ", "); s.appendChild(btn("link", "@" + u.username, () => go("u/" + u.username), "With @" + u.username)); });
+    ws.forEach((u, i) => { if (i) s.append(", "); s.appendChild(btn("link", "@" + u.username, () => go("u/" + u.username), "With @" + u.username)); });
     bits.push(s);
   }
   if (!bits.length) return null;

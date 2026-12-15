@@ -260,7 +260,7 @@ function edBuild(){
   rv.frames = out; rv.mean = null; rv.faceJob = null; rv.dirty = true;
   rv.timing = ED.sq && SQ ? SQ.timing : out.some(f => f.hold > 1) ? out.map(f => f.hold) : null;   // a 21² keeps their timing
   if (needFaces(S)){ loadFaces(); ensureFaces(out); }
-  scheduleBake(); fillFrames(); fillLayouts(); fillText();
+  scheduleBake(); fillFrames(); fillLayouts(); fillText(); fillCover();
 }
 /* A change that doesn't move any photo (text): redraw and re-bake only */
 function edTouch(){ ED.ver++; rv.dirty = true; scheduleBake(); }
@@ -272,8 +272,10 @@ function burnFor(f){
 }
 /* Draw output frame i (a photo through the filter, or a title card) */
 function drawOut(ctx, i, f, st, dx, dy){
-  if (f.title){ ctx.save(); ctx.translate(dx || 0, dy || 0); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip(); titleCard(ctx, titleText()); ctx.restore(); return; }
+  if (f.title){ ctx.save(); ctx.translate(dx || 0, dy || 0); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip(); titleCard(ctx, titleText()); ctx.restore();
+    if (ED.border && ED.border !== "none" && !ED.sq) drawBorder(ctx, ED.border, i + 1, dx, dy); return; }
   render(ctx, f.c, st, frameOpts(i, f, st), dx, dy);
+  if (ED.border && ED.border !== "none" && !ED.sq) drawBorder(ctx, ED.border, i + 1, dx, dy);
 }
 function playSecs(){ const s = seqOf(rv.frames ? rv.frames.length : 0, P.bounce, rv.timing).length; return s / P.fps; }
 

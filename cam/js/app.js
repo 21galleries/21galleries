@@ -2,7 +2,7 @@
 "use strict";
 
 /* ===================================================================
-   Routes: #feed, #camera, #me, #u/<name>, #c/<collection id>, #prompt, #prompt/<id>, #p/<id>, #p/<id>/c/<comment id>, #messages, #messages/<id>, #activity
+   Routes: #feed, #camera, #place/<name>, #me, #u/<name>, #c/<collection id>, #prompt, #prompt/<id>, #p/<id>, #p/<id>/c/<comment id>, #messages, #messages/<id>, #activity
    =================================================================== */
 let current = "feed";
 function go(r){ if (location.hash !== "#" + r) location.hash = r; else route(); }
@@ -17,16 +17,20 @@ function route(){
   if (!$("review").hidden) closeReview();
   backTo = h; current = h;
   window.scrollTo(0, 0);
-  if (h === "search") renderSearch();
-  else if (h === "messages") renderInbox();
-  else if (h === "activity") renderActivity();
-  else if (h.startsWith("messages/")) renderChat(h.slice(9));
-  else if (h === "me") renderProfile(null);
-  else if (h.startsWith("u/")) renderProfile(h.slice(2));
-  else if (/^c\/\d+$/.test(h)) renderCollection(+h.slice(2));
-  else if (h === "prompt" || /^prompt\/\d+$/.test(h)) renderPrompt(h === "prompt" ? 0 : +h.slice(7));
-  else if (h.startsWith("p/")){ const m = h.match(/^p\/(\d+)(?:\/c\/(\d+))?$/); renderPost(m ? +m[1] : 0, m && m[2] ? +m[2] : 0); }
-  else renderFeed();
+  let job;
+  if (h === "search") job = renderSearch();
+  else if (h === "messages") job = renderInbox();
+  else if (h === "activity") job = renderActivity();
+  else if (h.startsWith("messages/")) job = renderChat(h.slice(9));
+  else if (h === "me") job = renderProfile(null);
+  else if (h.startsWith("u/")) job = renderProfile(h.slice(2));
+  else if (/^c\/\d+$/.test(h)) job = renderCollection(+h.slice(2));
+  else if (h === "prompt" || /^prompt\/\d+$/.test(h)) job = renderPrompt(h === "prompt" ? 0 : +h.slice(7));
+  else if (h.startsWith("p/")){ const m = h.match(/^p\/(\d+)(?:\/c\/(\d+))?$/); job = renderPost(m ? +m[1] : 0, m && m[2] ? +m[2] : 0); }
+  else if (h.startsWith("place/")) job = renderPlace(h.slice(6));
+  else job = renderFeed();
+  // back from a profile opened in the comments: reopen them where they were
+  Promise.resolve(job).then(restoreComments, () => {});
 }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-go]"); if (!b) return; e.preventDefault(); go(b.dataset.go); });
 window.addEventListener("hashchange", route);
@@ -59,4 +63,4 @@ sb.auth.onAuthStateChange(ev => { if (ev === "SIGNED_OUT"){ me = null; following
 $("dmBtn").addEventListener("click", async () => { if (!me && !(await authSheet("Sign up to send and receive messages."))) return; go("messages"); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && me){ refreshUnread(true); refreshActivity(true); } });
 loadMe().catch(() => {}).finally(route);
-window.__cam = { richText, following, get me(){ return me; }, S, P, cam, rv, A, ensureAssets, pickMime, render, fromLibrary, openReview, loadFaces, loadLut, lutId, ensureFaces, frameOpts, needFaces, findSpots, LUTS, get FL(){ return FL; }, get flNote(){ return flNote; }, GL, SH, SM, ED, edBuild, applyLook, makeOriginals, renderHi, seqOf, smShot, smDone, onStart, composeTo, get myPresets(){ return myPresets; }, get SQ(){ return SQ; }, sqClip, freshAssets, sqStart, sqRects };
+window.__cam = { richText, following, get me(){ return me; }, S, P, cam, rv, A, ensureAssets, pickMime, render, fromLibrary, openReview, loadFaces, loadLut, lutId, ensureFaces, frameOpts, needFaces, findSpots, LUTS, get FL(){ return FL; }, get flNote(){ return flNote; }, GL, SH, SM, ED, edBuild, applyLook, makeOriginals, renderHi, seqOf, smShot, smDone, onStart, composeTo, get myPresets(){ return myPresets; }, get SQ(){ return SQ; }, sqClip, freshAssets, sqStart, sqRects, drawBorder, moreRow };

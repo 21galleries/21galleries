@@ -51,7 +51,7 @@ dialog::backdrop{background:rgba(20,22,26,.85)}
 .list{list-style:none;margin:0;padding:0}
 .list li{display:grid;grid-template-columns:1fr auto;gap:.6rem;padding:.35rem 0;border-bottom:1px solid var(--rule);font-size:.92rem}
 .list li em{font-style:normal;color:var(--dim);font-variant-numeric:tabular-nums}
-.range{display:flex;gap:.4rem;margin:-.4rem 0 1rem}
+.range{display:flex;flex-wrap:wrap;gap:.4rem;margin:-.4rem 0 1rem}
 .range .b sup.sq2{font-size:.6em;line-height:0;vertical-align:.48em;margin-left:.03em}
 .range .b{min-height:36px;padding:.3rem .8rem;font-size:.85rem}
 .range .b[aria-pressed="true"]{background:var(--fg);color:#fff;border-color:var(--fg)}
@@ -83,6 +83,24 @@ dialog::backdrop{background:rgba(20,22,26,.85)}
 .people .cav{width:40px;height:40px;font-size:1rem}
 .people small{display:block;color:var(--dim);white-space:pre-wrap;overflow-wrap:anywhere}
 .flag{color:#8a1f1f;font-weight:500;font-size:.85rem}
+.cmbar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:0 0 .8rem}
+.cmbar input{min-height:36px;padding:.3rem .6rem;font:inherit;font-size:.9rem;border:1px solid var(--rule);border-radius:2px;min-width:0}
+.cmlist{list-style:none;margin:0;padding:0}
+.cmlist li{display:grid;grid-template-columns:auto 56px 1fr;gap:.7rem;align-items:start;padding:.6rem 0;border-bottom:1px solid var(--rule)}
+.cmlist .thumb{width:56px;height:70px;padding:0;border:0;background:#111;border-radius:2px;overflow:hidden;cursor:zoom-in}
+.cmlist .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.cmlist input[type=checkbox]{width:20px;height:20px;margin:.3rem 0 0;accent-color:#000}
+.cmlist .body{font-size:.95rem;overflow-wrap:anywhere;margin:.15rem 0}
+.cmlist .body.gone{color:var(--dim);font-style:italic}
+.cmlist .parent{font-size:.82rem;color:var(--dim);border-left:2px solid var(--rule);padding-left:.5rem;margin:.2rem 0}
+.cmlist .row{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.35rem}
+.cmlist .row .b,.cmbar .b{min-height:34px;padding:.2rem .7rem;font-size:.82rem}
+.toplist{list-style:none;margin:0;padding:0}
+.toplist li{display:grid;grid-template-columns:56px 1fr auto;gap:.7rem;align-items:center;padding:.5rem 0;border-bottom:1px solid var(--rule);font-size:.92rem}
+.toplist img{width:56px;height:70px;object-fit:cover;background:#111;border-radius:2px;display:block}
+.topnow{display:grid;grid-template-columns:minmax(0,260px) 1fr;gap:1rem;align-items:start}
+.topnow canvas,.topnow img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;display:block;background:#111;border-radius:2px}
+@media (max-width:640px){.topnow{grid-template-columns:1fr}}
 .cbadge{display:inline-block;border:1px solid currentColor;border-radius:999px;padding:.05em .5em;margin:0 .3rem;font-size:.72rem;font-weight:500;line-height:1.4;white-space:nowrap;font-variant-numeric:tabular-nums}
 .badges{margin:1rem 0 .4rem;padding:1rem;border:1px solid var(--rule);border-radius:2px;background:rgba(255,255,255,.45)}
 .badges p{margin:0 0 .7rem}
@@ -123,7 +141,7 @@ dialog::backdrop{background:rgba(20,22,26,.85)}
   <p class="msg" id="msg" role="status" aria-live="polite"></p>
   <section id="cam" hidden><h2>21 Cam</h2>
     <p class="meta">Posts go live right away. One that 3 people report is hidden until you look at it. Banning someone hides all their posts and stops them posting.</p>
-    <div class="range" role="group" aria-label="Which posts"><button class="b" type="button" data-cam="reported" aria-pressed="true">Reported</button><button class="b" type="button" data-cam="recent">Newest</button><button class="b" type="button" data-cam="remixes">Remixes</button><button class="b" type="button" data-cam="sq" aria-label="21²">21<sup class="sq2" aria-hidden="true">2</sup>s</button><button class="b" type="button" data-cam="shared">Saved looks, collections, tags</button><button class="b" type="button" data-cam="people">People</button><a class="b" href="cam/" target="_blank" rel="noopener">Open 21 Cam</a></div>
+    <div class="range" role="group" aria-label="Which posts"><button class="b" type="button" data-cam="reported" aria-pressed="true">Reported</button><button class="b" type="button" data-cam="recent">Newest</button><button class="b" type="button" data-cam="remixes">Remixes</button><button class="b" type="button" data-cam="sq" aria-label="21²">21<sup class="sq2" aria-hidden="true">2</sup>s</button><button class="b" type="button" data-cam="shared">Saved looks, collections, tags</button><button class="b" type="button" data-cam="people">People</button><button class="b" type="button" data-cam="comments">Comments</button><button class="b" type="button" data-cam="top">Top today</button><a class="b" href="cam/" target="_blank" rel="noopener">Open 21 Cam</a></div>
     <div id="camBody"><p class="empty">Loading…</p></div>
   </section>
   <section id="wp" hidden><h2>Weekly prompt</h2>
@@ -255,7 +273,7 @@ const camSee = "IntersectionObserver" in window ? new IntersectionObserver(es =>
 function camTick(now){
   camRaf = camLoops.size ? requestAnimationFrame(camTick) : 0;
   camLoops.forEach(L => { if (!L.sheet || !L.cv.isConnected){ if (!L.cv.isConnected) camLoops.delete(L); return; }
-    const k = Math.floor(now * L.fps / 1000) % L.seq.length, i = L.seq[k]; if (i === L.last) return; L.last = i;
+    const k0 = Math.floor((now - (L.t0 || 0)) * L.fps / 1000), i = L.once && k0 >= L.seq.length ? L.seq[L.seq.length - 1] : L.seq[k0 % L.seq.length]; if (i === L.last) return; L.last = i;
     if (L.sq){ if (L.sq.o && !L.osheet) return; camSqDraw(L, i); return; }   // a 21²: both halves, frame i of each
     L.x.drawImage(L.sheet, (i % 7) * 720, Math.floor(i / 7) * 900, 720, 900, 0, 0, 720, 900); });
 }
@@ -264,7 +282,9 @@ function camLoop(p){
   const n = p.frames || 21, seq = [], hold = i => { const t = p.timing && +p.timing[i]; return t === 2 || t === 3 ? t : 1; };   // a frame held 2× or 3× repeats
   const put = i => { for (let k = hold(i); k > 0; k--) seq.push(i); }; for (let i = 0; i < n; i++) put(i); if (p.bounce) for (let i = n - 2; i > 0; i--) put(i);
   const f = +p.fps || 4, fps = f > 6 ? (f >= 14 ? 6 : f >= 10 ? 4 : 2.5) : f;   // posts saved before the change used 6, 10 or 14
-  const L = { cv, x: cv.getContext("2d"), p, fps, seq, last: -1, sheet: null }; cv._loop = L;
+  const L = { cv, x: cv.getContext("2d"), p, fps, seq, last: -1, sheet: null, once: p.playback === "once", t0: performance.now() }; cv._loop = L;
+  if (L.once) cv.addEventListener("click", () => { L.t0 = performance.now(); L.last = -1; });
+  if (p.alt_text) cv.setAttribute("aria-label", "Post: " + p.alt_text);
   if (p.sq_of || p.sq_lost){   // a 21²: the original plays beside it (the same way as in the app); only this half if the original is gone
     L.sq = { o: p.sq_of && p.sq && p.sq.path ? p.sq : null, layout: ["lr", "rl", "tb", "bt", "pip"].includes(p.sq_layout) ? p.sq_layout : "lr", pip: p.sq_pip || null };
     cv.setAttribute("aria-label", "21²: " + camLook(p) + (L.sq.o ? ", both halves" : ", only this half (the original is gone)"));
@@ -356,6 +376,8 @@ function camBtn(label, cls, body, confirmText){
   return b;
 }
 async function loadCam(){
+  if (camFilter === "comments") return camComments();
+  if (camFilter === "top") return camTop();
   if (camFilter === "shared"){ const s = await call({ action: "cam_shared" }); const box = $("camBody"); box.replaceChildren(); camShared(box, s); $("cam").hidden = false; return; }
   const d = await call({ action: "cam_list", filter: camFilter });
   const box = $("camBody"); box.replaceChildren();
@@ -377,6 +399,9 @@ async function loadCam(){
     const u = el("a", "", "@" + user); u.href = "cam/#u/" + user; u.target = "_blank"; u.rel = "noopener";
     const meta = el("p", "meta cwho"); meta.append(camAv(prof), ...camWithNo(u, prof), " · " + camFollowers(prof.follower_count) + " · " + when(p.created_at) + " · " + camLook(p) + " · ♥ " + p.like_count + " · 💬 " + p.comment_count + " · ↻ " + (p.repost_count || 0)); c.appendChild(meta);
     if (p.caption) c.appendChild(el("p", "", "“" + p.caption + "”")).style.margin = "0 0 .4rem";
+    const opts = [p.playback && p.playback !== "loop" ? (p.playback === "once" ? "Plays once" : "Bounce") : "", p.border && p.border !== "none" ? (p.border === "print" ? "White print border" : "Black film border") : "",
+      p.location ? "📍 " + p.location : "", p.comments_off ? "Comments off" : "", p.hide_likes ? "Likes hidden" : "", p.alt_text ? "Alt: " + p.alt_text : ""].filter(Boolean);
+    if (opts.length) c.appendChild(el("p", "meta", opts.join(" · ")));
     if (p.remix_of){
       const src = p.src || {}, su = (src.cam_profiles || {}).username, rp = el("p", "meta remixof");
       if (su){ const a = el("a", "", "@" + su + "’s post"); a.href = "cam/#p/" + p.remix_of; a.target = "_blank"; a.rel = "noopener"; rp.append("Remix of ", a); }
@@ -542,6 +567,110 @@ function camPeople(box, d){
     li.append(camAv(u), mid, r); ul.appendChild(li);
   });
   box.appendChild(ul);
+}
+/* ---------- 21 Cam: comments (browse, search, delete) ---------- */
+const camCm = { q: "", user: "", post: "", reported: false, offset: 0, picked: new Set() };
+const camThumb = p => { const b = el("button", "thumb"); b.type = "button"; if (!p) { b.disabled = true; return b; }
+  const im = el("img"); im.alt = "The post"; im.loading = "lazy"; im.src = CAM_MEDIA + (p.poster || p.path); b.appendChild(im);
+  b.setAttribute("aria-label", "See @" + (p.username || "?") + "'s post"); b.addEventListener("click", () => { $("zoomImg").src = im.src; $("zoom").showModal(); }); return b; };
+async function camCmAct(body, confirmText, b){
+  if (confirmText && !confirm(confirmText)) return;
+  if (b) b.disabled = true;
+  try { const r = await call(body); $("msg").textContent = r.deleted != null ? (r.deleted === 1 ? "1 comment deleted." : r.deleted + " comments deleted.") : "Done."; await camComments(); }
+  catch (e){ $("msg").textContent = e.message; if (b) b.disabled = false; }
+}
+async function camComments(){
+  const box = $("camBody");
+  const d = await call({ action: "cam_comments", q: camCm.q, user: camCm.user.replace(/^@/, ""), post_id: +camCm.post || null, reported: camCm.reported, offset: camCm.offset });
+  box.replaceChildren(); camCm.picked.clear();
+  const bar = el("div", "cmbar");
+  const tabs = el("div", "range"); tabs.setAttribute("role", "group"); tabs.setAttribute("aria-label", "Which comments"); tabs.style.margin = "0";
+  [["Newest", false], ["Reported", true]].forEach(([t, on]) => { const b = el("button", "b", t); b.type = "button"; b.setAttribute("aria-pressed", String(camCm.reported === on));
+    b.addEventListener("click", () => { camCm.reported = on; camCm.offset = 0; camComments().catch(e => { $("msg").textContent = e.message; }); }); tabs.appendChild(b); });
+  const f = el("form", "cmbar"); f.style.margin = "0"; f.setAttribute("role", "search");
+  const inp = (ph, v, lab, w) => { const i = el("input"); i.placeholder = ph; i.value = v; i.setAttribute("aria-label", lab); i.style.width = w; return i; };
+  const q = inp("Search the text", camCm.q, "Search comment text", "14rem"), u = inp("@username", camCm.user, "Only comments by this username", "9rem"), pp = inp("Post number", camCm.post, "Only comments on this post number", "7rem");
+  const go = el("button", "b", "Search"); go.type = "submit";
+  const clr = el("button", "b", "Clear"); clr.type = "button"; clr.addEventListener("click", () => { Object.assign(camCm, { q: "", user: "", post: "", offset: 0 }); camComments().catch(e => { $("msg").textContent = e.message; }); });
+  f.append(q, u, pp, go, clr);
+  f.addEventListener("submit", e => { e.preventDefault(); Object.assign(camCm, { q: q.value.trim(), user: u.value.trim(), post: pp.value.trim().replace(/\D/g, ""), offset: 0 }); camComments().catch(er => { $("msg").textContent = er.message; }); });
+  bar.append(tabs, f); box.appendChild(bar);
+  const list = d.comments || [];
+  const bulk = el("div", "cmbar"); const all = el("button", "b", "Select all"); all.type = "button";
+  const delSel = el("button", "b no", "Delete selected"); delSel.type = "button"; delSel.disabled = true;
+  const setSel = () => { delSel.disabled = !camCm.picked.size; delSel.textContent = camCm.picked.size ? "Delete " + camCm.picked.size + " selected" : "Delete selected"; };
+  all.addEventListener("click", () => { const on = camCm.picked.size < list.length; box.querySelectorAll(".cmlist input[type=checkbox]").forEach(c => { c.checked = on; c.dispatchEvent(new Event("change")); }); });
+  delSel.addEventListener("click", () => camCmAct({ action: "cam_comments_delete", ids: [...camCm.picked], thread: false }, "Delete " + camCm.picked.size + " comment" + (camCm.picked.size === 1 ? "" : "s") + " for good? A comment that has replies leaves \"Comment deleted\" in its place.", delSel));
+  bulk.append(all, delSel, el("span", "meta", camCm.reported ? "Comments with reports, and hidden ones" : "Newest first"));
+  if (list.length) box.appendChild(bulk);
+  if (!list.length) box.appendChild(el("p", "empty", camCm.reported ? "No reported or hidden comments. All clear." : "No comments match."));
+  const ul = el("ul", "cmlist");
+  list.forEach(c => {
+    const li = el("li"), a = c.author || {}, p = c.post || {};
+    const ck = el("input"); ck.type = "checkbox"; ck.setAttribute("aria-label", "Select @" + (a.username || "?") + "'s comment");
+    ck.addEventListener("change", () => { if (ck.checked) camCm.picked.add(c.id); else camCm.picked.delete(c.id); setSel(); });
+    const mid = el("div");
+    const who = el("p", "meta cwho"); const ua = el("a", "", "@" + (a.username || "(deleted)")); ua.href = "cam/#u/" + (a.username || ""); ua.target = "_blank"; ua.rel = "noopener";
+    const pa = el("a", "", "post " + c.post_id); pa.href = "cam/#p/" + c.post_id + "/c/" + c.id; pa.target = "_blank"; pa.rel = "noopener";
+    who.append(camAv(a), ...camWithNo(ua, a), a.banned ? " (banned)" : "", " · " + when(c.created_at) + " · on @" + (p.username || "?") + "’s ", pa, " ",
+      c.parent_id ? " · reply" : "", c.replies ? " · " + c.replies + (c.replies === 1 ? " reply" : " replies") : "");
+    mid.appendChild(who);
+    if (c.parent){ const pr = el("p", "parent"); pr.append("Replying to " + (c.parent.deleted ? "a deleted comment" : "@" + (c.parent.username || "?") + ": “" + c.parent.body + "”")); mid.appendChild(pr); }
+    mid.appendChild(el("p", "body" + (c.deleted ? " gone" : ""), c.deleted ? "Comment deleted (kept because it has replies)" : c.body));
+    if (c.reports || c.hidden) mid.appendChild(el("p", "flag", (c.hidden ? "Hidden · " : "") + (c.reports || 0) + " report" + (c.reports === 1 ? "" : "s")));
+    const row = el("div", "row"), b = (t, cls, fn) => { const x = el("button", "b " + cls, t); x.type = "button"; x.addEventListener("click", () => fn(x)); return x; };
+    if (!c.deleted) row.appendChild(b("Delete", "no", x => camCmAct({ action: "cam_comments_delete", ids: [c.id], thread: false }, c.replies ? "Delete this comment? It has replies, so \"Comment deleted\" stays in its place." : "Delete this comment for good?", x)));
+    if (!c.parent_id && c.replies) row.appendChild(b("Delete thread", "no", x => camCmAct({ action: "cam_comments_delete", ids: [c.id], thread: true }, "Delete this comment and all " + c.replies + " replies for good?", x)));
+    if (c.hidden) row.appendChild(b("Put back", "ok", x => camCmAct({ action: "cam_comment", comment_id: c.id, filter: "show" }, "", x)));
+    if (a.id && !a.banned) row.appendChild(b("Ban @" + a.username, "no", x => camCmAct({ action: "cam_ban", user_id: a.id, banned: true }, "Ban @" + a.username + "? All their posts come down and they can't post or comment.", x)));
+    mid.appendChild(row);
+    li.append(ck, camThumb(c.post ? Object.assign({ username: p.username }, p) : null), mid); ul.appendChild(li);
+  });
+  box.appendChild(ul);
+  const pg = el("div", "cmbar");
+  if (camCm.offset > 0){ const pv = el("button", "b", "Newer"); pv.type = "button"; pv.addEventListener("click", () => { camCm.offset = Math.max(0, camCm.offset - 40); camComments().catch(e => { $("msg").textContent = e.message; }); }); pg.appendChild(pv); }
+  if (list.length === 40){ const nx = el("button", "b", "Older"); nx.type = "button"; nx.addEventListener("click", () => { camCm.offset += 40; camComments().catch(e => { $("msg").textContent = e.message; }); }); pg.appendChild(nx); }
+  if (pg.childNodes.length) box.appendChild(pg);
+  $("cam").hidden = false;
+}
+
+/* ---------- 21 Cam: Top today ---------- */
+const camDay = d => new Date(d + "T12:00:00").toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+async function camTop(){
+  const d = await call({ action: "cam_top" }), box = $("camBody"); box.replaceChildren();
+  box.appendChild(el("p", "meta", "Each day (Los Angeles time) the post with the most engagement from other active accounts in the last 24 hours is pinned at the top of Explore with \"Top today\". Likes count 1, comments 2, reposts and 21²s 3, with a light fade for older posts. It needs a score of at least 5. At midnight the winner is locked in and its author gets a notification."));
+  const now = d.now || [], top = now[0];
+  camHead(box, "Today, " + camDay(d.today));
+  if (!top) box.appendChild(el("p", "empty", "Nothing has reached a score of 5 yet today, so nothing is pinned."));
+  else {
+    const wrap = el("div", "topnow"), c = el("div", "card"), p = top.post || {};
+    c.style.margin = "0"; c.style.padding = ".7rem";
+    if (p.kind === "loop") c.appendChild(camLoop(p)); else { const im = el("img"); im.src = CAM_MEDIA + (p.poster || p.path); im.alt = "Today's top post"; im.style.cssText = "width:100%;aspect-ratio:4/5;object-fit:cover;display:block"; c.appendChild(im); }
+    const info = el("div"), pu = (p.cam_profiles || {}).username || "?";
+    const a = el("a", "", "@" + pu + "’s post"); a.href = "cam/#p/" + top.post_id; a.target = "_blank"; a.rel = "noopener";
+    const line = el("p", ""); line.append("Pinned now: ", a); info.appendChild(line);
+    info.appendChild(el("p", "meta", "Score " + top.score + " · ♥ " + (p.like_count || 0) + " · 💬 " + (p.comment_count || 0) + " · ↻ " + (p.repost_count || 0) + " · posted " + when(p.created_at)));
+    const un = el("button", "b no", "Unpin for today"); un.type = "button";
+    un.addEventListener("click", async () => { if (!confirm("Unpin @" + pu + "'s post for today? The next best post takes its place, and this one can't win today.")) return;
+      un.disabled = true; try { await call({ action: "cam_top_unpin", post_id: top.post_id }); $("msg").textContent = "Unpinned for today."; await camTop(); } catch (e){ $("msg").textContent = e.message; un.disabled = false; } });
+    info.appendChild(un);
+    if (now.length > 1){ info.appendChild(el("p", "meta", "Next in line:")); const ol = el("ol"); ol.style.cssText = "margin:.2rem 0 0;padding-left:1.2rem;font-size:.9rem";
+      now.slice(1, 6).forEach(r => { const li = el("li"), x = el("a", "", "@" + (((r.post || {}).cam_profiles) || {}).username + " · post " + r.post_id); x.href = "cam/#p/" + r.post_id; x.target = "_blank"; x.rel = "noopener"; li.append(x, " · score " + r.score); ol.appendChild(li); });
+      info.appendChild(ol); }
+    wrap.append(c, info); box.appendChild(wrap);
+  }
+  if ((d.skipped || []).length) box.appendChild(el("p", "meta", "Unpinned today: " + d.skipped.map(s => "post " + s.post_id).join(", ")));
+  camHead(box, "Past winners");
+  const past = d.past || [];
+  if (!past.length) box.appendChild(el("p", "empty", "No winners yet. The first one is locked in at midnight."));
+  const ul = el("ul", "toplist");
+  past.forEach(r => { const li = el("li"), p = r.post;
+    const im = el("img"); im.alt = ""; im.loading = "lazy"; if (p) im.src = CAM_MEDIA + (p.poster || p.path);
+    const mid = el("span"); mid.append(el("b", "", camDay(r.day)), " · ");
+    if (p){ const a = el("a", "", "@" + ((p.cam_profiles || {}).username || "?")); a.href = "cam/#p/" + p.id; a.target = "_blank"; a.rel = "noopener"; mid.append(a); } else mid.append("a post that’s gone");
+    li.append(im, mid, el("em", "", "score " + r.score)); ul.appendChild(li); });
+  box.appendChild(ul);
+  $("cam").hidden = false;
 }
 document.querySelectorAll("[data-cam]").forEach(b => b.addEventListener("click", () => {
   camFilter = b.dataset.cam;
