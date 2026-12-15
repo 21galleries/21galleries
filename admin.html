@@ -66,6 +66,14 @@ dialog::backdrop{background:rgba(20,22,26,.85)}
 .campics img,.campics video,.campics canvas{width:100%;aspect-ratio:4/5;object-fit:cover;background:#111;border-radius:2px;display:block;margin-bottom:.5rem}
 .campics .row .b{min-height:36px;padding:.3rem .7rem;font-size:.82rem}
 .camprofs{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.cns{display:inline-block;margin:0 .3rem;font-size:.72rem;letter-spacing:.04em;text-transform:uppercase;color:var(--soft);white-space:nowrap}
+.cavl{display:flex;align-items:center;gap:.8rem;margin:.2rem 0 .6rem;flex-wrap:wrap}
+.cavl .loopav{position:relative;width:96px;height:96px;border-radius:50%;overflow:hidden;background:#000 no-repeat 0 0;animation:cavl linear infinite}
+@keyframes cavl{from{background-position:0% 0}to{background-position:100% 0}}
+@media (prefers-reduced-motion:reduce){ .cavl .loopav{animation:none} }
+.cframes{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:4px;width:100%;margin:.2rem 0 .4rem}
+.cframes span{display:block;aspect-ratio:1;border-radius:50%;background:#000 no-repeat;position:relative}
+.cframes small{position:absolute;right:0;bottom:0;font-size:.65rem;background:#fff;color:#000;padding:0 .25rem;border-radius:2px}
 .campics .bn{position:relative;aspect-ratio:16/9;background:#111;border-radius:2px;overflow:hidden;margin-bottom:.5rem}
 .campics .bn img,.campics .bn video,.campics .bn canvas{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;object-fit:cover;margin:0}
 .campics .bn .none{position:absolute;inset:0;display:grid;place-items:center;color:#888;font-size:.8rem}
@@ -331,7 +339,25 @@ function camNo(u){
   const n = u && u.member_no; if (n == null) return null;
   const s = el("span", "cbadge", "21 · #" + (n < 1000 ? String(n).padStart(3, "0") : n)); s.setAttribute("aria-label", "early member number " + n); return s;
 }
-const camWithNo = (node, u) => { const b = camNo(u); return b ? [node, b] : [node]; };
+const CAM_NS = { silver: "Silver", gold: "Gold", rec: "REC red", phosphor: "Phosphor green", ice: "Ice blue", pink: "Pink", pixel: "Pixel", nightvision: "Nightvision", vhs: "VHS", shimmer: "Shimmer", cycle: "Cycle" };
+function camNs(u){ const n = u && CAM_NS[u.name_style]; if (!n) return null; const s = el("span", "cns", n); s.title = "Name style: " + n; s.setAttribute("aria-label", "name style " + n); return s; }
+const camWithNo = (node, u) => [node, camNo(u), camNs(u)].filter(Boolean);
+/* a moving profile picture: it plays, and "Show all frames" lays every photo out so nothing hides between frames */
+function camAvLoop(u){
+  if (!u || !u.avatar_sprite || !(u.avatar_frames > 1)) return null;
+  const n = u.avatar_frames, url = 'url("' + CAM_MEDIA + u.avatar_sprite + '")', box = el("div", "cavl");
+  const lp = el("span", "loopav"); lp.style.backgroundImage = url; lp.style.backgroundSize = (n * 100) + "% 100%";
+  lp.style.animationDuration = (n / (+u.avatar_fps || 4)).toFixed(2) + "s"; lp.style.animationTimingFunction = "steps(" + n + ", jump-none)";
+  if (u.avatar_bounce) lp.style.animationDirection = "alternate";
+  lp.setAttribute("role", "img"); lp.setAttribute("aria-label", "@" + u.username + "'s moving profile picture, " + n + " photos");
+  const grid = el("div", "cframes"); grid.hidden = true;
+  for (let i = 0; i < n; i++){ const f = el("span"); f.style.backgroundImage = url; f.style.backgroundSize = (n * 100) + "% 100%"; f.style.backgroundPosition = (n > 1 ? i / (n - 1) * 100 : 0) + "% 0";
+    f.setAttribute("role", "img"); f.setAttribute("aria-label", "Frame " + (i + 1)); f.appendChild(el("small", "", String(i + 1))); grid.appendChild(f); }
+  const t = el("button", "b", "Show all frames (" + n + ")"); t.type = "button"; t.setAttribute("aria-expanded", "false");
+  t.addEventListener("click", () => { grid.hidden = !grid.hidden; t.setAttribute("aria-expanded", String(!grid.hidden)); t.textContent = (grid.hidden ? "Show" : "Hide") + " all frames (" + n + ")"; });
+  box.append(lp, t, grid);
+  return box;
+}
 /* Early-member badges: how many, and the button that stops them (for good) */
 function camBadges(box, b){
   if (!b) return;
@@ -361,7 +387,8 @@ const camFollowers = n => (n || 0) + ((n || 0) === 1 ? " follower" : " followers
 /* "Remove photo" and "Clear bio" for one person */
 function camProfileBtns(u, id){
   const out = [];
-  if (u.avatar) out.push(camBtn("Remove photo", "", { action: "cam_profile", user_id: id, filter: "avatar" }, "Remove @" + u.username + "'s profile photo?"));
+  if (u.avatar) out.push(camBtn("Remove photo", "", { action: "cam_profile", user_id: id, filter: "avatar" }, "Remove @" + u.username + "'s profile photo?" + (u.avatar_sprite ? " Its moving-picture frames are deleted too." : "")));
+  if (u.name_style && u.name_style !== "plain") out.push(camBtn("Reset name style", "", { action: "cam_profile", user_id: id, filter: "name_style" }, "Set @" + u.username + "'s name back to plain?"));
   if (u.bio) out.push(camBtn("Clear bio", "", { action: "cam_profile", user_id: id, filter: "bio" }, "Clear @" + u.username + "'s bio?"));
   if (u.banner_kind) out.push(camBtn("Remove banner", "", { action: "cam_profile", user_id: id, filter: "banner" }, "Remove @" + u.username + "'s banner? Its files are deleted too."));
   return out;
@@ -463,11 +490,13 @@ function camProfiles(box, list){
     const c = el("div", "card"); c.appendChild(camBanner(u));
     const a = el("a", "", "@" + u.username); a.href = "cam/#u/" + u.username; a.target = "_blank"; a.rel = "noopener";
     const meta = el("p", "meta cwho"); meta.append(camAv(u), ...camWithNo(a, u), " · " + camFollowers(u.follower_count) + " · joined " + when(u.created_at) + (u.banned ? " · banned" : "")); c.appendChild(meta);
+    const avl = camAvLoop(u); if (avl) c.appendChild(avl);
     c.appendChild(el("p", "", u.bio ? "“" + u.bio + "”" : "No bio")).style.margin = "0 0 .4rem";
     const r = u.reasons || []; c.appendChild(el("p", "flag", r.length + " report" + (r.length === 1 ? "" : "s") + (r.length ? ": " + [...new Set(r)].join(", ") : "")));
     const row = el("div", "row");
     if (u.banner_kind) row.appendChild(camBtn("Remove banner", "", { action: "cam_profile", user_id: u.id, filter: "banner" }, "Remove @" + u.username + "'s banner? Its files are deleted too."));
-    if (u.avatar) row.appendChild(camBtn("Remove profile photo", "", { action: "cam_profile", user_id: u.id, filter: "avatar" }, "Remove @" + u.username + "'s profile photo?"));
+    if (u.avatar) row.appendChild(camBtn("Remove profile photo", "", { action: "cam_profile", user_id: u.id, filter: "avatar" }, "Remove @" + u.username + "'s profile photo?" + (u.avatar_sprite ? " Its moving-picture frames are deleted too." : "")));
+    if (u.name_style && u.name_style !== "plain") row.appendChild(camBtn("Reset name style", "", { action: "cam_profile", user_id: u.id, filter: "name_style" }, "Set @" + u.username + "'s name back to plain?"));
     if (u.bio) row.appendChild(camBtn("Clear bio", "", { action: "cam_profile", user_id: u.id, filter: "bio" }, "Clear @" + u.username + "'s bio?"));
     row.appendChild(u.banned ? camBtn("Unban @" + u.username, "", { action: "cam_ban", user_id: u.id, banned: false })
       : camBtn("Ban @" + u.username, "no", { action: "cam_ban", user_id: u.id, banned: true }, "Ban @" + u.username + "? All their posts come down and they can't post or comment."));

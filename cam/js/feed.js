@@ -5,7 +5,7 @@
    Accounts
    =================================================================== */
 let me = null;
-const ME_COLS = "id, username, bio, avatar, follower_count, following_count, created_at, member_no, remix_off, pins, sq_policy";
+const ME_COLS = "id, username, bio, avatar, follower_count, following_count, created_at, member_no, remix_off, pins, sq_policy, name_style, avatar_frames, avatar_fps, avatar_bounce, avatar_sprite, avatar_sprite_sm";
 const PROF_COLS = ME_COLS + ", banner, banner_kind, banner_poster, banner_post_id, banner_focus, banner_post:cam_posts!cam_profiles_banner_post_id_fkey(id, kind, path, poster, fps, bounce, frames, timing, user_id)";
 async function loadMe(){
   const { data } = await sb.auth.getSession();
@@ -118,6 +118,7 @@ function authSheet(reason){
           if (fresh || needsSetup()) await editProfile(true);
           resolve(me);
           if (current === "me") route();
+          else if (current === "feed" || current === "explore" || current === "following") go("following");
         } catch (x){
           let m = (x && x.message) || "Something went wrong.";
           if (/Invalid login/i.test(m)) m = "Wrong email or password.";
@@ -189,7 +190,7 @@ function makeLoop(p, label, auto){
    Feed, posts, comments, profiles
    =================================================================== */
 const PAGE = 8;
-const COLS = "id, kind, path, poster, clip, width, height, caption, look, grade, frames, fps, bounce, timing, adjust, layout, mode, interval_ms, like_count, comment_count, repost_count, remix_of, remix_off, remix_count, prompt_id, created_at, user_id, sq_of, sq_layout, sq_pip, sq_count, sq_lost, allow_sq, cover_frame, playback, border, location, comments_off, hide_likes, alt_text, cam_profiles!cam_posts_user_id_fkey(username, avatar, member_no, remix_off, sq_policy), tags:cam_post_tags!cam_post_tags_post_id_fkey(user_id, who:cam_profiles!cam_post_tags_user_id_fkey(username, avatar, member_no)), sq:sq_of(id, path, poster, frames, user_id, cam_profiles!cam_posts_user_id_fkey(username)), pick:cam_picks!cam_picks_post_id_fkey(created_at), prompt:cam_prompts!cam_posts_prompt_id_fkey(id, title, winner_post_id), src:remix_of(id, cam_profiles!cam_posts_user_id_fkey(username)), collabs:cam_collabs!cam_collabs_post_id_fkey(user_id, status, who:cam_profiles!cam_collabs_user_id_fkey(username, avatar, member_no)), preset:cam_presets!cam_posts_preset_id_fkey(id, name, user_id, look, grade, settings, owner:cam_profiles!cam_presets_user_id_fkey(username))";
+const COLS = "id, kind, path, poster, clip, width, height, caption, look, grade, frames, fps, bounce, timing, adjust, layout, mode, interval_ms, like_count, comment_count, repost_count, remix_of, remix_off, remix_count, prompt_id, created_at, user_id, sq_of, sq_layout, sq_pip, sq_count, sq_lost, allow_sq, cover_frame, playback, border, location, comments_off, hide_likes, alt_text, cam_profiles!cam_posts_user_id_fkey(username, avatar, member_no, name_style, avatar_frames, avatar_fps, avatar_bounce, avatar_sprite, avatar_sprite_sm, remix_off, sq_policy), tags:cam_post_tags!cam_post_tags_post_id_fkey(user_id, who:cam_profiles!cam_post_tags_user_id_fkey(username, avatar, member_no, name_style)), sq:sq_of(id, path, poster, frames, user_id, cam_profiles!cam_posts_user_id_fkey(username, name_style)), pick:cam_picks!cam_picks_post_id_fkey(created_at), prompt:cam_prompts!cam_posts_prompt_id_fkey(id, title, winner_post_id), src:remix_of(id, cam_profiles!cam_posts_user_id_fkey(username, name_style)), collabs:cam_collabs!cam_collabs_post_id_fkey(user_id, status, who:cam_profiles!cam_collabs_user_id_fkey(username, avatar, member_no, name_style)), preset:cam_presets!cam_posts_preset_id_fkey(id, name, user_id, look, grade, settings, owner:cam_profiles!cam_presets_user_id_fkey(username))";
 const liked = new Set();
 
 const reposted = new Set();
@@ -219,7 +220,7 @@ function postCard(p, single){
   art.setAttribute("aria-label", (p.reposted_by ? "Reposted by @" + p.reposted_by + ". " : "") + (isSq(p) ? "21² by @" + user + (sqo ? " with @" + sqo : "") : "Post by @" + user) + (withNames.length ? " with " + withNames.join(" and ") : "") + ", " + agoLong(p.created_at));
   if (p.reposted_by){
     const line = el("div", "p-rp"), others = p.reposted_others || 0;
-    const rpw = el("span", "uname"), rpl = btn("link un-t", "@" + p.reposted_by, () => go("u/" + p.reposted_by)); rpw.appendChild(rpl);
+    const rpw = el("span", "uname"), rpl = btn("link un-t" + nsCls(p.reposted_by_style), "@" + p.reposted_by, () => go("u/" + p.reposted_by)); rpw.appendChild(rpl);
     const rpb = badgeEl({ username: p.reposted_by, member_no: p.reposted_by_no }); if (rpb) rpw.appendChild(rpb);
     line.append(icon(IC.repost), rpw,
       document.createTextNode((others ? " and " + others + (others === 1 ? " other" : " others") : "") + " reposted"));
@@ -227,8 +228,8 @@ function postCard(p, single){
   }
   if (p.top_day) art.appendChild(topLine(p, single));
   const head = el("div", "p-head");
-  const who = { id: p.user_id, username: user, avatar: (p.cam_profiles || {}).avatar, member_no: (p.cam_profiles || {}).member_no };
-  const ub = btn("p-user", "", () => go("u/" + user)); ub.append(avatarEl(who, 32), nameEl("span", who, { inBtn: true }));
+  const who = Object.assign({}, p.cam_profiles || {}, { id: p.user_id, username: user });   // name style and a looping picture come along
+  const ub = btn("p-user", "", () => go("u/" + user)); ub.append(avatarEl(who, 32, { anim: true }), nameEl("span", who, { inBtn: true, motion: true }));
   const when = el("time", "p-when", ago(p.created_at)); when.dateTime = p.created_at; when.title = new Date(p.created_at).toLocaleString();
   const more = btn("icon-btn", "", () => postMenu(p, art), "More options"); more.appendChild(icon(IC.dots));
   head.append(ub, followBtn(who, "feed"), when, more);

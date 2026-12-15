@@ -41,7 +41,7 @@ function remixList(p){
     const ul = el("ul", "ulist rmx"); card.appendChild(ul);
     const st = el("p", "loading", "Loading…"); st.setAttribute("role", "status"); card.appendChild(st);
     (async () => {
-      const { data, error } = await sb.from("cam_posts").select("id, poster, path, look, grade, created_at, user_id, cam_profiles!cam_posts_user_id_fkey(username, avatar, member_no)")
+      const { data, error } = await sb.from("cam_posts").select("id, poster, path, look, grade, created_at, user_id, cam_profiles!cam_posts_user_id_fkey(username, avatar, member_no, name_style)")
         .eq("remix_of", p.id).eq("hidden", false).order("created_at", { ascending: false }).limit(60);
       if (error){ st.textContent = "Couldn't load the remixes. "; st.appendChild(btn("link", "Try again", () => { close(); remixList(p); })); return; }
       const list = data || [];
@@ -66,7 +66,7 @@ async function setPostRemix(p, off){
 /* ===================================================================
    Collaborators
    =================================================================== */
-const COLLAB_COLS = "id, status, user_id, who:cam_profiles!cam_collabs_user_id_fkey(id, username, avatar, member_no)";
+const COLLAB_COLS = "id, status, user_id, who:cam_profiles!cam_collabs_user_id_fkey(id, username, avatar, member_no, name_style)";
 /* collaborators who accepted, then the people tagged in the post */
 const withOf = p => { const l = (p.collabs || []).filter(c => c.status === "accepted" && c.who).map(c => Object.assign({ id: c.user_id }, c.who));
   (p.tags || []).forEach(t => { if (t.who && !l.some(u => u.id === t.user_id)) l.push(Object.assign({ id: t.user_id, tag: true }, t.who)); }); return l; };

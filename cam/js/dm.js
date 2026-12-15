@@ -6,7 +6,7 @@
    Messages are private: the database only ever hands them to the two people in the conversation,
    and every rule (requests, blocks, bans, rate limits) is checked there, not just here.
    =================================================================== */
-const MSG_COLS = "id, conversation_id, sender_id, body, post_id, created_at, deleted_at, post:cam_posts!cam_messages_post_id_fkey(id, kind, path, poster, fps, bounce, frames, timing, look, grade, caption, user_id, like_count, hide_likes, playback, alt_text, sq_of, sq_layout, sq_pip, sq_lost, sq:sq_of(id, path, poster, frames, user_id, cam_profiles!cam_posts_user_id_fkey(username)), cam_profiles!cam_posts_user_id_fkey(username))";
+const MSG_COLS = "id, conversation_id, sender_id, body, post_id, created_at, deleted_at, post:cam_posts!cam_messages_post_id_fkey(id, kind, path, poster, fps, bounce, frames, timing, look, grade, caption, user_id, like_count, hide_likes, playback, alt_text, sq_of, sq_layout, sq_pip, sq_lost, sq:sq_of(id, path, poster, frames, user_id, cam_profiles!cam_posts_user_id_fkey(username, name_style)), cam_profiles!cam_posts_user_id_fkey(username, name_style))";
 const DM_PAGE = 30, DM_GROUP_MS = 3 * 60000;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 let dmUnread = { primary: 0, requests: 0 }, dmCh = null, dmChFor = null, dmLiveOk = false, chat = null, dmInboxView = null, unreadTmr = 0;
@@ -103,7 +103,7 @@ function blockedSheet(){
     const ul = el("ul", "ulist"), st = el("p", "loading", "Loading…"); st.setAttribute("role", "status"); card.append(ul, st);
     const none = () => { st.hidden = false; st.textContent = "You haven't blocked anyone."; };
     (async () => {
-      const { data, error } = await sb.from("cam_blocks").select("created_at, p:cam_profiles!cam_blocks_blocked_id_fkey(id, username, avatar, member_no)").order("created_at", { ascending: false }).limit(200);
+      const { data, error } = await sb.from("cam_blocks").select("created_at, p:cam_profiles!cam_blocks_blocked_id_fkey(id, username, avatar, member_no, name_style)").order("created_at", { ascending: false }).limit(200);
       if (error){ st.textContent = "Couldn't load the list. Try again later."; return; }
       const list = (data || []).map(r => r.p).filter(Boolean);
       if (!list.length) return none();
@@ -131,9 +131,9 @@ function pickPerson(title, onPick){
     const run = async () => {
       const q = inp.value.trim().replace(/^@+/, "").toLowerCase().slice(0, 30), k = ++n;
       let list = [], head = "Recent", failed = false;
-      if (!q){ const { data, error } = await sb.rpc("cam_inbox", { p_folder: "primary" }); failed = !!error; list = (data || []).slice(0, 8).map(c => ({ id: c.other_id, username: c.username, avatar: c.avatar, member_no: c.member_no })); }
+      if (!q){ const { data, error } = await sb.rpc("cam_inbox", { p_folder: "primary" }); failed = !!error; list = (data || []).slice(0, 8).map(c => ({ id: c.other_id, username: c.username, avatar: c.avatar, member_no: c.member_no, name_style: c.name_style })); }
       else { const { data, error } = await sb.rpc("cam_search_people", { q, p_limit: 20 }); failed = !!error; head = "People";
-        list = (data || []).filter(u => u.id !== me.id).map(u => ({ id: u.id, username: u.username, avatar: u.avatar, member_no: u.member_no, sub: u.follower_count === 1 ? "1 follower" : (u.follower_count || 0) + " followers" })); }
+        list = (data || []).filter(u => u.id !== me.id).map(u => ({ id: u.id, username: u.username, avatar: u.avatar, member_no: u.member_no, name_style: u.name_style, sub: u.follower_count === 1 ? "1 follower" : (u.follower_count || 0) + " followers" })); }
       if (k !== n) return;
       box.replaceChildren();
       if (failed){ box.appendChild(el("p", "loading", "Couldn't search right now.")); return; }
@@ -216,7 +216,7 @@ function inboxRow(c){
   const txt = el("span", "dm-txt"), line = el("small");
   const prev = (c.from_me ? "You: " : "") + (c.has_post ? "Sent a post" : c.body.replace(/\s+/g, " "));
   line.append(el("span", "dm-pv", prev), el("span", "dm-when", " · " + ago(c.last_at)));
-  txt.append(nameEl("span", { username: c.username, member_no: c.member_no }, { inBtn: true }), line);
+  txt.append(nameEl("span", { username: c.username, member_no: c.member_no, name_style: c.name_style }, { inBtn: true }), line);
   b.append(avatarEl({ id: c.other_id, username: c.username, avatar: c.avatar }, 52), txt);
   if (c.muted){ const mi = icon(IC.muted); mi.classList.add("dm-muted"); b.appendChild(mi); }
   if (c.unread) b.appendChild(el("span", "dm-dot"));
@@ -259,7 +259,8 @@ async function renderChat(cid){
     e.appendChild(btn("btn", "Back to messages", () => go("messages"))); main.appendChild(e); return;
   }
   document.body.classList.add("in-chat");
-  const other = { id: info.other_id, username: info.username, avatar: info.avatar, member_no: info.member_no };
+  const other = { id: info.other_id, username: info.username, avatar: info.avatar, member_no: info.member_no, name_style: info.name_style,
+    avatar_frames: info.avatar_frames, avatar_fps: info.avatar_fps, avatar_bounce: info.avatar_bounce, avatar_sprite: info.avatar_sprite, avatar_sprite_sm: info.avatar_sprite_sm };
   if (info.i_blocked) dmBlocked.add(other.id); else dmBlocked.delete(other.id);
   const msgs = new Map(), nodes = new Map(), queue = [];
   let oldest = null, done = false, busy = false, loaded = false, pending = 0, tmpN = 0, typingT = 0, readT = 0, pollT = 0, lastPing = 0, atBottom = true;
@@ -267,7 +268,7 @@ async function renderChat(cid){
   /* header */
   const head = el("div", "chat-head");
   const back = btn("icon-btn", "", () => go("messages"), "Back to messages"); back.appendChild(icon(IC.back));
-  const who = btn("chat-who", "", () => go("u/" + other.username), "@" + other.username + ", open profile"); who.append(avatarEl(other, 32), nameEl("span", other, { inBtn: true }));
+  const who = btn("chat-who", "", () => go("u/" + other.username), "@" + other.username + ", open profile"); who.append(avatarEl(other, 32, { anim: true }), nameEl("span", other, { inBtn: true }));
   const more = btn("icon-btn", "", () => chatMenu(), "Conversation options"); more.appendChild(icon(IC.dots));
   head.append(back, who, more);
   const older = el("p", "loading chat-older", "Loading earlier messages…"); older.setAttribute("role", "status"); older.hidden = true;

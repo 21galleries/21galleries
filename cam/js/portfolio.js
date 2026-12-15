@@ -201,7 +201,7 @@ function arrangeCollections(list){
 /* ---------- a collection's own page: #c/<id> ---------- */
 async function renderCollection(id){
   const main = clearMain();
-  const { data: c } = await sb.from("cam_collections").select("id, name, item_count, user_id, owner:cam_profiles!cam_collections_user_id_fkey(id, username, avatar, member_no)").eq("id", id).maybeSingle();
+  const { data: c } = await sb.from("cam_collections").select("id, name, item_count, user_id, owner:cam_profiles!cam_collections_user_id_fkey(id, username, avatar, member_no, name_style)").eq("id", id).maybeSingle();
   if (!c || !c.owner){ const e = el("div", "empty"); e.append(el("h2", "", "This collection isn't here anymore.")); e.appendChild(btn("btn", "See the feed", () => go("feed"))); main.appendChild(e); return; }
   const mine = me && me.id === c.user_id;
   const head = el("section", "coll-head"), back = el("a", "coll-by");
@@ -215,7 +215,7 @@ async function renderCollection(id){
   main.appendChild(head);
   const body = el("div"); main.appendChild(body);
   const ld = el("p", "loading", "Loading…"); ld.setAttribute("role", "status"); body.appendChild(ld);
-  const { data, error } = await sb.from("cam_collection_items").select("position, post:cam_posts!cam_collection_items_post_id_fkey(" + TILE_COLS + ", cam_profiles!cam_posts_user_id_fkey(username))")
+  const { data, error } = await sb.from("cam_collection_items").select("position, post:cam_posts!cam_collection_items_post_id_fkey(" + TILE_COLS + ", cam_profiles!cam_posts_user_id_fkey(username, name_style))")
     .eq("collection_id", c.id).order("position", { ascending: true }).limit(200);
   if (!main.contains(body)) return;
   body.replaceChildren();

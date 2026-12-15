@@ -8,7 +8,7 @@
    Push notifications can plug in later: they would be sent for the same cam_notifications rows.
    =================================================================== */
 const ACT_COLS = "id, type, created_at, read_at, post_id, comment_id, "
-  + "actor:cam_profiles!cam_notifications_actor_id_fkey(id, username, avatar, member_no), "
+  + "actor:cam_profiles!cam_notifications_actor_id_fkey(id, username, avatar, member_no, name_style), "
   + "post:cam_posts!cam_notifications_post_id_fkey(id, poster, path, kind, user_id, look, grade, sq_of, sq:sq_of(id, poster, path)), "
   + "comment:cam_comments!cam_notifications_comment_id_fkey(id, body)";
 const ACT_GROUP = { like: 1, repost: 1, remix: 1, sq: 1 };    // these stack: "@a, @b and 12 others liked your post" (follows stay one a row, each with Follow back)

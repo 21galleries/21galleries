@@ -347,7 +347,7 @@ function sqSub(p){
   const s = el("span", "p-sq"), part = sqPart(p);
   s.append(sqMark());
   if (part.o){ const u = (part.o.cam_profiles && part.o.cam_profiles.username) || "someone";
-    s.append(" with "); s.appendChild(btn("link", "@" + u, () => go("u/" + u), "21² with @" + u + ". Open their profile")); }
+    s.append(" with "); s.appendChild(btn("link" + nsCls(part.o.cam_profiles && part.o.cam_profiles.name_style), "@" + u, () => go("u/" + u), "21² with @" + u + ". Open their profile")); }
   else s.append(" · Original isn't available");
   return s;
 }
@@ -363,7 +363,7 @@ function sqActs(p){
   return out;
 }
 /* The original's 21² grid, newest first, each playing in sync */
-const SQ_GRID_COLS = "id, kind, path, poster, frames, fps, bounce, timing, look, grade, caption, created_at, user_id, sq_of, sq_layout, sq_pip, sq_lost, cam_profiles!cam_posts_user_id_fkey(username, avatar, member_no)";
+const SQ_GRID_COLS = "id, kind, path, poster, frames, fps, bounce, timing, look, grade, caption, created_at, user_id, sq_of, sq_layout, sq_pip, sq_lost, cam_profiles!cam_posts_user_id_fkey(username, avatar, member_no, name_style)";
 function sqList(p){
   const loops = [];
   sheet("21²", (card, close, onClose) => {
@@ -382,7 +382,7 @@ function sqList(p){
         const u = (x.cam_profiles && x.cam_profiles.username) || "someone";
         const li = el("li"), b = btn("sq-cell", "", () => { close(); go("p/" + x.id); }, "Open @" + u + "'s 21², " + agoLong(x.created_at));
         const L = makeLoop(x, "", true); L.cv.removeAttribute("role"); L.cv.setAttribute("aria-hidden", "true"); loops.push(L);
-        b.append(L.cv, el("span", "sq-by", "@" + u)); li.appendChild(b); grid.appendChild(li);
+        b.append(L.cv, el("span", "sq-by" + nsCls(x.cam_profiles && x.cam_profiles.name_style), "@" + u)); li.appendChild(b); grid.appendChild(li);
       });
     })();
   });

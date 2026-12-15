@@ -34,7 +34,8 @@ function badgeEl(u, opts){
 }
 /* @username followed by the badge. The name gets cut short first; the badge never wraps or slides off. */
 function nameEl(tag, u, opts){
-  const w = el(tag, "uname" + (opts && opts.cls ? " " + opts.cls : "")), t = el("b", "un-t", "@" + u.username);
+  const w = el(tag, "uname" + (opts && opts.cls ? " " + opts.cls : "")), t = el("b", "un-t" + nsCls(u.name_style), "@" + u.username);
+  if (opts && opts.motion) nsMove(t, u.name_style);
   w.appendChild(t); const b = badgeEl(u, opts); if (b) w.appendChild(b);
   return w;
 }
@@ -46,20 +47,22 @@ function badgesOpen(){
   return badgesOpenP;
 }
 
-function avatarEl(u, size){
+function avatarEl(u, size, opts){
   const s = el("span", "av"); s.style.width = s.style.height = size + "px"; s.style.fontSize = Math.round(size * .42) + "px";
-  s.setAttribute("aria-hidden", "true"); s.dataset.size = size; if (u && u.id) s.dataset.avuid = u.id;
+  s.setAttribute("aria-hidden", "true"); s.dataset.size = size; if (u && u.id) s.dataset.avuid = u.id; if (opts && opts.anim) s.dataset.anim = "1";
   const letter = () => { s.replaceChildren(document.createTextNode(((u && u.username) || "?").charAt(0).toUpperCase())); };
   if (u && u.avatar){
     const im = el("img"); im.alt = ""; im.loading = "lazy"; im.decoding = "async"; im.width = im.height = size;
     const small = size <= 48; let tries = small ? 2 : 1;
+    const local = /^(blob|data):/.test(u.avatar); if (local) tries = 1;
     im.onerror = () => { if (--tries > 0) im.src = MEDIA + u.avatar; else letter(); };   // no small copy? use the big one, then the letter
-    im.src = MEDIA + (small ? smallAv(u.avatar) : u.avatar);
+    im.src = local ? u.avatar : MEDIA + (small ? smallAv(u.avatar) : u.avatar);
     s.appendChild(im);
+    if (opts && opts.anim && isLoopAv(u)) s.appendChild(avLoop(u, size));
   } else letter();
   return s;
 }
-function refreshAvatars(u){ document.querySelectorAll('[data-avuid="' + u.id + '"]').forEach(n => n.replaceWith(avatarEl(u, +n.dataset.size))); }
+function refreshAvatars(u){ document.querySelectorAll('[data-avuid="' + u.id + '"]').forEach(n => n.replaceWith(avatarEl(u, +n.dataset.size, { anim: n.dataset.anim === "1" }))); }
 
 /* Bios: plain text, with @names and web links made into links. Never inserted as HTML. */
 const RICH = /(https?:\/\/[^\s<>"]+|www\.[^\s<>"]+)|(^|[^a-z0-9_.@\/])@([a-z0-9_.]{3,20})/gi;
@@ -130,10 +133,12 @@ function followBtn(u, kind){
 async function toggleFollow(u){
   const was = !!me;
   if (!(await needMe("Sign up to follow @" + u.username + "."))) return;
-  if (!was){ await markFollowing([u.id]); syncFollow(u.id); if (following.has(u.id) || u.id === me.id) return; }
+  // signed up or logged in just now: the app has gone to Following, so show it again once this follow is saved
+  const home = () => { if (!was && current === "following") route(); };
+  if (!was){ await markFollowing([u.id]); syncFollow(u.id); if (following.has(u.id) || u.id === me.id) return home(); }
   if (u.id === me.id) return;
   if (following.has(u.id)) confirmSheet("Unfollow @" + u.username + "?", "Their posts will stop showing in your Following feed.", "Unfollow", () => setFollow(u, false));
-  else setFollow(u, true);
+  else { await setFollow(u, true); home(); }
 }
 async function setFollow(u, on){
   if (following.has(u.id) === on) return;
@@ -161,11 +166,11 @@ const LIST_PAGE = 30;
 function followList(prof, which){
   const side = which === "followers" ? "follower" : "followee", key = which === "followers" ? "followee_id" : "follower_id";
   peopleSheet(which === "followers" ? "Followers" : "Following", which === "followers" ? "No followers yet." : "Not following anyone yet.",
-    (from, to) => sb.from("cam_follows").select("created_at, p:cam_profiles!cam_follows_" + side + "_id_fkey(id, username, avatar, bio, member_no)").eq(key, prof.id).order("created_at", { ascending: false }).range(from, to));
+    (from, to) => sb.from("cam_follows").select("created_at, p:cam_profiles!cam_follows_" + side + "_id_fkey(id, username, avatar, bio, member_no, name_style)").eq(key, prof.id).order("created_at", { ascending: false }).range(from, to));
 }
 function whoReposted(p){
   peopleSheet("Reposted by", "No reposts yet.",
-    (from, to) => sb.from("cam_reposts").select("created_at, p:cam_profiles!cam_reposts_user_id_fkey(id, username, avatar, bio, member_no)").eq("post_id", p.id).order("created_at", { ascending: false }).range(from, to));
+    (from, to) => sb.from("cam_reposts").select("created_at, p:cam_profiles!cam_reposts_user_id_fkey(id, username, avatar, bio, member_no, name_style)").eq("post_id", p.id).order("created_at", { ascending: false }).range(from, to));
 }
 function peopleSheet(title, emptyText, fetchPage, opts){
   opts = opts || {};
@@ -195,7 +200,7 @@ function peopleSheet(title, emptyText, fetchPage, opts){
 }
 /* For an empty Following feed: people who posted lately that you don't follow yet, with @21galleries always offered. */
 async function suggestions(max){
-  const PF = "id, username, avatar, bio, follower_count, member_no";
+  const PF = "id, username, avatar, bio, follower_count, member_no, name_style";
   const [{ data: recent }, { data: house }, { data: top }] = await Promise.all([
     sb.from("cam_posts").select("user_id, cam_profiles!cam_posts_user_id_fkey(" + PF + ")").eq("hidden", false).order("created_at", { ascending: false }).limit(80),
     sb.from("cam_profiles").select(PF).eq("username", "21galleries").maybeSingle(),
@@ -211,13 +216,12 @@ async function suggestions(max){
 /* Search for people: #search */
 const RECENT = "cam-recent";
 function recentGet(){ try { const l = JSON.parse(localStorage.getItem(RECENT) || "[]"); return Array.isArray(l) ? l : []; } catch (_){ return []; } }
-function recentAdd(u){ const l = recentGet().filter(x => x.id !== u.id); l.unshift({ id: u.id, username: u.username, avatar: u.avatar || null, bio: u.bio || "", follower_count: u.follower_count || 0, member_no: u.member_no == null ? null : u.member_no });
+function recentAdd(u){ const l = recentGet().filter(x => x.id !== u.id); l.unshift({ id: u.id, username: u.username, avatar: u.avatar || null, bio: u.bio || "", follower_count: u.follower_count || 0, name_style: u.name_style || null, member_no: u.member_no == null ? null : u.member_no });
   try { localStorage.setItem(RECENT, JSON.stringify(l.slice(0, 10))); } catch (_){} }
 let searchText = "";
 async function renderSearch(){
   const main = clearMain();
-  main.appendChild(el("h1", "vh", "Search people"));
-  main.appendChild(feedTabs("search"));
+  main.appendChild(feedHead("search"));
   const form = el("form", "search-bar"); form.setAttribute("role", "search");
   const inp = el("input"); inp.type = "search"; inp.id = "searchIn"; inp.placeholder = "Search people"; inp.autocomplete = "off"; inp.setAttribute("autocapitalize", "none"); inp.spellcheck = false;
   inp.maxLength = 40; inp.enterKeyHint = "search"; inp.setAttribute("aria-label", "Search people by username"); inp.value = searchText;
@@ -326,31 +330,15 @@ function needsSetup(){
   return Date.now() - new Date(me.created_at).getTime() < 7 * 864e5;   // only new accounts
 }
 /* Edit profile (and, for new accounts, "Set up your profile"): photo + bio. Nothing changes until Save. */
-function editProfile(setup){
+function editProfile(setup, start){
   if (setup){ try { localStorage.setItem(setupKey(), "1"); } catch (_){} }
   return new Promise(resolve => {
     sheet(setup ? "Set up your profile" : "Edit profile", (card, close, onClose) => {
-      onClose(() => { if (pend && pend.url) URL.revokeObjectURL(pend.url); if (bp && bp.url && bp.url.startsWith("blob:")) URL.revokeObjectURL(bp.url); resolve(); });
+      onClose(() => { AVS.cleanup(); if (bp && bp.url && bp.url.startsWith("blob:")) URL.revokeObjectURL(bp.url); resolve(); });
       if (setup) card.appendChild(el("p", "", "Add a photo and a few words about you. You can change both any time."));
-      let pend = null;   // { blob, url } for a new photo, "remove" to take it off
-      const wrap = el("div", "ep-av"), slot = el("span"), opts = el("div", "opts");
-      const pick = el("input"), snap = el("input");
-      [pick, snap].forEach(i => { i.type = "file"; i.accept = "image/*"; i.hidden = true; i.addEventListener("change", async () => {
-        const f = i.files && i.files[0]; i.value = ""; const blob = await cropPhoto(f);
-        if (blob){ if (pend && pend.url) URL.revokeObjectURL(pend.url); pend = { blob, url: URL.createObjectURL(blob) }; show(); }
-      }); });
-      snap.setAttribute("capture", "user");
-      const bPick = btn("link", "Choose photo", () => pick.click()), bSnap = btn("link", "Take photo", () => snap.click()), bRm = btn("link", "Remove photo", () => { pend = "remove"; show(); });
-      if (!coarse) bSnap.hidden = true;     // on a computer "Take photo" would only open the file picker
-      opts.append(bPick, bSnap, bRm); wrap.append(slot, opts, pick, snap); card.appendChild(wrap);
-      const show = () => {
-        const has = pend === "remove" ? false : !!(pend || me.avatar);
-        let av;
-        if (pend && pend.url){ av = el("span", "av"); av.style.width = av.style.height = "88px"; const im = el("img"); im.src = pend.url; im.alt = ""; av.appendChild(im); }
-        else av = avatarEl(pend === "remove" ? { username: me.username } : me, 88);
-        slot.replaceChildren(av); bRm.hidden = !has; bPick.textContent = has ? "Change photo" : "Choose photo";
-      };
-      show();
+      // the camera needs the whole screen: Edit profile closes, then comes back with the new picture
+      const AVS = avatarSection(setup, () => close(), r => editProfile(setup, r), start); card.appendChild(AVS.el);
+      const NS = setup ? null : nameStylePicker(me.name_style); if (NS) card.appendChild(NS.el);
       let bp = null;   // a banner change waiting for Save: "remove", or { kind: "photo" | "video" | "post", ... }
       if (!setup){
         const bnBox = el("div", "ep-bn"), prev = el("div", "bn-prev"), bo = el("div", "opts");
@@ -412,22 +400,14 @@ function editProfile(setup){
       f.addEventListener("submit", async e => {
         e.preventDefault(); err.textContent = ""; save.disabled = true; save.textContent = "Saving…";
         const bio = ta.value.replace(/\r/g, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, 150);
-        const old = me.avatar, put = [];
+        const oldAv = AVS.oldFiles(), put = [];
         try {
           const row = { bio };
           if (!setup && dmFrom !== (me.dm_from || "everyone")) row.dm_from = dmFrom;
           if (!setup && rmOff !== !!me.remix_off) row.remix_off = rmOff;
           if (!setup && sqPol !== (me.sq_policy || "everyone")) row.sq_policy = sqPol;
-          if (pend === "remove") row.avatar = null;
-          else if (pend){
-            const path = me.id + "/avatar-" + Date.now().toString(36) + ".jpg", small = await smallCopy(pend.blob);
-            for (const [p, b] of [[path, pend.blob], [smallAv(path), small]]){
-              const { error } = await sb.storage.from("cam").upload(p, b, { contentType: "image/jpeg", cacheControl: "31536000", upsert: false });
-              if (error) throw new Error("Couldn't upload the photo. " + error.message);
-              put.push(p);
-            }
-            row.avatar = path;
-          }
+          if (NS && NS.value !== (me.name_style || "plain")) row.name_style = NS.value;
+          await AVS.commit(row, put);
           const oldBn = [me.banner, me.banner_poster].filter(Boolean);
           if (bp === "remove") Object.assign(row, { banner: null, banner_kind: null, banner_poster: null, banner_post_id: null, banner_focus: .5 });
           else if (bp){
@@ -443,10 +423,10 @@ function editProfile(setup){
           const { error } = await sb.from("cam_profiles").update(row).eq("id", me.id);
           if (error) throw new Error(/own posts/.test(error.message) ? "You can only use one of your own posts as a banner." : "Couldn't save your profile. Try again.");
           if (bp && oldBn.length) sb.storage.from("cam").remove(oldBn);   // the old banner's files go
-          if (pend && old) sb.storage.from("cam").remove([old, smallAv(old)]);   // the old photo goes
-          me.bio = bio; if ("avatar" in row) me.avatar = row.avatar; if ("dm_from" in row) me.dm_from = row.dm_from; if ("remix_off" in row) me.remix_off = row.remix_off; if ("sq_policy" in row) me.sq_policy = row.sq_policy;
+          if (oldAv.length) sb.storage.from("cam").remove(oldAv);   // the old picture's files go (cover, small cover, both sprite sheets)
+          me.bio = bio; ["avatar", "name_style", "avatar_sprite", "avatar_sprite_sm", "avatar_frames", "avatar_fps", "avatar_bounce"].forEach(k => { if (k in row) me[k] = row[k]; }); if ("dm_from" in row) me.dm_from = row.dm_from; if ("remix_off" in row) me.remix_off = row.remix_off; if ("sq_policy" in row) me.sq_policy = row.sq_policy;
           if ("banner_kind" in row){ ["banner", "banner_kind", "banner_poster", "banner_post_id", "banner_focus"].forEach(k => { me[k] = row[k]; }); me.banner_post = bp && bp.kind === "post" ? bp.post : null; }
-          if (pend) refreshAvatars(me);
+          if (AVS.pend) refreshAvatars(me);
           close(); toast(setup ? "Profile set up" : "Profile saved");
           if (!setup && (current === "me" || current === "u/" + me.username)) route();
         } catch (x){
@@ -717,29 +697,21 @@ function bannerPost(){
   });
 }
 
-function clearMain(){ dmLeave(); actView = null; live.clear(); const m = $("main"); if (hasIO) m.querySelectorAll("canvas").forEach(c => { nearIO.unobserve(c); seeIO.unobserve(c); });
+function clearMain(){ dmLeave(); actView = null; live.clear(); const m = $("main"); motionOff(m); if (hasIO) m.querySelectorAll("canvas").forEach(c => { nearIO.unobserve(c); seeIO.unobserve(c); });
   m.querySelectorAll("video.bnv").forEach(v => { if (bnIO) bnIO.unobserve(v); v.pause(); v.removeAttribute("src"); v.load(); }); m.replaceChildren(); return m; }
 let feedIO = null;
-function feedTab(){
-  if (!me) return "explore";
-  let t = null; try { t = localStorage.getItem("cam-tab"); } catch (_){}
-  if (t === "following" || t === "explore") return t;
-  return me.following_count > 0 ? "following" : "explore";
-}
-function setFeedTab(t){ try { localStorage.setItem("cam-tab", t); } catch (_){} if (current === "feed") renderFeed(); }
-/* Following · Explore · Search, at the top of the feed. Search opens in place (#search). */
-function feedTabs(tab){
-  const tabs = el("div", "ftabs three"); tabs.setAttribute("role", "group"); tabs.setAttribute("aria-label", "Feed and search");
-  [["following", "Following"], ["explore", "Explore"], ["search", "Search"]].forEach(([k, label]) => {
-    const b = btn("", "", async () => {
-      if (k === tab) return;
-      if (k === "search") return go("search");
-      if (k === "following" && !(await needMe("Sign up to follow people and see their posts here."))) return;
-      if (current === "feed") setFeedTab(k); else { try { localStorage.setItem("cam-tab", k); } catch (_){} go("feed"); }
-    });
-    b.dataset.tab = k; b.setAttribute("aria-pressed", String(k === tab)); b.appendChild(el("span", "", label)); tabs.appendChild(b);
-  });
-  return tabs;
+/* The feed's header: "Following" (or Explore / Search) on the left, small Explore and Search icons on the right.
+   Signed-in people always open on Following; visitors, who have no Following feed, open on Explore. */
+function feedKind(h){ if (h === "explore") return "explore"; return me ? "following" : "explore"; }
+function feedHead(kind){
+  const head = el("div", "fhead"), left = el("div", "fh-l"), right = el("div", "fh-r");
+  if (kind !== "following" && me){ const b = btn("icon-btn fh-back", "", () => go("following"), "Back to Following"); b.title = "Back to Following"; b.appendChild(icon(IC.back)); left.appendChild(b); }
+  left.appendChild(el("h1", "fh-title", kind === "following" ? "Following" : kind === "explore" ? "Explore" : "Search"));
+  const ib = (k, label, ic) => { const b = btn("icon-btn fh-ic", "", () => go(k), label); b.title = label; b.dataset.go2 = k; b.appendChild(icon(ic)); if (k === kind) b.setAttribute("aria-current", "page"); right.appendChild(b); };
+  if (kind !== "explore") ib("explore", "Explore", IC.compass);
+  if (kind !== "search") ib("search", "Search", IC.search);
+  head.append(left, right);
+  return head;
 }
 /* Following: the order (and who reposted) comes from the database, then the posts themselves */
 async function followingPage(from){
@@ -750,12 +722,15 @@ async function followingPage(from){
   if (q.error) return q;
   const by = new Map((q.data || []).map(p => [p.id, p]));
   return { error: null, data: r.data.filter(x => by.has(x.post_id)).map(x => Object.assign({}, by.get(x.post_id),
-    { reposted_by: x.reposted_by, reposted_by_avatar: x.reposted_by_avatar, reposted_by_no: x.reposted_by_no, reposted_others: x.reposted_others, sort_at: x.sort_at })) };
+    { reposted_by: x.reposted_by, reposted_by_avatar: x.reposted_by_avatar, reposted_by_no: x.reposted_by_no, reposted_by_style: x.reposted_by_style, reposted_others: x.reposted_others, sort_at: x.sort_at })) };
 }
-async function renderFeed(){
-  const main = clearMain(), tab = feedTab();
-  const h1 = el("h1", "vh", "Feed"); main.appendChild(h1);
-  main.appendChild(feedTabs(tab));
+async function renderFeed(h){
+  const main = clearMain(), tab = feedKind(h);
+  main.appendChild(feedHead(tab));
+  if (tab === "explore" && !me){
+    const sb_ = el("div", "join-bn"); sb_.append(el("p", "", "Sign up to see posts from people you follow."), btn("btn solid", "Sign up", async () => { if (await authSheet()) go("following"); }));
+    main.appendChild(sb_);
+  }
   if (tab === "explore") main.append(el("p", "lede", "Press Start. 21 photos become one post."), promptBanner());
   const list = el("div"); main.appendChild(list);
   const seen = new Set();   // posts already shown (picks at the top of Explore don't show again further down)
@@ -774,11 +749,14 @@ async function renderFeed(){
     if (error){ loading.textContent = "Couldn't load the feed. "; loading.appendChild(btn("link", "Try again", () => { loading.textContent = "Loading…"; page(); })); return; }
     if (from === 0 && !data.length && tab === "following"){
       done = true; const e = el("div", "empty"); e.append(el("h2", "", "Follow people to see their posts here"));
-      const sg = await suggestions().catch(() => []);
+      // never blank: today's top post sits above the suggestions
+      const [sg, tops] = await Promise.all([suggestions().catch(() => []), loadTop().catch(() => [])]);
+      if (!main.contains(list)) return;
+      if (tops && tops[0]){ await Promise.all([markLiked([tops[0].id]), markFollowing([tops[0].user_id]), markReposted([tops[0].id])]); list.appendChild(postCard(tops[0])); }
       loading.remove();
       if (sg.length){ const box = el("div", "sugg"); box.append(el("p", "sugg-h", "People posting on 21 Cam")); const ul = el("ul", "ulist"); sg.forEach(p => ul.appendChild(personRow(p))); box.appendChild(ul); e.appendChild(box); }
       else e.appendChild(el("p", "", "Find people in Explore and follow them."));
-      e.appendChild(btn("btn solid", "Go to Explore", () => setFeedTab("explore"))); list.appendChild(e); return;
+      e.appendChild(btn("btn solid", "Go to Explore", () => go("explore"))); list.appendChild(e); return;
     }
     if (from === 0 && !data.length){
       loading.remove(); const e = el("div", "empty"); e.append(el("h2", "", "No posts yet."), el("p", "", "Be the first to post one."));
@@ -821,12 +799,12 @@ async function renderProfile(username){
   const { data: prof } = await sb.from("cam_profiles").select(PROF_COLS).eq("username", username).maybeSingle();
   if (prof && me && prof.id === me.id) Object.assign(me, prof);
   if (!prof){ const e = el("div", "empty"); e.append(el("h2", "", "No one goes by @" + username + " here.")); main.appendChild(e); return; }
-  const TILE = "id, kind, path, poster, fps, bounce, frames, timing, look, grade, caption, like_count, created_at, user_id, sq_of, sq_layout, sq_pip, sq_lost, sq:sq_of(id, path, poster, frames, user_id, cam_profiles!cam_posts_user_id_fkey(username))";
+  const TILE = "id, kind, path, poster, fps, bounce, frames, timing, look, grade, caption, like_count, created_at, user_id, sq_of, sq_layout, sq_pip, sq_lost, sq:sq_of(id, path, poster, frames, user_id, cam_profiles!cam_posts_user_id_fkey(username, name_style))";
   const pins = (Array.isArray(prof.pins) ? prof.pins : []).slice(0, PIN_MAX);
   const [{ data: posts }, { data: cols }, colls, { data: pinned }] = await Promise.all([
     sb.from("cam_posts").select(TILE).eq("user_id", prof.id).eq("hidden", false).order("created_at", { ascending: false }).limit(90),
     // posts they're a collaborator on (they accepted) show on their profile too
-    sb.from("cam_collabs").select("post:cam_posts!cam_collabs_post_id_fkey(" + TILE + ", cam_profiles!cam_posts_user_id_fkey(username))").eq("user_id", prof.id).eq("status", "accepted").limit(90),
+    sb.from("cam_collabs").select("post:cam_posts!cam_collabs_post_id_fkey(" + TILE + ", cam_profiles!cam_posts_user_id_fkey(username, name_style))").eq("user_id", prof.id).eq("status", "accepted").limit(90),
     loadCollections(prof.id),
     pins.length ? sb.from("cam_posts").select(TILE).in("id", pins).eq("user_id", prof.id).eq("hidden", false) : Promise.resolve({ data: [] })
   ]);
@@ -839,9 +817,11 @@ async function renderProfile(username){
   const head = el("section", "prof"), top = el("div", "prof-top"), who = el("div", "prof-who"), stats = el("div", "stats");
   const np = el("span", "stat"); np.append(el("b", "", String(list.length)), document.createTextNode(list.length === 1 ? " post" : " posts"));
   stats.append(np, el("span", "", "·"), countBtn(prof.id, "followers", prof.follower_count, () => followList(prof, "followers")), el("span", "", "·"), countBtn(prof.id, "following", prof.following_count, () => followList(prof, "following")));
-  who.append(nameEl("h1", prof, { size: "lg" }), stats);
+  who.append(nameEl("h1", prof, { size: "lg", motion: true }), stats);
   const bn = bannerEl(prof); if (bn){ head.classList.add("has-bn"); head.append(bn, el("div", "bn-sp")); }
-  top.append(avatarEl(prof, 88), who); head.appendChild(top);
+  let pav = avatarEl(prof, 88, { anim: true });
+  if (isLoopAv(prof)){ const b = btn("prof-av", "", () => avViewer(prof), "Play @" + prof.username + "'s profile picture"); b.appendChild(pav); pav = b; }
+  top.append(pav, who); head.appendChild(top);
 
   if (prof.bio){ const b = el("p", "bio"); b.appendChild(richText(prof.bio)); head.appendChild(b); }
   if (blocked) head.appendChild(el("p", "bio", "You blocked @" + prof.username + ". They can't message you, and you don't see their posts."));
@@ -873,7 +853,7 @@ async function renderProfile(username){
     }
     if (k === "looks"){ await looksList(prof, body); return; }
     const ld = el("p", "loading", "Loading…"); ld.setAttribute("role", "status"); body.appendChild(ld);
-    const { data, error } = await sb.from("cam_reposts").select("created_at, post:cam_posts!cam_reposts_post_id_fkey(id, kind, path, poster, fps, bounce, frames, timing, look, grade, caption, like_count, user_id, sq_of, sq_layout, sq_pip, sq_lost, sq:sq_of(id, path, poster, frames, user_id, cam_profiles!cam_posts_user_id_fkey(username)))")
+    const { data, error } = await sb.from("cam_reposts").select("created_at, post:cam_posts!cam_reposts_post_id_fkey(id, kind, path, poster, fps, bounce, frames, timing, look, grade, caption, like_count, user_id, sq_of, sq_layout, sq_pip, sq_lost, sq:sq_of(id, path, poster, frames, user_id, cam_profiles!cam_posts_user_id_fkey(username, name_style)))")
       .eq("user_id", prof.id).order("created_at", { ascending: false }).limit(90);
     if (my !== shown || !main.contains(body)) return;
     body.replaceChildren();

@@ -52,7 +52,7 @@ let backTo = "feed";
 async function openCam(){
   $("cam").hidden = false; document.documentElement.classList.add("locked");
   refreshChips(); hit("cam_open"); loadMyPresets(); lookOpen();
-  cam.busy = false; resetCamUI(); syncOptsBtn(); sqCamUI();
+  cam.busy = false; resetCamUI(); syncOptsBtn(); sqCamUI(); avCamUI();
   camCtx.fillStyle = "#0a0a0a"; camCtx.fillRect(0, 0, W, H);
   if (!cam.raf) camLoop();
   setTimeout(() => $("startBtn").focus(), 50);
@@ -60,6 +60,7 @@ async function openCam(){
 }
 function closeCam(){
   if (cam.run) cam.run.cancel = true;
+  if (AVCAM) avCamCancel();   // left the profile-picture camera without shooting
   SM.frames = []; SM.ghostKey = ""; cam.take1 = null; wakeOff(); $("camOpts").hidden = true; $("camAdj").hidden = true;
   stopStream(); cancelAnimationFrame(cam.raf); cam.raf = 0; $("cam").hidden = true; $("cam").classList.remove("ring"); $("camHint").hidden = true;
   if ($("review").hidden) document.documentElement.classList.remove("locked");
@@ -142,7 +143,7 @@ function resetCamUI(){ flashOff(); $("camFlash").disabled = false; $("count3").h
    Split shoots twice: take one, then take two. */
 async function shoot(){
   if (cam.busy || !cam.stream || video.readyState < 2) return;
-  const iv = SH.interval, split = SH.layout === "split", take2 = split && !!cam.take1, pass = SH.pass && !split, half = Math.ceil(N / 2);
+  const iv = SH.interval, split = SH.layout === "split" && !AVCAM, take2 = split && !!cam.take1, pass = SH.pass && !split && !AVCAM, half = Math.ceil(N / 2);
   const run = { cancel: false, long: iv >= 1000, why: "" }; cam.run = run;
   cam.busy = true; $("startBtn").disabled = !run.long; $("camLib").disabled = true; $("camFlip").disabled = true; $("camFlash").disabled = true; $("camOptsBtn").disabled = true;
   $("camOpts").hidden = true; $("camAdj").hidden = true; syncAdjChips(); syncOptsBtn();
@@ -182,6 +183,7 @@ async function shoot(){
     }
   }
   flashOff(); wakeOff(); cam.run = null; shotUI(false);
+  if (AVCAM){ announce("Done. Now line up your profile picture."); await sleep(150); return avCamDone(frames); }   // profile-picture mode
   if (split && !take2){
     cam.take1 = frames; cam.busy = false; resetCamUI(); $("startBtn").disabled = false;
     if (SH.pass) announce("Take one done. Pass the camera: your friend presses Start for take two.");

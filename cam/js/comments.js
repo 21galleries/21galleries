@@ -30,7 +30,7 @@ function likeCountBtn(p, lc){
    collapsed until "View 3 replies". Names, photos and @mentions open profiles; Back comes back to the
    same post with the same thread open and scrolled to the same place.
    =================================================================== */
-const COM_COLS = "id, body, created_at, user_id, parent_id, reply_to, deleted, cam_profiles!cam_comments_user_id_fkey(username, avatar, member_no)";
+const COM_COLS = "id, body, created_at, user_id, parent_id, reply_to, deleted, cam_profiles!cam_comments_user_id_fkey(username, avatar, member_no, name_style)";
 function comments(p, countEl, opts){
   if (!opts || typeof opts !== "object") opts = { hl: +opts || 0 };
   const bump = d => { if (!countEl) return; countEl.textContent = String(Math.max(0, (+countEl.textContent || 0) + d)); if (countEl._set) countEl._set(); };
@@ -63,7 +63,7 @@ function comments(p, countEl, opts){
       } else inp.setAttribute("aria-label", "Add a comment");
     };
 
-    const who = c => ({ id: c.user_id, username: (c.cam_profiles && c.cam_profiles.username) || "someone", avatar: (c.cam_profiles || {}).avatar, member_no: (c.cam_profiles || {}).member_no });
+    const who = c => ({ id: c.user_id, username: (c.cam_profiles && c.cam_profiles.username) || "someone", avatar: (c.cam_profiles || {}).avatar, member_no: (c.cam_profiles || {}).member_no, name_style: (c.cam_profiles || {}).name_style });
     const del = c => confirmSheet(c.parent_id ? "Delete this reply?" : "Delete this comment?", c.user_id === (me && me.id) ? "It's gone for good." : "It's gone for good. You can delete any comment on your own post.", "Delete", async () => {
       const { data, error } = await sb.rpc("cam_delete_comment", { p_id: c.id });
       if (error) return toast(/only delete/.test(error.message) ? error.message : "Couldn't delete it.");
@@ -77,7 +77,7 @@ function comments(p, countEl, opts){
       const av = btn("com-av", "", () => goProfile(u.username), "Open @" + u.username + "'s profile"); av.appendChild(avatarEl(u, c.parent_id ? 26 : 32));
       const body = el("div", "body");
       // the name is a button to the profile; the early-member badge beside it stays its own button, as everywhere
-      const nb = el("span", "uname"), nbb = btn("com-name", "", () => goProfile(u.username), "@" + u.username + ". Open profile"); nbb.appendChild(el("b", "un-t", "@" + u.username)); nb.appendChild(nbb);
+      const nb = el("span", "uname"), nbb = btn("com-name", "", () => goProfile(u.username), "@" + u.username + ". Open profile"); nbb.appendChild(el("b", "un-t" + nsCls(u.name_style), "@" + u.username)); nb.appendChild(nbb);
       const bdg = badgeEl(u); if (bdg) nb.appendChild(bdg);
       body.append(nb, " ", richText(c.body, true), el("span", "when", ago(c.created_at)));
       const acts = el("div", "acts");
