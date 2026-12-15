@@ -105,6 +105,12 @@ const ADJ_DEF = { strength: 100, exposure: 0, contrast: 0, warmth: 0, tint: 0, f
 function adjOn(a){ return !!a && ADJ_KEYS.some(k => a[k] != null && +a[k] !== ADJ_DEF[k]); }
 function adjClean(a){ if (!adjOn(a)) return null; const o = {}; ADJ_KEYS.forEach(k => { const v = Math.round(+a[k]); if (a[k] != null && v !== ADJ_DEF[k]) o[k] = v; }); return o; }
 function canvas(w, h){ const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
+/* 21²: "21" with a small raised 2. In code and the database it's "sq". SQ is set while you're making one (sq.js). */
+let SQ = null;
+function sqMark(cls){
+  const s = el("span", "sq" + (cls ? " " + cls : "")); s.setAttribute("role", "img"); s.setAttribute("aria-label", "21²");
+  const two = el("sup", "", "2"); two.setAttribute("aria-hidden", "true"); s.append("21", two); return s;
+}
 function toBlob(c, type, q){ return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error("Couldn't make the image.")), type, q)); }
 
 /* ===================================================================

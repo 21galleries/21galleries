@@ -6,7 +6,7 @@
    =================================================================== */
 function chip(text, on, fn, label){ const b = btn("chip", text, fn, label); b.setAttribute("aria-pressed", String(!!on)); return b; }
 function fillChips(row, sub){
-  row.replaceChildren(...visibleLooks().map(l => lookChip(l, S.look === l.id, () => setLook(l.id))), ...presetChips());
+  row.replaceChildren(...(SQ ? [sqMatchChip()] : []), ...visibleLooks().map(l => lookChip(l, S.look === l.id, () => setLook(l.id))), ...presetChips());
   const kids = [];
   if (S.look === "cinematic"){
     visibleGrades().forEach(g => kids.push(lookChip(g, S.grade === g.id, () => { S.grade = g.id; changed(); })));
@@ -36,7 +36,7 @@ function changed(){
 function swipe(elm){
   let x0 = 0, y0 = 0, on = false;
   elm.addEventListener("pointerdown", e => { x0 = e.clientX; y0 = e.clientY; on = true; });
-  elm.addEventListener("pointerup", e => { if (!on) return; on = false; const dx = e.clientX - x0, dy = e.clientY - y0;
+  elm.addEventListener("pointerup", e => { if (!on) return; on = false; if (SQ && SQ.dragging) return; const dx = e.clientX - x0, dy = e.clientY - y0;
     if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5 && !cam.busy) stepLook(dx < 0 ? 1 : -1); });
   elm.addEventListener("pointercancel", () => { on = false; });
 }
@@ -52,7 +52,7 @@ let backTo = "feed";
 async function openCam(){
   $("cam").hidden = false; document.documentElement.classList.add("locked");
   refreshChips(); hit("cam_open"); loadMyPresets(); lookOpen();
-  cam.busy = false; resetCamUI(); syncOptsBtn();
+  cam.busy = false; resetCamUI(); syncOptsBtn(); sqCamUI();
   camCtx.fillStyle = "#0a0a0a"; camCtx.fillRect(0, 0, W, H);
   if (!cam.raf) camLoop();
   setTimeout(() => $("startBtn").focus(), 50);
@@ -91,7 +91,7 @@ function camLoop(){
   cam.raf = requestAnimationFrame(camLoop);
   if (video.readyState < 2 || !video.videoWidth || !cam.stream) return;
   drawCover(srcCtx, video, video.videoWidth, video.videoHeight, cam.facing === "user");
-  const view = livePreview(src);   // the layout, live
+  const view = SQ ? src : livePreview(src);   // the layout, live (a 21² has its own)
   const now = performance.now(); let spots = null;
   if (needFaces(S) && FL){
     // detection is the slow part on phones: run it as often as the phone keeps up, and ease the hearts in between
@@ -108,7 +108,9 @@ function camLoop(){
     const m = meanOf(view); cam.mean = cam.mean ? [cam.mean[0] * .8 + m[0] * .2, cam.mean[1] * .8 + m[1] * .2] : m;
   }
   cam.n++;
-  render(camCtx, view, S, { t: now / 1000, ph: (now / 2100) % 1, seed: (cam.n % 97) / 97, when: new Date(), faces: cam.hearts, spots, bandY: clampBand(cam.bandY), mean: cam.mean });
+  const o = { t: now / 1000, ph: (now / 2100) % 1, seed: (cam.n % 97) / 97, when: new Date(), faces: cam.hearts, spots, bandY: clampBand(cam.bandY), mean: cam.mean };
+  if (SQ) return sqCamFrame(camCtx, view, o, now);
+  render(camCtx, view, S, o);
   if (SH.mode === "stopmotion") onionSkin(camCtx);
 }
 function faceHint(){
@@ -234,7 +236,8 @@ function openReview(frames, o){
   rv.start = performance.now(); rv.last = -1; rv.dirty = true; rv.bandY = .5; rv.mean = null; rv.faceJob = null;
   A.sheet = null; A.sheetKey = ""; A.clip = null; A.clipKey = ""; A.gen++;
   $("review").querySelector(".rv-panel").inert = false;
-  edReset(frames, o); edBuild(); loadMyPresets(); fillWith(); remixUI(); promptReviewUI();
+  if (o && o.sq && SQ){ P.fps = SQ.fps; P.bounce = SQ.bounce; }
+  edReset(frames, o); edBuild(); loadMyPresets(); fillWith(); remixUI(); promptReviewUI(); sqReviewUI();
   $("review").hidden = false; document.documentElement.classList.add("locked"); $("review").scrollTop = 0;
   $("rvErr").textContent = ""; status("");
   refreshChips(); fillPlayback(); faceHint();
@@ -252,11 +255,15 @@ function frameOpts(i, f, st){
   if ((st.look === "nightshot" || st.look === "greenblack") && !rv.mean && rv.frames){   // one exposure for the whole loop, so it doesn't flicker
     const ms = rv.frames.filter(x => x.c).map(x => meanOf(x.c)); rv.mean = [0, 1].map(j => ms.reduce((s, m) => s + m[j], 0) / ms.length);
   }
-  return { t: i * .1, ph: i / Math.max(1, rv.frames ? rv.frames.length : N), seed: (i * .618 + .13) % 1, when: f.when, faces: f.hearts || f.faces, spots: f.spots, bandY: rv.bandY, mean: rv.mean, burn: burnFor(f) };
+  return { t: i * .1, ph: i / Math.max(1, rv.frames ? rv.frames.length : N), seed: (i * .618 + .13) % 1, when: f.when, faces: f.hearts || f.faces, spots: f.spots, bandY: rv.bandY, mean: rv.mean, burn: burnFor(f), noMark: !!ED.sq };
 }
 function reviewLoop(){
   rv.raf = requestAnimationFrame(reviewLoop);
   if (!rv.frames) return;
+  if (ED.sq && SQ){   // a 21²: their play order drives both halves
+    const k = Math.floor((performance.now() - rv.start) * SQ.fps / 1000) % SQ.seq.length, i = SQ.seq[k];
+    if (i === rv.last && !rv.dirty) return; rv.last = i; rv.dirty = false; return sqReviewDraw(i);
+  }
   const s = seqOf(rv.frames.length, P.bounce, rv.timing), k = Math.floor((performance.now() - rv.start) * P.fps / 1000) % s.length, i = s[k];
   if (i === rv.last && !rv.dirty) return;
   rv.last = i; rv.dirty = false;
@@ -340,12 +347,12 @@ function pickMime(){
   return ["video/mp4;codecs=avc1.42E01E", "video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find(t => { try { return MediaRecorder.isTypeSupported(t); } catch (_){ return false; } }) || "";
 }
 let recCanvas = null;
-async function recordClip(sheet, fps, bounce, alive, n, timing){
+async function recordClip(sheet, fps, bounce, alive, n, timing, drawFn){
   const mime = pickMime();
   if (!recCanvas){ recCanvas = canvas(W, H); recCanvas.setAttribute("aria-hidden", "true"); recCanvas.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1"; document.body.appendChild(recCanvas); }
   if (!mime || !recCanvas.captureStream) throw new Error("This browser can't make videos.");
   const rx = recCanvas.getContext("2d");
-  const draw = i => rx.drawImage(sheet, (i % SX) * W, Math.floor(i / SX) * H, W, H, 0, 0, W, H);
+  const draw = drawFn ? i => drawFn(rx, i) : i => rx.drawImage(sheet, (i % SX) * W, Math.floor(i / SX) * H, W, H, 0, 0, W, H);   // drawFn: a 21², both halves
   const s = seqOf(n || N, bounce, timing), reps = Math.max(1, Math.ceil(5.9 / (s.length / fps))), order = [];
   for (let r = 0; r < reps; r++) order.push(...s);
   // Each photo is shown for exactly 1/fps seconds. The canvas is captured only when we ask (requestFrame),
@@ -381,9 +388,9 @@ async function save(){
   $("rvErr").textContent = "";
   busy(b, A.clip && A.clipKey === keyOf(S) + "|" + P.fps + "|" + P.bounce ? "Saving…" : "Making…");
   try {
-    const a = await freshAssets();
-    const name = "21-cam-" + new Date().toISOString().slice(0, 19).replace(/[-:T]/g, "") + "." + a.clip.ext;
-    const file = new File([a.clip.blob], name, { type: a.clip.type });
+    const a = await freshAssets(), clip = ED.sq && SQ ? await sqClip(a) : a.clip;
+    const name = "21-cam-" + (ED.sq && SQ ? "21sq-" : "") + new Date().toISOString().slice(0, 19).replace(/[-:T]/g, "") + "." + clip.ext;
+    const file = new File([clip.blob], name, { type: clip.type });
     if (coarse && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })){
       try { await navigator.share({ files: [file] }); }
       catch (e){ if (e.name === "NotAllowedError") toast("Your video is ready. Tap Save again."); else if (e.name !== "AbortError") download(file); }
@@ -421,10 +428,12 @@ async function postLoop(){
       user_id: me.id, kind: "loop", path: files[0][0], poster: files[1][0], clip: files[2][0], width: W, height: H,
       caption: $("rvCapIn").value.trim().slice(0, 220), look: a.st.look, grade: subOf(a.st),
       frames: a.n, fps: a.fps, bounce: a.bounce, timing: a.timing, adjust: adjClean(a.st.adj), preset_id: cp ? cp.id : null,
-      layout: ED.layout, mode: ED.mode, interval_ms: ED.mode === "auto" && ED.interval ? ED.interval : null, orig, remix_of: REMIX ? REMIX.id : null, prompt_id: promptEntryId()
+      layout: ED.layout, mode: ED.mode, interval_ms: ED.mode === "auto" && ED.interval ? ED.interval : null, orig, remix_of: REMIX && !ED.sq ? REMIX.id : null, prompt_id: promptEntryId(),
+      ...(ED.sq && SQ ? { sq_of: SQ.p.id, sq_layout: SQ.layout, sq_pip: SQ.layout === "pip" ? SQ.pip : null } : { allow_sq: ED.allowSq !== false })
     }).select("id").single();
     if (error) throw new Error(error.message);   // the database's own words: "You can post up to 10 times an hour…", "This post can't be remixed."
     if (REMIX) hit("cam_remix", "posted");
+    if (ED.sq && SQ){ hit("cam_sq_post", SQ.layout); sqStop(true); }
     if (promptEntryId()){ hit("cam_prompt_join", "entry"); PR.cur = undefined; }
     if (made) await tagAfterPost(made.id);
     REMIX = null;

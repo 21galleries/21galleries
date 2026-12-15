@@ -20,6 +20,7 @@ async function remixPost(p){
   SH.mode = p.mode === "stopmotion" ? "stopmotion" : "auto";
   if (SHUTTER.includes(p.interval_ms)) SH.interval = p.interval_ms;
   SH.layout = LAYOUTS.some(l => l.id === p.layout) && !(SH.mode === "stopmotion" && p.layout === "split") ? p.layout : "single";
+  if (SQ) sqStop(true);
   REMIX = { id: p.id, username: user };
   hit("cam_remix", p.look);
   if (location.hash === "#camera" && !$("cam").hidden){ syncOptsBtn(); smUI(); } else go("camera");
@@ -72,6 +73,7 @@ const myInvite = p => me && (p.collabs || []).find(c => c.user_id === me.id && c
 /* "Remix of @a · with @b and @c" under a post's name */
 function postSub(p){
   const bits = [];
+  const q = sqSub(p); if (q) bits.push(q);
   if (p.remix_of){
     const s = el("span", "p-src");
     if (p.src && p.src.cam_profiles){ const u = p.src.cam_profiles.username; s.append("Remix of "); s.appendChild(btn("link", "@" + u, () => go("p/" + p.src.id), "Remix of @" + u + "'s post. Open it")); }

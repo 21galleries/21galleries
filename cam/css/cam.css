@@ -606,3 +606,40 @@ main{max-width:560px;margin:0 auto;padding-bottom:calc(var(--nav) + var(--sb) + 
 .drop-ban p span{color:var(--g1);font-size:12px}
 .drop-ban .btn{flex:none;min-height:44px}
 .drop-ban .icon-btn{flex:none}
+
+/* ---------- 21²: "21" with a small raised 2 (60% size, its top on the cap height) ---------- */
+.sq{display:inline-block;white-space:nowrap;line-height:1;font-weight:600;letter-spacing:0;font-feature-settings:"tnum" 0}
+.sq sup{font-size:.6em;line-height:0;vertical-align:.48em;margin-left:.04em;font-weight:inherit}
+.act.sq-b .sq,.act.sq-n .sq{font-size:17px}
+.act.sq-n span:not(.sq){font-variant-numeric:tabular-nums}
+.act.sq-b+.act.sq-n{margin-left:-10px;padding-left:2px}
+/* camera: the layout chips sit above the filters; the tag sits over the preview */
+.sq-lay[hidden]{display:none}
+.sq-sep{flex:none;width:1px;align-self:stretch;margin:8px 4px;background:var(--line2)}
+.sq-tag .sq{font-size:14px;margin-right:4px}
+#cam.sq-on #camRemix{display:none}
+.counter:not([hidden]) ~ .sq-tag{display:none}
+#cam.sq-on .counter{transform:translateX(-50%)}
+.rv-sqlay{padding:0;margin:10px 0 4px}
+.rv-sq .sq{margin-right:4px}
+.sq-note{margin:8px 0 0}
+.rv-allow .sq{font-size:inherit}
+.rv-allow[hidden]{display:none}
+/* playing one: the usernames sit on their halves */
+.sq-name{position:absolute;transform:translateY(-100%);margin:0 0 0 8px;translate:0 -8px;background:rgba(0,0,0,.72);color:#fff;border:0;border-radius:2px;font-size:12px;font-weight:500;min-height:28px;padding:0 8px;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;z-index:1}
+.sq-name::before{content:"";position:absolute;inset:-8px -2px}   /* a bigger tap area */
+.sq-gone{position:absolute;left:10px;top:10px;margin:0;background:#000;color:var(--g1);font-size:12px;padding:5px 8px;border-radius:2px;pointer-events:none}
+.p-sq .sq{color:#fff}
+.p-sq .link{color:#fff;font-size:13px;min-height:32px;padding:0 2px;vertical-align:baseline}
+/* profile tiles and activity */
+.sq-tile canvas{opacity:1}
+.tile-sq{position:absolute;left:6px;bottom:6px;background:#000;color:#fff;font-size:12px;padding:3px 5px;border-radius:2px;z-index:1}
+.act-two{flex:none;display:flex;gap:2px}
+.act-two .act-thumb{width:34px;height:42px}
+/* the original's 21² grid */
+.sheet h2 .sq-of{font-weight:400;color:var(--g1);font-size:.8em}
+.sq-grid{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.sq-cell{position:relative;display:block;width:100%;padding:0;border:0;background:#0a0a0a;aspect-ratio:4/5;overflow:hidden}
+.sq-cell canvas{display:block;width:100%;height:100%}
+.sq-by{position:absolute;left:4px;bottom:4px;max-width:calc(100% - 8px);background:rgba(0,0,0,.72);font-size:11px;padding:2px 5px;border-radius:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stageIn.sq-drag,#rvMedia.sq-drag{touch-action:none}

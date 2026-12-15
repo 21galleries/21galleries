@@ -6,7 +6,7 @@
    Messages are private: the database only ever hands them to the two people in the conversation,
    and every rule (requests, blocks, bans, rate limits) is checked there, not just here.
    =================================================================== */
-const MSG_COLS = "id, conversation_id, sender_id, body, post_id, created_at, deleted_at, post:cam_posts!cam_messages_post_id_fkey(id, kind, path, poster, fps, bounce, frames, timing, look, grade, caption, user_id, cam_profiles!cam_posts_user_id_fkey(username))";
+const MSG_COLS = "id, conversation_id, sender_id, body, post_id, created_at, deleted_at, post:cam_posts!cam_messages_post_id_fkey(id, kind, path, poster, fps, bounce, frames, timing, look, grade, caption, user_id, sq_of, sq_layout, sq_pip, sq_lost, sq:sq_of(id, path, poster, frames, user_id, cam_profiles!cam_posts_user_id_fkey(username)), cam_profiles!cam_posts_user_id_fkey(username))";
 const DM_PAGE = 30, DM_GROUP_MS = 3 * 60000;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 let dmUnread = { primary: 0, requests: 0 }, dmCh = null, dmChFor = null, dmLiveOk = false, chat = null, dmInboxView = null, unreadTmr = 0;
@@ -358,7 +358,8 @@ async function renderChat(cid){
     const p = m.post;
     if (!p) return el("div", "bubble m-gone", "This post isn't available.");
     const by = (p.cam_profiles && p.cam_profiles.username) || "someone";
-    const c = btn("m-post", "", () => go("p/" + p.id), "Shared post by @" + by + ". Open it."), media = el("span", "m-pm");
+    const sqo = isSq(p) ? (p.sq && p.sq.cam_profiles ? " with @" + p.sq.cam_profiles.username : "") : null;
+    const c = btn("m-post", "", () => go("p/" + p.id), (sqo === null ? "Shared post by @" + by : "Shared 21² by @" + by + sqo) + ". Open it."), media = el("span", "m-pm");
     if (p.kind === "loop"){ const L = makeLoop(p, "", true); L.cv.removeAttribute("role"); L.cv.removeAttribute("aria-label"); L.cv.setAttribute("aria-hidden", "true"); media.appendChild(L.cv); }
     else { const im = el("img"); im.src = MEDIA + (p.poster || p.path); im.alt = ""; im.loading = "lazy"; media.appendChild(im); }
     c.append(media, el("span", "m-pby", "@" + by)); return c;

@@ -9,10 +9,10 @@
    =================================================================== */
 const ACT_COLS = "id, type, created_at, read_at, post_id, comment_id, "
   + "actor:cam_profiles!cam_notifications_actor_id_fkey(id, username, avatar, member_no), "
-  + "post:cam_posts!cam_notifications_post_id_fkey(id, poster, path, kind, user_id, look, grade), "
+  + "post:cam_posts!cam_notifications_post_id_fkey(id, poster, path, kind, user_id, look, grade, sq_of, sq:sq_of(id, poster, path)), "
   + "comment:cam_comments!cam_notifications_comment_id_fkey(id, body)";
-const ACT_GROUP = { like: 1, repost: 1, remix: 1 };    // these stack: "@a, @b and 12 others liked your post" (follows stay one a row, each with Follow back)
-const ACT_NEEDS_POST = { like: 1, comment: 1, reply: 1, repost: 1, remix: 1, collab_invite: 1, collab_accepted: 1, picked: 1, prompt_winner: 1, print: 1 };
+const ACT_GROUP = { like: 1, repost: 1, remix: 1, sq: 1 };    // these stack: "@a, @b and 12 others liked your post" (follows stay one a row, each with Follow back)
+const ACT_NEEDS_POST = { sq: 1, like: 1, comment: 1, reply: 1, repost: 1, remix: 1, collab_invite: 1, collab_accepted: 1, picked: 1, prompt_winner: 1, print: 1 };
 let actUnread = 0, actView = null, actTmr = 0;
 
 function actBadge(){
@@ -60,6 +60,7 @@ function actWhat(g){
     case "mention": return g.comment_id ? (c ? "mentioned you in a comment: " + c : "mentioned you in a comment.") : "mentioned you in their post.";
     case "follow": return "started following you.";
     case "remix": return "remixed your post.";
+    case "sq": return "made a 21² with your post.";
     case "collab_invite": return "wants to add you as a collaborator.";
     case "collab_accepted": return "accepted your collab.";
     default: return "";
@@ -80,7 +81,8 @@ function actGroups(rows){
     if (ACT_NEEDS_POST[r.type] && !r.post) return;                 // the post is gone or hidden from you
     if (r.type !== "picked" && r.type !== "prompt_winner" && r.type !== "print" && !r.actor) return;
     const s = !r.read_at ? secs[0][1] : new Date(r.created_at).getTime() > week ? secs[1][1] : secs[2][1];
-    const key = ACT_GROUP[r.type] ? r.type + ":" + (r.post_id || "") : "id:" + r.id;
+    // 21²s group by your post (the one they were made with); the notification itself points at the 21²
+    const key = ACT_GROUP[r.type] ? r.type + ":" + (r.type === "sq" && r.post && r.post.sq_of ? "o" + r.post.sq_of : r.post_id || "") : "id:" + r.id;
     let g = s.find(x => x.key === key);
     if (!g){ g = { key, type: r.type, post_id: r.post_id, comment_id: r.comment_id, post: r.post, comment: r.comment, created_at: r.created_at, actors: [], ids: [] }; s.push(g); }
     g.ids.push(r.id);
@@ -103,11 +105,16 @@ function actRow(g, fresh){
   if (ACT_SOLO[g.type]){ txt.append(ACT_SOLO[g.type]); say = ACT_SOLO[g.type]; }
   else {
     say = actNames(g.actors, txt);
-    const w = actWhat(g); txt.append(" " + w); say += " " + w;
+    const w = actWhat(g); say += " " + w;
+    if (g.type === "sq"){ txt.append(" made a ", sqMark(), " with your post."); } else txt.append(" " + w);
   }
   const when = el("span", "act-when", " " + ago(g.created_at)); txt.appendChild(when);
   main.append(avs, txt);
-  if (g.post){ const im = el("img", "act-thumb"); im.src = MEDIA + (g.post.poster || g.post.path); im.alt = ""; im.loading = "lazy"; main.appendChild(im); }
+  if (g.type === "sq" && g.post){   // both halves: theirs and yours
+    const two = el("span", "act-two"); [g.post, g.post.sq].filter(Boolean).forEach(x => { const im = el("img", "act-thumb"); im.src = MEDIA + (x.poster || x.path); im.alt = ""; im.loading = "lazy"; two.appendChild(im); });
+    main.appendChild(two);
+  }
+  else if (g.post){ const im = el("img", "act-thumb"); im.src = MEDIA + (g.post.poster || g.post.path); im.alt = ""; im.loading = "lazy"; main.appendChild(im); }
   main.setAttribute("aria-label", (fresh ? "New. " : "") + say + " " + agoLong(g.created_at) + ".");
   li.appendChild(main);
   if (g.type === "follow" && g.actors.length === 1) li.appendChild(followBackBtn(g.actors[0]));

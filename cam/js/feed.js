@@ -5,7 +5,7 @@
    Accounts
    =================================================================== */
 let me = null;
-const ME_COLS = "id, username, bio, avatar, follower_count, following_count, created_at, member_no, remix_off, pins";
+const ME_COLS = "id, username, bio, avatar, follower_count, following_count, created_at, member_no, remix_off, pins, sq_policy";
 const PROF_COLS = ME_COLS + ", banner, banner_kind, banner_poster, banner_post_id, banner_focus, banner_post:cam_posts!cam_profiles_banner_post_id_fkey(id, kind, path, poster, fps, bounce, frames, timing, user_id)";
 async function loadMe(){
   const { data } = await sb.auth.getSession();
@@ -45,10 +45,13 @@ function sheet(title, build){
 function rulesSheet(){
   sheet("Community rules", (card, close) => {
     const ol = el("ol", "rules");
-    ["Post things you shot yourself.", "No nudity or sexual content.", "No hate, harassment, threats or bullying.", "No violence, gore or anything dangerous.", "No spam, scams or ads.", "Be kind in the comments.", "In messages too: no harassment, spam or unwanted sexual messages.", "Remix to make something of your own. Don't remix someone's post to mock or bully them.", "Only tag people as collaborators if they made the post with you.", "Weekly prompts: enter with something you shot yourself for the prompt."].forEach(t => ol.appendChild(el("li", "", t)));
+    ["Post things you shot yourself.", "No nudity or sexual content.", "No hate, harassment, threats or bullying.", "No violence, gore or anything dangerous.", "No spam, scams or ads.", "Be kind in the comments.", "In messages too: no harassment, spam or unwanted sexual messages.", "Remix to make something of your own. Don't remix someone's post to mock or bully them.",
+      ["Make your half of a ", sqMark(), " your own. Don't use it to mock or harass the person whose post it's next to."],
+      "Only tag people as collaborators if they made the post with you.", "Weekly prompts: enter with something you shot yourself for the prompt."].forEach(t => { const li = el("li"); li.append(...[].concat(t)); ol.appendChild(li); });
     card.appendChild(ol);
     card.appendChild(el("p", "", "A post reported by 3 people is hidden until Ben reviews it. You can block or report anyone, from their profile or from a conversation. Breaking the rules gets an account banned."));
     card.appendChild(el("p", "", "Don't want remixes? Turn them off for all your posts in Edit profile, or for one post from its ⋯ menu. Tagged in a post you didn't make? Decline it, and the tag goes away."));
+    const sqp = el("p"); sqp.append("Don't want people making a ", sqMark(), " with your posts? In Edit profile, choose everyone, only people you follow, or no one. You can also turn it off for one post from its ⋯ menu."); card.appendChild(sqp);
     card.appendChild(btn("btn block", "Got it", close));
   });
 }
@@ -137,22 +140,30 @@ let loopRaf = 0;
 function tick(now){
   loopRaf = live.size ? requestAnimationFrame(tick) : 0;
   live.forEach(L => {
-    if (!L.sheet) return;
+    if (!L.sheet || (L.sq && L.sq.o && !L.osheet)) return;
     const k = Math.floor((now - L.start) * L.fps / 1000) % L.seq.length, i = L.seq[k];
     if (i === L.last) return; L.last = i;
-    L.ctx.drawImage(L.sheet, (i % SX) * W, Math.floor(i / SX) * H, W, H, 0, 0, W, H);
+    if (L.sq) sqDraw(L, i);   // a 21²: both halves, frame i of each
+    else L.ctx.drawImage(L.sheet, (i % SX) * W, Math.floor(i / SX) * H, W, H, 0, 0, W, H);
   });
 }
 function playL(L){ live.add(L); L.want = true; loadSheet(L); if (!loopRaf) loopRaf = requestAnimationFrame(tick); }
 function pauseL(L){ live.delete(L); }
+/* Sprite sheets are decoded once, before they're drawn (a 21² has two: yours and the original's) */
 function loadSheet(L){
-  if (L.sheet || L.loading || !L.p.path) return;
-  L.loading = true; L.want = true; const im = new Image(); im.decoding = "async";
-  im.onload = () => { L.loading = false; if (L.want){ L.sheet = im; L.last = -1; } };
-  im.onerror = () => { L.loading = false; };
-  im.src = MEDIA + L.p.path;
+  if (L.loading || !L.p.path) return;
+  const need = []; if (!L.sheet) need.push(["sheet", L.p.path]); if (L.sq && L.sq.o && !L.osheet) need.push(["osheet", L.sq.o.path]);
+  if (!need.length) return;
+  L.loading = true; L.want = true; let left = need.length;
+  need.forEach(([k, path]) => {
+    const im = new Image(); im.crossOrigin = "anonymous"; im.decoding = "async";
+    const fin = ok => { if (ok && L.want) L[k] = im; if (--left === 0){ L.loading = false; L.last = -1; } };
+    im.onload = () => (im.decode ? im.decode() : Promise.resolve()).then(() => fin(true), () => fin(true));
+    im.onerror = () => fin(false);
+    im.src = MEDIA + path;
+  });
 }
-function dropSheet(L){ L.want = false; L.sheet = null; L.last = -1; if (L.poster) L.ctx.drawImage(L.poster, 0, 0, W, H); }
+function dropSheet(L){ L.want = false; L.sheet = null; L.osheet = null; L.last = -1; if (L.sq) sqPosterDraw(L); else if (L.poster) L.ctx.drawImage(L.poster, 0, 0, W, H); }
 const hasIO = "IntersectionObserver" in window;
 const nearIO = hasIO ? new IntersectionObserver(es => es.forEach(e => { const L = e.target._loop; if (!L) return;
   if (e.isIntersecting) loadSheet(L); else { pauseL(L); dropSheet(L); } }), { rootMargin: "120% 0px" }) : null;
@@ -162,8 +173,12 @@ function makeLoop(p, label, auto){
   const cv = canvas(W, H); cv.setAttribute("role", "img"); cv.setAttribute("aria-label", label);
   const L = { cv, ctx: cv.getContext("2d"), p, sheet: null, poster: null, loading: false, want: false, last: -1, start: performance.now(),
     fps: postFps(p), seq: seqOf(p.frames || N, !!p.bounce, p.timing) };
-  cv._loop = L;
-  if (p.poster){ const im = new Image(); im.decoding = "async"; im.onload = () => { L.poster = im; if (!L.sheet) L.ctx.drawImage(im, 0, 0, W, H); }; im.src = MEDIA + p.poster; }
+  cv._loop = L; L.sq = sqPart(p);
+  if (L.sq){   // a 21²: the two covers side by side until the sheets are in
+    const pk = (k, path) => { if (!path) return; const im = new Image(); im.crossOrigin = "anonymous"; im.decoding = "async"; im.onload = () => { L[k] = im; if (!L.sheet) sqPosterDraw(L); }; im.src = MEDIA + path; };
+    pk("poster", p.poster); if (L.sq.o) pk("oposter", L.sq.o.poster);
+  }
+  else if (p.poster){ const im = new Image(); im.crossOrigin = "anonymous"; im.decoding = "async"; im.onload = () => { L.poster = im; if (!L.sheet) L.ctx.drawImage(im, 0, 0, W, H); }; im.src = MEDIA + p.poster; }
   if (auto){ if (hasIO){ nearIO.observe(cv); seeIO.observe(cv); } else playL(L); }
   return L;
 }
@@ -172,7 +187,7 @@ function makeLoop(p, label, auto){
    Feed, posts, comments, profiles
    =================================================================== */
 const PAGE = 8;
-const COLS = "id, kind, path, poster, clip, width, height, caption, look, grade, frames, fps, bounce, timing, adjust, layout, mode, interval_ms, like_count, comment_count, repost_count, remix_of, remix_off, remix_count, prompt_id, created_at, user_id, cam_profiles!cam_posts_user_id_fkey(username, avatar, member_no, remix_off), pick:cam_picks!cam_picks_post_id_fkey(created_at), prompt:cam_prompts!cam_posts_prompt_id_fkey(id, title, winner_post_id), src:remix_of(id, cam_profiles!cam_posts_user_id_fkey(username)), collabs:cam_collabs!cam_collabs_post_id_fkey(user_id, status, who:cam_profiles!cam_collabs_user_id_fkey(username, avatar, member_no)), preset:cam_presets!cam_posts_preset_id_fkey(id, name, user_id, look, grade, settings, owner:cam_profiles!cam_presets_user_id_fkey(username))";
+const COLS = "id, kind, path, poster, clip, width, height, caption, look, grade, frames, fps, bounce, timing, adjust, layout, mode, interval_ms, like_count, comment_count, repost_count, remix_of, remix_off, remix_count, prompt_id, created_at, user_id, sq_of, sq_layout, sq_pip, sq_count, sq_lost, allow_sq, cam_profiles!cam_posts_user_id_fkey(username, avatar, member_no, remix_off, sq_policy), sq:sq_of(id, path, poster, frames, user_id, cam_profiles!cam_posts_user_id_fkey(username)), pick:cam_picks!cam_picks_post_id_fkey(created_at), prompt:cam_prompts!cam_posts_prompt_id_fkey(id, title, winner_post_id), src:remix_of(id, cam_profiles!cam_posts_user_id_fkey(username)), collabs:cam_collabs!cam_collabs_post_id_fkey(user_id, status, who:cam_profiles!cam_collabs_user_id_fkey(username, avatar, member_no)), preset:cam_presets!cam_posts_preset_id_fkey(id, name, user_id, look, grade, settings, owner:cam_profiles!cam_presets_user_id_fkey(username))";
 const liked = new Set();
 
 const reposted = new Set();
@@ -198,7 +213,8 @@ function postCard(p, single){
   const user = (p.cam_profiles && p.cam_profiles.username) || "someone";
   const art = el("article", "post"); art.dataset.id = p.id;
   const withNames = withOf(p).map(u => "@" + u.username);
-  art.setAttribute("aria-label", (p.reposted_by ? "Reposted by @" + p.reposted_by + ". " : "") + "Post by @" + user + (withNames.length ? " with " + withNames.join(" and ") : "") + ", " + agoLong(p.created_at));
+  const sqo = isSq(p) && p.sq && p.sq.cam_profiles ? p.sq.cam_profiles.username : null;
+  art.setAttribute("aria-label", (p.reposted_by ? "Reposted by @" + p.reposted_by + ". " : "") + (isSq(p) ? "21² by @" + user + (sqo ? " with @" + sqo : "") : "Post by @" + user) + (withNames.length ? " with " + withNames.join(" and ") : "") + ", " + agoLong(p.created_at));
   if (p.reposted_by){
     const line = el("div", "p-rp"), others = p.reposted_others || 0;
     const rpw = el("span", "uname"), rpl = btn("link un-t", "@" + p.reposted_by, () => go("u/" + p.reposted_by)); rpw.appendChild(rpl);
@@ -214,8 +230,8 @@ function postCard(p, single){
   const more = btn("icon-btn", "", () => postMenu(p, art), "More options"); more.appendChild(icon(IC.dots));
   head.append(ub, followBtn(who, "feed"), when, more);
   const media = el("div", "p-media");
-  const label = "Post by @" + user + ", " + postLookName(p) + (p.layout && p.layout !== "single" ? ", " + layoutName(p.layout) + " layout" : "") + (p.mode === "stopmotion" ? ", stop-motion" : "") + (p.caption ? ": " + p.caption : "");
-  if (p.kind === "loop"){ const L = makeLoop(p, label, true); media.appendChild(L.cv); }
+  const label = (isSq(p) ? "21² by @" + user + (sqo ? " with @" + sqo + ", both halves playing in sync" : ", only their half: the original isn't available") : "Post by @" + user) + ", " + postLookName(p) + (p.layout && p.layout !== "single" ? ", " + layoutName(p.layout) + " layout" : "") + (p.mode === "stopmotion" ? ", stop-motion" : "") + (p.caption ? ": " + p.caption : "");
+  if (p.kind === "loop"){ const L = makeLoop(p, label, true); media.appendChild(L.cv); sqTags(media, p); }
   else { const im = el("img"); im.src = MEDIA + (p.poster || p.path); im.alt = label; im.loading = "lazy"; media.appendChild(im); }
   const burst = icon(IC.heart, true); burst.classList.add("burst"); media.appendChild(burst);
   const acts = el("div", "p-acts");
@@ -240,7 +256,7 @@ function postCard(p, single){
   const shB = btn("act", "", () => share(p, user), "Share"); shB.appendChild(icon(IC.share));
   const lkName = postLookName(p), credit = lookCredit(p);
   const lkB = btn("p-look", lkName + (credit ? " · look by @" + credit : ""), () => lookSheet(p), "Look: " + lkName + (credit ? ", by @" + credit : "") + ". Use this look");
-  acts.append(likeB, comB, rpB, shB, lkB);
+  acts.append(likeB, comB, rpB, shB, ...sqActs(p), lkB);
   const sub = postSub(p); art.append(head); if (sub) art.appendChild(sub);
   const pl = promptLine(p); if (pl) art.appendChild(pl);
   const inv = inviteBar(p); if (inv) art.appendChild(inv);
@@ -282,7 +298,8 @@ function share(p, user){
 }
 async function shareLink(p, user){
   const url = location.origin + location.pathname + "#p/" + p.id;
-  if (navigator.share && coarse){ try { await navigator.share({ title: "@" + user + " on 21 Cam", url }); return; } catch (e){ if (e.name === "AbortError") return; } }
+  const sqo = isSq(p) && p.sq && p.sq.cam_profiles ? p.sq.cam_profiles.username : null;
+  if (navigator.share && coarse){ try { await navigator.share({ title: (sqo ? "@" + user + "'s 21² with @" + sqo : "@" + user) + " on 21 Cam", url }); return; } catch (e){ if (e.name === "AbortError") return; } }
   try { await navigator.clipboard.writeText(url); toast("Link copied"); } catch (_){ prompt("Copy this link:", url); }
 }
 function postMenu(p, art){
@@ -294,10 +311,14 @@ function postMenu(p, art){
     if (canRemix(p)) add("Remix", () => remixPost(p));
     if (mine) add(isPinned(p) ? "Unpin from profile" : "Pin to profile", () => setPin(p, !isPinned(p)));
     if (canCollect(p)) add("Add to collection", () => addToCollection(p));
+    if (canSq(p)) add("Make a 21²", () => sqStart(p));
+    if (p.sq_of && p.sq && p.sq.id) add("Open the original", () => go("p/" + p.sq.id));
     if (mine){
       add("Collaborators", () => collabSheet(p));
       add(p.remix_off ? "Allow remixes" : "Turn off remixes", () => setPostRemix(p, !p.remix_off));
+      if (p.kind === "loop" && !isSq(p)) add(p.allow_sq === false ? "Allow 21²" : "Turn off 21²", () => setPostSq(p, p.allow_sq !== false));
     }
+    m.querySelectorAll("button").forEach(b => { const t = b.textContent; if (/21²/.test(t)){ const [a, z] = t.split("21²"); b.replaceChildren(a, sqMark(), z); b.setAttribute("aria-label", t); } });
     if (col) add("Remove me from this post", () => confirmSheet("Remove yourself?", "This post won't show on your profile or say you were in it.", "Remove", () => answerInvite(p.id, "declined", () => { col.status = "declined"; const s = art.querySelector(".p-sub"); if (s){ const n = postSub(p); if (n) s.replaceWith(n); else s.remove(); } })));
     if (mine) add("Delete post", () => confirmSheet("Delete this post?", "It's gone for good, with its likes and comments.", "Delete", async () => {
       const { data: o } = await sb.from("cam_posts").select("orig").eq("id", p.id).maybeSingle();

@@ -372,6 +372,7 @@ function editProfile(setup){
       }
       let dmFrom = me.dm_from || "everyone", dmBox = null;   // who can message me
       let rmOff = !!me.remix_off, rmBox = null;              // can people remix my posts
+      let sqPol = me.sq_policy || "everyone", sqBox = null;  // who can make a 21² with my posts
       if (!setup){
         dmBox = el("div", "ep-dm"); const h3 = el("h3", "", "Who can message me"), seg = el("div", "seg"), hint = el("p", "seg-l");
         h3.id = "dmFromH"; seg.setAttribute("role", "group"); seg.setAttribute("aria-labelledby", "dmFromH");
@@ -386,6 +387,12 @@ function editProfile(setup){
         const syncRm = () => { rs.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.v === "off") === rmOff)));
           rhint.textContent = rmOff ? "No one can remix your posts." : "People can use a post's look, layout and timing for their own, credited to you. You can turn it off on any post from its ⋯ menu."; };
         syncRm(); rmBox.append(rh, rs, rhint);
+        sqBox = el("div", "ep-dm ep-sq"); const qh = el("h3"), qs = el("div", "seg"), qhint = el("p", "seg-l");
+        qh.id = "sqPolH"; qh.append("Who can make a ", sqMark(), " with your posts"); qs.setAttribute("role", "group"); qs.setAttribute("aria-labelledby", "sqPolH");
+        [["everyone", "Everyone"], ["following", "People you follow"], ["none", "No one"]].forEach(([k, l]) => { const b = btn("", l, () => { sqPol = k; syncSq(); }); b.dataset.v = k; qs.appendChild(b); });
+        const syncSq = () => { qs.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === sqPol)));
+          qhint.replaceChildren(sqPol === "none" ? "No one can make a 21² with your posts." : sqPol === "following" ? "Only people you follow can shoot their half beside your posts." : "Anyone can shoot their half beside your posts. You can turn it off on any post from its ⋯ menu."); };
+        syncSq(); sqBox.append(qh, qs, qhint);
       }
       const f = el("form"), fl = el("div", "field"), lb = el("label", "", "Bio"), ta = el("textarea"), cnt = el("span", "bio-count");
       ta.id = "bioIn"; lb.htmlFor = "bioIn"; ta.maxLength = 150; ta.value = me.bio || ""; ta.rows = 3; ta.placeholder = "A few words about you";
@@ -394,7 +401,7 @@ function editProfile(setup){
       fl.append(lb, ta, cnt);
       const err = el("div", "err"); err.setAttribute("role", "alert");
       const save = el("button", "btn solid" + (setup ? "" : " block"), "Save"); save.type = "submit";
-      f.append(fl); if (dmBox) f.appendChild(dmBox); if (rmBox) f.appendChild(rmBox); f.appendChild(err);
+      f.append(fl); if (dmBox) f.appendChild(dmBox); if (rmBox) f.appendChild(rmBox); if (sqBox) f.appendChild(sqBox); f.appendChild(err);
       if (setup){ const row = el("div", "twobtn"); row.append(btn("btn", "Skip", close), save); f.appendChild(row); } else f.appendChild(save);
       card.appendChild(f);
       f.addEventListener("submit", async e => {
@@ -405,6 +412,7 @@ function editProfile(setup){
           const row = { bio };
           if (!setup && dmFrom !== (me.dm_from || "everyone")) row.dm_from = dmFrom;
           if (!setup && rmOff !== !!me.remix_off) row.remix_off = rmOff;
+          if (!setup && sqPol !== (me.sq_policy || "everyone")) row.sq_policy = sqPol;
           if (pend === "remove") row.avatar = null;
           else if (pend){
             const path = me.id + "/avatar-" + Date.now().toString(36) + ".jpg", small = await smallCopy(pend.blob);
@@ -431,7 +439,7 @@ function editProfile(setup){
           if (error) throw new Error(/own posts/.test(error.message) ? "You can only use one of your own posts as a banner." : "Couldn't save your profile. Try again.");
           if (bp && oldBn.length) sb.storage.from("cam").remove(oldBn);   // the old banner's files go
           if (pend && old) sb.storage.from("cam").remove([old, smallAv(old)]);   // the old photo goes
-          me.bio = bio; if ("avatar" in row) me.avatar = row.avatar; if ("dm_from" in row) me.dm_from = row.dm_from; if ("remix_off" in row) me.remix_off = row.remix_off;
+          me.bio = bio; if ("avatar" in row) me.avatar = row.avatar; if ("dm_from" in row) me.dm_from = row.dm_from; if ("remix_off" in row) me.remix_off = row.remix_off; if ("sq_policy" in row) me.sq_policy = row.sq_policy;
           if ("banner_kind" in row){ ["banner", "banner_kind", "banner_poster", "banner_post_id", "banner_focus"].forEach(k => { me[k] = row[k]; }); me.banner_post = bp && bp.kind === "post" ? bp.post : null; }
           if (pend) refreshAvatars(me);
           close(); toast(setup ? "Profile set up" : "Profile saved");
@@ -805,7 +813,7 @@ async function renderProfile(username){
   const { data: prof } = await sb.from("cam_profiles").select(PROF_COLS).eq("username", username).maybeSingle();
   if (prof && me && prof.id === me.id) Object.assign(me, prof);
   if (!prof){ const e = el("div", "empty"); e.append(el("h2", "", "No one goes by @" + username + " here.")); main.appendChild(e); return; }
-  const TILE = "id, kind, path, poster, fps, bounce, frames, timing, look, grade, caption, like_count, created_at, user_id";
+  const TILE = "id, kind, path, poster, fps, bounce, frames, timing, look, grade, caption, like_count, created_at, user_id, sq_of, sq_layout, sq_pip, sq_lost, sq:sq_of(id, path, poster, frames, user_id, cam_profiles!cam_posts_user_id_fkey(username))";
   const pins = (Array.isArray(prof.pins) ? prof.pins : []).slice(0, PIN_MAX);
   const [{ data: posts }, { data: cols }, colls, { data: pinned }] = await Promise.all([
     sb.from("cam_posts").select(TILE).eq("user_id", prof.id).eq("hidden", false).order("created_at", { ascending: false }).limit(90),
@@ -857,7 +865,7 @@ async function renderProfile(username){
     }
     if (k === "looks"){ await looksList(prof, body); return; }
     const ld = el("p", "loading", "Loading…"); ld.setAttribute("role", "status"); body.appendChild(ld);
-    const { data, error } = await sb.from("cam_reposts").select("created_at, post:cam_posts!cam_reposts_post_id_fkey(id, kind, path, poster, fps, bounce, frames, timing, look, grade, caption, like_count, user_id)")
+    const { data, error } = await sb.from("cam_reposts").select("created_at, post:cam_posts!cam_reposts_post_id_fkey(id, kind, path, poster, fps, bounce, frames, timing, look, grade, caption, like_count, user_id, sq_of, sq_layout, sq_pip, sq_lost, sq:sq_of(id, path, poster, frames, user_id, cam_profiles!cam_posts_user_id_fkey(username)))")
       .eq("user_id", prof.id).order("created_at", { ascending: false }).limit(90);
     if (my !== shown || !main.contains(body)) return;
     body.replaceChildren();
@@ -873,12 +881,15 @@ function postGrid(list){
   list.forEach(p => {
     const item = el("div"); item.setAttribute("role", "listitem"); item.style.display = "contents";
     const tile = btn("tile"); item.appendChild(tile);
-    tile.setAttribute("aria-label", (p.pinned ? "Pinned. " : "") + "Open post" + (p.by ? " by @" + p.by + ", a collab" : p.from ? " by @" + p.from : "") + ": " + lookName(p.look, p.grade) + (p.caption ? ", " + p.caption : ""));
+    tile.setAttribute("aria-label", (p.pinned ? "Pinned. " : "") + (isSq(p) ? "Open 21²" + (p.sq && p.sq.cam_profiles ? " with @" + p.sq.cam_profiles.username : "") : "Open post") + (p.by ? " by @" + p.by + ", a collab" : p.from ? " by @" + p.from : "") + ": " + lookName(p.look, p.grade) + (p.caption ? ", " + p.caption : ""));
     if (p.pinned){ const t = el("span", "tile-pin"); t.appendChild(icon(IC.pin)); t.setAttribute("aria-hidden", "true"); tile.appendChild(t); }
     if (p.by){ const t = el("span", "tile-with"); t.appendChild(icon(IC.people)); t.setAttribute("aria-hidden", "true"); tile.appendChild(t); }
+    if (isSq(p)){ const t = el("span", "tile-sq"); t.appendChild(sqMark()); t.setAttribute("aria-hidden", "true"); tile.appendChild(t); }
     const im = el("img"); im.src = MEDIA + (p.poster || p.path); im.alt = ""; im.loading = "lazy"; tile.appendChild(im);
     let L = null;
-    const start = () => { if (p.kind !== "loop") return; if (!L){ L = makeLoop(p, "", false); L.cv.setAttribute("aria-hidden", "true"); L.cv.removeAttribute("role"); tile.appendChild(L.cv); }
+    const mk = () => { L = makeLoop(p, "", false); L.cv.setAttribute("aria-hidden", "true"); L.cv.removeAttribute("role"); tile.appendChild(L.cv); };
+    if (sqPart(p)){ mk(); tile.classList.add("sq-tile"); }   // a 21²: the cover shows both halves
+    const start = () => { if (p.kind !== "loop") return; if (!L) mk();
       L.start = performance.now(); L.last = -1; playL(L); tile.classList.add("playing"); };
     const stop = () => { if (!L) return; pauseL(L); dropSheet(L); tile.classList.remove("playing"); };
     tile._stop = stop;

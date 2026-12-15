@@ -52,6 +52,7 @@ dialog::backdrop{background:rgba(20,22,26,.85)}
 .list li{display:grid;grid-template-columns:1fr auto;gap:.6rem;padding:.35rem 0;border-bottom:1px solid var(--rule);font-size:.92rem}
 .list li em{font-style:normal;color:var(--dim);font-variant-numeric:tabular-nums}
 .range{display:flex;gap:.4rem;margin:-.4rem 0 1rem}
+.range .b sup.sq2{font-size:.6em;line-height:0;vertical-align:.48em;margin-left:.03em}
 .range .b{min-height:36px;padding:.3rem .8rem;font-size:.85rem}
 .range .b[aria-pressed="true"]{background:var(--fg);color:#fff;border-color:var(--fg)}
 .form{display:flex;flex-wrap:wrap;gap:.6rem;align-items:flex-end;margin:.4rem 0 1rem}
@@ -122,7 +123,7 @@ dialog::backdrop{background:rgba(20,22,26,.85)}
   <p class="msg" id="msg" role="status" aria-live="polite"></p>
   <section id="cam" hidden><h2>21 Cam</h2>
     <p class="meta">Posts go live right away. One that 3 people report is hidden until you look at it. Banning someone hides all their posts and stops them posting.</p>
-    <div class="range" role="group" aria-label="Which posts"><button class="b" type="button" data-cam="reported" aria-pressed="true">Reported</button><button class="b" type="button" data-cam="recent">Newest</button><button class="b" type="button" data-cam="remixes">Remixes</button><button class="b" type="button" data-cam="shared">Saved looks, collections, tags</button><button class="b" type="button" data-cam="people">People</button><a class="b" href="cam/" target="_blank" rel="noopener">Open 21 Cam</a></div>
+    <div class="range" role="group" aria-label="Which posts"><button class="b" type="button" data-cam="reported" aria-pressed="true">Reported</button><button class="b" type="button" data-cam="recent">Newest</button><button class="b" type="button" data-cam="remixes">Remixes</button><button class="b" type="button" data-cam="sq" aria-label="21²">21<sup class="sq2" aria-hidden="true">2</sup>s</button><button class="b" type="button" data-cam="shared">Saved looks, collections, tags</button><button class="b" type="button" data-cam="people">People</button><a class="b" href="cam/" target="_blank" rel="noopener">Open 21 Cam</a></div>
     <div id="camBody"><p class="empty">Loading…</p></div>
   </section>
   <section id="wp" hidden><h2>Weekly prompt</h2>
@@ -249,12 +250,13 @@ let camFilter = "reported";
 /* A loop is 21 frames (720 × 900) in one sprite sheet, 7 across × 3 down. Played while on screen. */
 const camLoops = new Set(); let camRaf = 0;
 const camSee = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => { const L = e.target._loop; if (!L) return;
-  if (e.isIntersecting){ if (!L.sheet){ const im = new Image(); im.onload = () => { L.sheet = im; }; im.src = CAM_MEDIA + L.p.path; } camLoops.add(L); if (!camRaf) camRaf = requestAnimationFrame(camTick); }
+  if (e.isIntersecting){ if (!L.sheet){ const im = new Image(); im.onload = () => { L.sheet = im; }; im.src = CAM_MEDIA + L.p.path; } if (L.sq && L.sq.o && !L.osheet){ const o = new Image(); o.onload = () => { L.osheet = o; L.last = -1; }; o.src = CAM_MEDIA + L.sq.o.path; } camLoops.add(L); if (!camRaf) camRaf = requestAnimationFrame(camTick); }
   else camLoops.delete(L); })) : null;
 function camTick(now){
   camRaf = camLoops.size ? requestAnimationFrame(camTick) : 0;
   camLoops.forEach(L => { if (!L.sheet || !L.cv.isConnected){ if (!L.cv.isConnected) camLoops.delete(L); return; }
     const k = Math.floor(now * L.fps / 1000) % L.seq.length, i = L.seq[k]; if (i === L.last) return; L.last = i;
+    if (L.sq){ if (L.sq.o && !L.osheet) return; camSqDraw(L, i); return; }   // a 21²: both halves, frame i of each
     L.x.drawImage(L.sheet, (i % 7) * 720, Math.floor(i / 7) * 900, 720, 900, 0, 0, 720, 900); });
 }
 function camLoop(p){
@@ -263,10 +265,37 @@ function camLoop(p){
   const put = i => { for (let k = hold(i); k > 0; k--) seq.push(i); }; for (let i = 0; i < n; i++) put(i); if (p.bounce) for (let i = n - 2; i > 0; i--) put(i);
   const f = +p.fps || 4, fps = f > 6 ? (f >= 14 ? 6 : f >= 10 ? 4 : 2.5) : f;   // posts saved before the change used 6, 10 or 14
   const L = { cv, x: cv.getContext("2d"), p, fps, seq, last: -1, sheet: null }; cv._loop = L;
-  if (p.poster){ const im = new Image(); im.onload = () => { if (L.last < 0) L.x.drawImage(im, 0, 0, 720, 900); }; im.src = CAM_MEDIA + p.poster; }
+  if (p.sq_of || p.sq_lost){   // a 21²: the original plays beside it (the same way as in the app); only this half if the original is gone
+    L.sq = { o: p.sq_of && p.sq && p.sq.path ? p.sq : null, layout: ["lr", "rl", "tb", "bt", "pip"].includes(p.sq_layout) ? p.sq_layout : "lr", pip: p.sq_pip || null };
+    cv.setAttribute("aria-label", "21²: " + camLook(p) + (L.sq.o ? ", both halves" : ", only this half (the original is gone)"));
+    if (L.sq.o){ const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => { L.oposter = im; camSqPoster(L); }; im.src = CAM_MEDIA + (L.sq.o.poster || L.sq.o.path); }
+  }
+  if (p.poster && L.sq){ const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => { L.poster = im; camSqPoster(L); }; im.src = CAM_MEDIA + p.poster; }
+  else if (p.poster){ const im = new Image(); im.onload = () => { if (L.last < 0) L.x.drawImage(im, 0, 0, 720, 900); }; im.src = CAM_MEDIA + p.poster; }
   if (camSee) camSee.observe(cv);
   return cv;
 }
+/* 21²: where each half goes (the first letter is the maker's side; pip = the maker in a small window) */
+function camSqRects(layout, pip){
+  const W = 720, H = 900, hw = 358, hh = 448, side = [181, 0, hw, H], band = [0, 226, W, hh];
+  if (layout === "pip"){ const q = pip || { x: .8, y: .8 }, cx = Math.min(W - 142, Math.max(142, q.x * W)), cy = Math.min(H - 173.5, Math.max(173.5, q.y * H));
+    return { m: [Math.round(cx - 126), Math.round(cy - 157.5), 252, 315], t: [0, 0, W, H], cm: [0, 0, W, H], ct: [0, 0, W, H] }; }
+  if (layout === "rl") return { m: [W - hw, 0, hw, H], t: [0, 0, hw, H], cm: side, ct: side };
+  if (layout === "tb") return { m: [0, 0, W, hh], t: [0, H - hh, W, hh], cm: band, ct: band };
+  if (layout === "bt") return { m: [0, H - hh, W, hh], t: [0, 0, W, hh], cm: band, ct: band };
+  return { m: [0, 0, hw, H], t: [W - hw, 0, hw, H], cm: side, ct: side };
+}
+function camSqPut(x, im, sx, sy, c, d){ if (im) x.drawImage(im, sx + c[0], sy + c[1], c[2], c[3], d[0], d[1], d[2], d[3]); }
+function camSqCompose(L, mine, mx, my, theirs, tx, ty){
+  const x = L.x; x.fillStyle = "#000"; x.fillRect(0, 0, 720, 900);
+  if (!L.sq.o){ camSqPut(x, mine, mx, my, [0, 0, 720, 900], [0, 0, 720, 900]); return; }
+  const R = camSqRects(L.sq.layout, L.sq.pip);
+  camSqPut(x, theirs, tx, ty, R.ct, R.t);
+  if (L.sq.layout === "pip"){ x.fillRect(R.m[0] - 3, R.m[1] - 3, R.m[2] + 6, R.m[3] + 6); }
+  camSqPut(x, mine, mx, my, R.cm, R.m);
+}
+function camSqDraw(L, i){ const sx = (i % 7) * 720, sy = Math.floor(i / 7) * 900; camSqCompose(L, L.sheet, sx, sy, L.osheet, sx, sy); }
+function camSqPoster(L){ if (L.last >= 0 || !L.poster || (L.sq.o && !L.oposter)) return; camSqCompose(L, L.poster, 0, 0, L.oposter, 0, 0); }
 /* profile photo (the small copy, falling back to the big one, then the first letter) */
 function camAv(u){
   const s = el("span", "cav"); s.setAttribute("aria-hidden", "true");
@@ -335,8 +364,8 @@ async function loadCam(){
   if (camFilter === "people"){ camPeople(box, d); $("cam").hidden = false; return; }
   const why = {}; (d.reports || []).forEach(r => { (why[r.post_id] = why[r.post_id] || []).push(r.reason); });
   const posts = d.posts || [];
-  box.appendChild(el("h3", "", camFilter === "reported" ? "Reported or hidden posts" : camFilter === "remixes" ? "Newest remixes" : "Newest posts")).style.cssText = "font-family:var(--ui);font-size:.8rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin:1.4rem 0 .6rem";
-  if (!posts.length) box.appendChild(el("p", "empty", camFilter === "reported" ? "Nothing reported. All clear." : camFilter === "remixes" ? "No remixes yet." : "No posts yet."));
+  box.appendChild(el("h3", "", camFilter === "reported" ? "Reported or hidden posts" : camFilter === "remixes" ? "Newest remixes" : camFilter === "sq" ? "Newest 21²s" : "Newest posts")).style.cssText = "font-family:var(--ui);font-size:.8rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin:1.4rem 0 .6rem";
+  if (!posts.length) box.appendChild(el("p", "empty", camFilter === "reported" ? "Nothing reported. All clear." : camFilter === "remixes" ? "No remixes yet." : camFilter === "sq" ? "No 21²s yet." : "No posts yet."));
   const grid = el("div", "campics");
   posts.forEach(p => {
     const user = (p.cam_profiles || {}).username || "?", banned = (p.cam_profiles || {}).banned;
@@ -354,6 +383,13 @@ async function loadCam(){
       else rp.append("Remix of a post that’s gone");
       c.appendChild(rp);
     }
+    if (p.sq_of || p.sq_lost){
+      const o = p.sq || null, ou = o && o.cam_profiles ? o.cam_profiles.username : "", rp = el("p", "meta remixof");
+      if (o && ou){ const a = el("a", "", "@" + ou + "’s post"); a.href = "cam/#p/" + o.id; a.target = "_blank"; a.rel = "noopener"; rp.append("21² with ", a, o.hidden ? " (hidden)" : "", o.cam_profiles.banned ? " (banned)" : ""); }
+      else rp.append("21² · the original isn’t available, so only this half shows");
+      c.appendChild(rp);
+    }
+    if (p.sq_count) c.appendChild(el("p", "meta", p.sq_count + " 21²" + (p.sq_count === 1 ? "" : "s") + " made with this post"));
     if (p.pick) c.appendChild(el("p", "picked", "Picked by 21" + (new Date(p.pick.until) > new Date() ? ", at the top of Explore until " + when(p.pick.until) : "")));
     if (p.report_count || p.hidden) c.appendChild(el("p", "flag", (p.hidden ? "Hidden · " : "") + p.report_count + " report" + (p.report_count === 1 ? "" : "s") + (why[p.id] ? ": " + [...new Set(why[p.id])].join(", ") : "")));
     const row = el("div", "row");

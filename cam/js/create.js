@@ -134,6 +134,8 @@ function shotUI(on, done){
   b.setAttribute("aria-label", "Cancel shooting. " + Math.round(done * N) + " of " + N + " photos taken.");
 }
 function startLabel(){
+  if (SQ) return SQ.mode === "tap" ? "Take photo " + Math.min(SM.frames.length + 1, SQ.n) + " of " + SQ.n + ", beside @" + SQ.user + "'s frame " + Math.min(SM.frames.length + 1, SQ.n)
+    : "Start: count down, then take " + SQ.n + " photos in time with @" + SQ.user + "'s post";
   if (SH.mode === "stopmotion") return "Take photo " + (SM.frames.length + 1) + " of " + N;
   if (SH.layout === "split" && cam.take1) return "Start take two: count down, then take " + N + " photos";
   return "Start: count down, then take " + N + " photos" + (SH.interval !== SHOT_MS ? ", " + secs(SH.interval) + " apart" : "");
@@ -142,6 +144,7 @@ function startLabel(){
 async function waitUntil(t, run){ while (performance.now() < t - 1){ if (run.cancel || $("cam").hidden) return; await sleep(Math.min(100, t - performance.now())); } }
 function onStart(){
   if (cam.run && cam.run.long){ cam.run.cancel = true; return; }
+  if (SQ) return SQ.mode === "tap" ? sqTapShot() : sqShoot();
   if (SH.mode === "stopmotion") smShot(); else shoot();
 }
 document.addEventListener("visibilitychange", () => {
@@ -192,11 +195,11 @@ function smDone(){
   closeCam(); openReview(frames, { layout: SH.layout === "split" ? "single" : SH.layout, mode: "stopmotion" });
 }
 function smUI(){
-  const on = SH.mode === "stopmotion", n = SM.frames.length, busyTake = !!cam.take1;
+  const sq = !!SQ, on = sq ? SQ.mode === "tap" : SH.mode === "stopmotion", n = SM.frames.length, busyTake = !!cam.take1;
   $("counter").hidden = !(on || cam.busy);
-  if (on) $("counter").textContent = pad(n) + " / " + N;
-  $("camLib").hidden = (on && n > 0) || busyTake; $("camUndo").hidden = !(on && n > 0);
-  $("camOptsBtn").hidden = (on && n > 0) || busyTake; $("camDone").hidden = !(on && n > 0);
+  if (on) $("counter").textContent = pad(n) + " / " + (sq ? pad(SQ.n) : N);
+  $("camLib").hidden = (on && n > 0) || busyTake || sq; $("camUndo").hidden = !(on && n > 0);
+  $("camOptsBtn").hidden = (on && n > 0) || busyTake || sq; $("camDone").hidden = !(on && n > 0) || sq;
   const d = $("camDone"); d.classList.toggle("dim", n < 7);
   d.setAttribute("aria-label", n < 7 ? "Finish. Take at least 7 photos first; you have " + n + "." : "Finish with " + n + " photos");
   $("startBtn").classList.toggle("sm", on);
@@ -206,7 +209,7 @@ function smUI(){
 function onionSkin(ctx){
   const last = SM.frames[SM.frames.length - 1];
   if (!last || !SH.onion) return;
-  const lay = SH.layout === "split" ? "single" : SH.layout, key = keyOf(S) + "|" + SM.frames.length + "|" + lay;
+  const lay = SQ || SH.layout === "split" ? "single" : SH.layout, key = keyOf(S) + "|" + SM.frames.length + "|" + lay;
   if (SM.ghostKey !== key){
     if (!SM.ghost) SM.ghost = canvas(W, H);
     let srcC = last.c; if (lay !== "single"){ srcC = canvas(W, H); composeTo(srcC.getContext("2d"), lay, () => last.c); }
@@ -234,6 +237,7 @@ function edReset(raw, o){
   ED.items = raw.map((f, i) => ({ id: ++edSeq, f, f2: o.f2 ? o.f2[i] : null, hold: 1, sub: 0 }));
   ED.layout = o.f2 ? "split" : (o.layout && o.layout !== "split" ? o.layout : "single");
   ED.mode = o.mode || null; ED.interval = o.interval || null; ED.sel = -1; ED.collabs = []; ED.pass = !!o.pass;
+  ED.sq = !!(o.sq && SQ); ED.allowSq = true;   // a 21²: your frames pair with theirs one for one
   ED.title = { at: "", text: "", hold: 2 }; ED.subs = [{ id: 1, text: "" }]; ED.date = "";
 }
 const titleCount = () => ED.title.at === "both" ? 2 : ED.title.at ? 1 : 0;
@@ -254,7 +258,7 @@ function edBuild(){
   });
   if (ED.title.at === "last" || ED.title.at === "both") out.push(title());
   rv.frames = out; rv.mean = null; rv.faceJob = null; rv.dirty = true;
-  rv.timing = out.some(f => f.hold > 1) ? out.map(f => f.hold) : null;
+  rv.timing = ED.sq && SQ ? SQ.timing : out.some(f => f.hold > 1) ? out.map(f => f.hold) : null;   // a 21² keeps their timing
   if (needFaces(S)){ loadFaces(); ensureFaces(out); }
   scheduleBake(); fillFrames(); fillLayouts(); fillText();
 }
@@ -319,6 +323,11 @@ function fillFrameActs(){
   const name = t.title ? "Title card" : "Photo " + (t.idx + 1);
   const h = el("p", "fr-sel", name); h.id = "frSelH"; box.appendChild(h);
   const hold = t.title ? ED.title.hold : t.it.hold;
+  if (ED.sq && !t.title){   // a 21²: move your photos around; their timing stays
+    const row = el("div", "fr-btns"), i = t.idx, mv = (d, label) => btn("side", label, () => edMove(i, i + d), label + ": " + name);
+    const left = mv(-1, "Move earlier"), right = mv(1, "Move later"); left.disabled = i === 0; right.disabled = i === ED.items.length - 1;
+    row.append(left, right); box.appendChild(row); return;
+  }
   box.appendChild(segOf("frSelH", [[1, "1×", "Normal length"], [2, "2×", "Hold twice as long"], [3, "3×", "Hold three times as long"]].map(([v, n, a]) => [String(v), n, a]), String(hold), v => {
     if (t.title) ED.title.hold = +v; else t.it.hold = +v; edBuild(); announce(name + (v === "1" ? " plays at normal length" : " held " + v + " times as long"));
   }));
@@ -336,11 +345,13 @@ function edMove(from, to){
   const b = document.querySelector('#rvFrames [data-id="' + it.id + '"]'); if (b) b.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 function edDup(i){
+  if (ED.sq){ toast("A 21² has the same number of frames as the original."); return; }
   if (frameCount() >= N){ toast("A post has up to " + N + " frames."); return; }
   const it = ED.items[i], copy = Object.assign({}, it, { id: ++edSeq });
   ED.items.splice(i + 1, 0, copy); ED.sel = copy.id; edBuild(); announce("Duplicated. " + frameCount() + " frames.");
 }
 function edDel(i){
+  if (ED.sq){ toast("A 21² has the same number of frames as the original. Re-shoot instead."); return; }
   if (frameCount() <= 7){ toast("A post needs at least 7 frames."); return; }
   ED.items.splice(i, 1); const nx = ED.items[Math.min(i, ED.items.length - 1)]; ED.sel = nx ? nx.id : -1;
   edBuild(); announce("Deleted. " + frameCount() + " frames.");
@@ -375,6 +386,7 @@ function dragTile(b, t){
 /* Layout choice on the review screen */
 function fillLayouts(){
   const box = $("rvLayout"); if (!box) return;
+  if (ED.sq && SQ){ const r = el("div", "chips sq-lay rv-sqlay"); r.setAttribute("role", "group"); r.setAttribute("aria-label", "21² layout"); r.append(...sqLayoutChips()); box.replaceChildren(r); return; }
   const hasSplit = ED.items.some(it => it.f2);
   const items = LAYOUTS.filter(l => l.id !== "split" || hasSplit).map(l => [l.id, l.name, layoutAria(l.id)]);
   const f = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.v : null;

@@ -548,6 +548,7 @@ function overlay(ctx, st, o){
   else if ((look === "sparkle" || look === "diamonds") && o.spots) drawLights(ctx, o.spots, look, o.ph || 0, o.faces);
   ctx.restore();
   if (o.burn) burnText(ctx, o.burn, look);
+  if (o.noMark) return;   // a 21²: the mark goes on the two halves together (sq.js)
   ctx.save(); ctx.textAlign = "right"; ctx.textBaseline = "alphabetic";
   if (look === "poster"){ ctx.font = "500 15px Inter, sans-serif"; ctx.fillStyle = "rgba(80,76,70,.72)"; ctx.fillText("21", 606, 790); }
   else { ctx.font = "600 26px Inter, sans-serif"; ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 6; ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fillText("21", W - 30, H - 34); }
