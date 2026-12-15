@@ -39,7 +39,7 @@ except Exception as e:
     log("GPU not available, baking on the CPU:", e)
 SC.view_settings.view_transform = 'AgX'; SC.view_settings.look = 'None'
 SC.view_settings.exposure = 0.3            # the site uses the same exposure (renderer.toneMappingExposure = 2^0.3)
-SC.cycles.max_bounces = 6; SC.cycles.diffuse_bounces = 4; SC.cycles.glossy_bounces = 2; SC.cycles.transmission_bounces = 4
+SC.cycles.max_bounces = 8; SC.cycles.diffuse_bounces = 6; SC.cycles.glossy_bounces = 2; SC.cycles.transmission_bounces = 4
 SC.cycles.caustics_reflective = False; SC.cycles.caustics_refractive = False
 SC.cycles.sample_clamp_indirect = 8.0
 world = bpy.data.worlds.new("World"); SC.world = world; world.use_nodes = True
@@ -73,8 +73,8 @@ def textured(name, image, uv="UVMap", rough=0.6):
     nt.links.new(uvn.outputs[0], tex.inputs[0]); nt.links.new(tex.outputs[0], nt.nodes["Principled BSDF"].inputs["Base Color"])
     return m
 
-OAK_FLOOR = srgb_mean("laminate_floor_02_Diffuse_2k.jpg")
-OAK = srgb_mean("oak_veneer_01_Diffuse_1k.jpg")
+OAK_FLOOR = srgb_mean("../tex/floor_color_2048.png")              # make_floor.py
+OAK = srgb_mean("oak_veneer_01_Diffuse_2k.jpg")
 LEATHER = srgb_mean("brown_leather_Diffuse_1k.jpg")
 WOOL = srgb_mean("poly_wool_herringbone_Diffuse_1k.jpg")
 log("albedo floor", [round(c, 3) for c in OAK_FLOOR], "oak", [round(c, 3) for c in OAK], "leather", [round(c, 3) for c in LEATHER])
@@ -88,6 +88,7 @@ mat("ShadowGap", (0.025, 0.025, 0.025), 0.8)
 mat("BlackMetal", (0.025, 0.025, 0.025), 0.45, 0.6)
 mat("BrushedMetal", (0.62, 0.62, 0.62), 0.35, 1.0)
 mat("Oak", OAK, 0.55)
+mat("BenchOak", OAK, 0.45)
 mat("Leather", tint(LEATHER, 0.35), 0.5)          # dark leather on the benches
 mat("Glass", (0.95, 0.97, 0.97), 0.02, transmission=1.0)
 mat("Paving", (0.38, 0.37, 0.35), 0.8)
@@ -113,6 +114,9 @@ mat("Emit_Projector", (0.5, 0.5, 0.5), 0.5, emit=(0.8, 0.85, 1.0), strength=1.5)
 mat("Brass", (0.75, 0.55, 0.3), 0.35, 1.0)
 mat("CollBoard", (0.85, 0.85, 0.84), 0.9)
 mat("BasinTile", (0.55, 0.56, 0.55), 0.6)
+mat("Baseboard", (0.80, 0.80, 0.78), 0.45)
+mat("Bronze", (0.20, 0.115, 0.055), 0.36, 1.0)
+mat("Stitch", (0.55, 0.45, 0.32), 0.7)
 
 # ------------------------------------------------------------------ mesh building
 class MB:
@@ -179,16 +183,33 @@ def wall(mb, axis, const, a0, a1, y0, y1, n, m, holes=(), tile=2.0):
         cur = o1
     if cur < a1: face(mb, [P(cur, y0), P(a1, y0), P(a1, y1), P(cur, y1)], n, m, tile)
 
+def baseboard(mb, axis, c, a0, a1, n, holes, y0=0.0, hgt=0.10, t=0.014):
+    """a crisp painted skirting board along a wall, broken at its doorways"""
+    segs = []; cur = a0
+    for o0, o1, top in sorted(holes):
+        if o0 > cur: segs.append((cur, o0))
+        cur = max(cur, o1)
+    if cur < a1: segs.append((cur, a1))
+    for s0, s1 in segs:
+        if axis == "x":
+            za, zb = sorted((c, c + n[2] * t)); box(mb, s0, s1, y0, y0 + hgt, za, zb, "Baseboard", 0.5)
+        else:
+            xa, xb = sorted((c, c + n[0] * t)); box(mb, xa, xb, y0, y0 + hgt, s0, s1, "Baseboard", 0.5)
+
+def gallery_wall(mb, axis, c, a0, a1, n, holes, h, m="Plaster", y0=0.0):
+    """a gallery wall: plaster, a skirting board, and a thin dark reveal where it meets the ceiling"""
+    wall(mb, axis, c, a0, a1, y0, h - 0.022, n, m, holes)
+    wall(mb, axis, c, a0, a1, h - 0.022, h, n, "ShadowGap", holes)
+    baseboard(mb, axis, c, a0, a1, n, holes, y0)
+
 def room_walls(mb, x0, x1, z0, z1, h, m, holes, gap=True, y0=0.0):
-    """Four inward-facing walls, with a dark shadow gap at the floor like a real gallery's walls."""
+    """Four inward-facing walls; gallery rooms get skirting boards and a ceiling reveal."""
     sides = [("x", z0, x0, x1, (0, 0, 1), "N"), ("x", z1, x0, x1, (0, 0, -1), "S"),
              ("z", x0, z0, z1, (1, 0, 0), "W"), ("z", x1, z0, z1, (-1, 0, 0), "E")]
     for axis, c, a0, a1, n, key in sides:
         hs = holes.get(key, [])
         if gap:
-            wall(mb, axis, c, a0, a1, y0, y0 + 0.09, n, "ShadowGap", hs)
-            # the gap is set back 1.5 cm: the wall above overhangs it
-            wall(mb, axis, c, a0, a1, y0 + 0.09, h, n, m, hs)
+            gallery_wall(mb, axis, c, a0, a1, n, hs, h, m, y0)
         else:
             wall(mb, axis, c, a0, a1, y0, h, n, m, hs)
 
@@ -257,6 +278,25 @@ def light(kind, pos, aim=None, energy=100, color=WARM, size=0.05, cone=40, blend
     LIGHTS.setdefault(pas, []).append(o); o["pass"] = pas
     return o
 
+def track_head(mb, p, d):
+    """a gallery track spotlight: adapter on the track, stem, yoke pins, a finned body, a bezel and a glowing lens"""
+    T = lambda v: tuple(v)
+    up = Vector((0, 1, 0)); side = d.cross(up); side = side.normalized() if side.length > 1e-3 else Vector((1, 0, 0))
+    cylinder(mb, (p.x, L.TRACK_Y - 0.04, p.z), (p.x, L.TRACK_Y, p.z), 0.022, "BlackMetal", 12)
+    cylinder(mb, (p.x, p.y + 0.045, p.z), (p.x, L.TRACK_Y - 0.04, p.z), 0.007, "BlackMetal", 6)
+    for e in (-1, 1):   # the yoke: two arms down from the stem to pins either side of the body
+        q = p + side * e * 0.047
+        cylinder(mb, (p.x, p.y + 0.045, p.z), T(q + up * 0.045), 0.005, "BlackMetal", 6, cap=False)
+        cylinder(mb, T(q + up * 0.045), T(q), 0.005, "BlackMetal", 6)
+        cylinder(mb, T(q), T(q - side * e * 0.007), 0.009, "BlackMetal", 10)
+    cylinder(mb, T(p - d * 0.09), T(p - d * 0.065), 0.030, "BlackMetal", 14)          # rear cap
+    for k in range(4):                                                                  # cooling fins
+        c = p - d * (0.058 - k * 0.012); cylinder(mb, T(c), T(c + d * 0.005), 0.044, "BlackMetal", 16)
+    cylinder(mb, T(p - d * 0.065), T(p + d * 0.09), 0.039, "BlackMetal", 16)            # body
+    cylinder(mb, T(p + d * 0.09), T(p + d * 0.115), 0.044, "BlackMetal", 16, cap=False) # bezel
+    cylinder(mb, T(p + d * 0.104), T(p + d * 0.108), 0.0395, "BlackMetal", 16)
+    cylinder(mb, T(p + d * 0.108), T(p + d * 0.1085), 0.031, "Emit_Downlight", 16)     # the lens
+
 # ================================================================== the main hall
 H = L.HALL; T = L.WALL_T
 def build_hall():
@@ -297,10 +337,8 @@ def build_hall():
         cylinder(mb, p, (p[0], h, p[2]), 0.005, "BlackMetal", 6, cap=False)
     for s in L.track_spots():
         p, a = Vector(s["pos"]), Vector(s["aim"]); d = (a - p).normalized()
-        head0, head1 = p - d * 0.02, p + d * 0.17
-        cylinder(mb, tuple(head0), tuple(head1), 0.048, "BlackMetal", 14)
-        cylinder(mb, (p.x, p.y, p.z), (p.x, L.TRACK_Y, p.z), 0.012, "BlackMetal", 6)
-        light('SPOT', tuple(head1 + d * 0.01), s["aim"], energy={"art": 190, "wash": 150, "bench": 120, "fountain": 90}[s["kind"]],
+        track_head(mb, p, d)
+        light('SPOT', tuple(p + d * 0.125), s["aim"], energy={"art": 190, "wash": 150, "bench": 120, "fountain": 90}[s["kind"]],
               cone=s["cone"], blend=0.45, size=0.04, name="Spot_" + s["kind"])
     # the theater sign, lit from inside, over the way to the theater
     box(mb, x1 - 0.12, x1, 3.85, 4.5, -1.7, 1.7, "BlackMetal", front=("-x", "SignTheater"))
@@ -332,11 +370,11 @@ def build_hall():
     B = L.BENCH
     for i, b in enumerate(L.BENCHES):
         bb = MB(); hl, hd = B["len"] / 2, B["depth"] / 2
-        box(bb, -hl, hl, B["seat"] - 0.09, B["seat"], -hd, hd, "Leather")
-        for e in (-1, 1):
-            box(bb, e * (hl - 0.18) - 0.03, e * (hl - 0.18) + 0.03, 0, B["seat"] - 0.09, -hd + 0.04, hd - 0.04, "Oak")
-        box(bb, -hl + 0.18, hl - 0.18, 0.12, 0.17, -0.03, 0.03, "Oak")
-        o = bevel(bb.obj("Bench%d" % i, "hall"), 0.012, 3)
+        box(bb, -hl, hl, B["seat"] - 0.055, B["seat"], -hd, hd, "BenchOak")                     # a thick oiled oak top
+        for e in (-1, 1):                                                                         # slab legs
+            box(bb, e * (hl - 0.17) - 0.035, e * (hl - 0.17) + 0.035, 0, B["seat"] - 0.055, -hd + 0.05, hd - 0.05, "BenchOak")
+        box(bb, -hl + 0.2, hl - 0.2, 0.15, 0.21, -0.025, 0.025, "BenchOak")                      # stretcher
+        o = bevel(bb.obj("Bench%d" % i, "hall"), 0.016, 4)
         o.location = V(b["x"], 0, b["z"])
         o.rotation_euler = (0, 0, b["yaw"])
     return hall
@@ -353,7 +391,7 @@ def build_fountain():
     for o in objs:
         if o.name == "FountainStone": o.data.materials.append(textured("FountainStone", os.path.join(tex, "fountain_color_2048.png"), rough=0.7))
         elif o.name == "Ducks": o.data.materials.append(textured("Ducks", os.path.join(tex, "ducks_color_2048.png"), rough=0.6))
-        elif o.name == "DuckPlinth": o.data.materials.append(MATS["Oak"])
+        elif o.name == "DuckPlinth": o.data.materials.append(MATS["Bronze"])
         else: o.data.materials.append(MATS["BasinTile"])
         if not o.data.uv_layers:
             o.data.uv_layers.new(name="UVMap")
@@ -396,9 +434,16 @@ def recliner_mesh():
         za, zb = sorted((side * 0.33, side * 0.47))
         box(mb, -0.50, 0.30, 0.10, 0.62, za, zb, "Recliner")
         cylinder(mb, (0.18, 0.60, side * 0.40), (0.18, 0.625, side * 0.40), 0.042, "SeatBase", 12)
+    # stitched seams in a lighter thread: along the seat's front, down its sides, along each arm
+    seam = lambda a, b: cylinder(mb, a, b, 0.0028, "Stitch", 5, cap=False)
+    seam((0.215, 0.463, -0.28), (0.215, 0.463, 0.28)); seam((-0.05, 0.463, -0.28), (-0.05, 0.463, 0.28))
+    for z in (-0.285, 0.285): seam((-0.31, 0.463, z), (0.21, 0.463, z))
+    for side in (-1, 1): seam((-0.45, 0.623, side * 0.40), (0.25, 0.623, side * 0.40))
     me_back = MB()
     box(me_back, -0.16, 0.06, 0.0, 0.78, -0.32, 0.32, "Recliner")          # the back, leaning
     box(me_back, -0.10, 0.10, 0.52, 0.78, -0.26, 0.26, "Recliner")         # head cushion
+    cylinder(me_back, (0.103, 0.55, -0.22), (0.103, 0.55, 0.22), 0.0028, "Stitch", 5, cap=False)
+    cylinder(me_back, (0.063, 0.25, -0.28), (0.063, 0.25, 0.28), 0.0028, "Stitch", 5, cap=False)
     return mb, me_back
 
 def build_theater():
@@ -425,6 +470,11 @@ def build_theater():
     wall(mb, "x", z1, x0, x1, lo, top, (0, 0, -1), "WallPanel")
     wall(mb, "z", x0, z0, z1, 0, top, (1, 0, 0), "WallPanel", [(D["z0"], D["z1"], D["h"])])
     wall(mb, "z", x1, z0, z1, lo, top, (-1, 0, 0), "Masking")
+    # the wood panelling is in boards 1.2 m wide, with a dark joint between each
+    for zz, nn in ((z0, 1), (z1, -1)):
+        x = x0 + 1.2
+        while x < x1 - 0.3:
+            za, zb = sorted((zz, zz + nn * 0.003)); box(mb, x - 0.004, x + 0.004, lo, 2.2, za, zb, "ShadowGap", skip=("-y",)); x += 1.2
     # acoustic panels high on the side walls, sconces between them
     for side in (-1, 1):
         zc = side * (z1 - 0.045); za, zb = sorted((side * z1, zc))
@@ -465,7 +515,7 @@ def build_theater():
     sb.obj("Screen", "screen")
     # the recliners
     seat_mb, back_mb = recliner_mesh()
-    proto = bevel(seat_mb.obj("ReclinerProto", "proto"), 0.02, 2); back = bevel(back_mb.obj("ReclinerBack", "proto"), 0.025, 2)
+    proto = bevel(seat_mb.obj("ReclinerProto", "proto"), 0.03, 3); back = bevel(back_mb.obj("ReclinerBack", "proto"), 0.035, 3)
     back.rotation_euler = (0, math.radians(-14), 0); back.location = V(-0.44, 0.42, 0)
     for o in (proto, back):
         bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
@@ -503,16 +553,15 @@ def visit_segment(kind, xa, xb, idx=0):
     face(mb, [(xb, 0, z0), (xa, 0, z0), (xa, 0, z1), (xb, 0, z1)], (0, 1, 0), "OakFloor", 1.7, "rot")
     face(mb, [(xb, h, z0), (xa, h, z0), (xa, h, z1), (xb, h, z1)], (0, -1, 0), "Ceiling")
     for z, n in ((z0, (0, 0, 1)), (z1, (0, 0, -1))):
-        wall(mb, "x", z, xb, xa, 0, 0.09, n, "ShadowGap"); wall(mb, "x", z, xb, xa, 0.09, h, n, "Plaster")
+        gallery_wall(mb, "x", z, xb, xa, n, [], h)
     zc = (z0 + z1) / 2
     light('AREA', ((xa + xb) / 2, h - 0.02, zc), ((xa + xb) / 2, 0, zc), energy=60 * abs(xa - xb), color=WARM, sx=abs(xa - xb) * 0.8, sy=3.0, pas="visit", name="VisitFill")
     tube_path(mb, [(xa, h - 0.4, zc), (xb, h - 0.4, zc)], 0.018, "BlackMetal", closed=False)
     if kind == "entry":
         VD = L.VISIT_DOOR
-        wall(mb, "z", xa, z0, z1, 0, 0.09, (-1, 0, 0), "ShadowGap", [(VD["z0"], VD["z1"], VD["h"])])
-        wall(mb, "z", xa, z0, z1, 0.09, h, (-1, 0, 0), "Plaster", [(VD["z0"], VD["z1"], VD["h"])])
+        gallery_wall(mb, "z", xa, z0, z1, (-1, 0, 0), [(VD["z0"], VD["z1"], VD["h"])], h)
     if kind == "end":
-        wall(mb, "z", xb, z0, z1, 0, 0.09, (1, 0, 0), "ShadowGap"); wall(mb, "z", xb, z0, z1, 0.09, h, (1, 0, 0), "Plaster")
+        gallery_wall(mb, "z", xb, z0, z1, (1, 0, 0), [], h)
         light('SPOT', (xb + 1.8, h - 0.5, zc), (xb, 1.9, zc), energy=90, cone=60, blend=0.6, size=0.04, pas="visit", name="VisitEnd")
     if kind == "module":
         xm = (xa + xb) / 2
@@ -552,6 +601,9 @@ VIEWS = {   # name: (x, eye y, z, look at x, y, z, lens mm)
     "entrance": (0.0, 1.62, 9.6, 0.0, 1.5, -6.0, 24),
     "fountain": (2.2, 1.35, 4.0, 0.0, 1.45, 0.0, 35),
     "ducks": (0.5, 1.75, 2.6, 0.0, 1.55, 0.0, 50),
+    "track": (-10.5, 3.9, 9.0, -12.0, 4.9, 10.2, 35),
+    "bench": (-4.3, 1.45, 1.5, -5.9, 0.4, 0.0, 35),
+    "recliner": (30.2, 0.9, -2.2, 31.5, 0.0, -0.6, 35),
     "south": (0.0, 1.62, -5.5, 0.0, 1.6, 11.0, 24),
     "north": (0.0, 1.62, 4.0, 0.0, 2.0, -11.0, 24),
     "east": (-6.0, 1.62, 3.0, 16.0, 2.0, 0.0, 24),
@@ -581,10 +633,10 @@ def preview(names):
 
 # ------------------------------------------------------------------ lightmaps
 GROUPS = {   # group: (lightmap size, samples, passes)
-    "hall": (4096, 384, [("lm", {"hall", "visit"})]),
-    "fountain": (1024, 384, [("lm", {"hall"})]),
-    "visit": (1024, 384, [("lm", {"hall", "visit"})]),
-    "theater": (2048, 384, [("house", {"house"}), ("step", {"step"}), ("screen", {"screen"})]),
+    "hall": (4096, 768, [("lm", {"hall", "visit"})]),
+    "fountain": (2048, 512, [("lm", {"hall"})]),
+    "visit": (1024, 512, [("lm", {"hall", "visit"})]),
+    "theater": (2048, 512, [("house", {"house"}), ("step", {"step"}), ("screen", {"screen"})]),
 }
 
 def join_group(g):

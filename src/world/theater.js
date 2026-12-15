@@ -231,7 +231,7 @@ export function createTheater(W){
   drawMenu();
   return {
     step, key, escape, reset, locked, sitDown, watch, standUp, playFilm, choose, togglePause, backToFilms,
-    get state(){ return state; }, get pick(){ return pick; }, set pick(v){ pick = v; drawMenu(); }, FILMS,
+    get state(){ return state; }, get pick(){ return pick; }, get seat(){ return seat; }, get light(){ return house(); }, set pick(v){ pick = v; drawMenu(); }, FILMS,
     info(){ return { state, pick, light: house(), lightGoal: pGoal, filmReady, time: tVid ? tVid.currentTime : 0, paused: tVid ? tVid.paused : true, films: FILMS.length, screen: glow.toArray().map(v => +v.toFixed(3)), seat: seat ? [seat.x, seat.z] : null }; },
     endFilm(){ if (tVid && state === "playing"){ try { tVid.currentTime = Math.max(0, tVid.duration - 0.4); } catch (e){} } },
     playFilmIndex(i){ pick = i; drawMenu(); playFilm(); },

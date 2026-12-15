@@ -117,7 +117,10 @@ export class Materials {
     const glow = (c, i) => std({ color: 0x000000, emissive: new THREE.Color(...c), emissiveIntensity: i, roughness: 0.6 });
     let m;
     switch (name){
-      case "OakFloor": m = std({ map: T("floor_col", 1), normalMap: T("floor_nor", 1), roughnessMap: T("floor_rough", 1), roughness: 0.62, normalScale: new THREE.Vector2(0.55, 0.55), color: new THREE.Color(1.08, 1.0, 0.92) }); this.envMats.push(m); break;
+      case "OakFloor": {    // wide oak planks: one 3.4 m tile of them, on a floor whose UVs run 1.7 m to the unit
+        const rep = x => { if (x) x.repeat.set(0.5, 0.5); return x; };
+        m = std({ map: rep(T("floor_col", 1)), normalMap: rep(T("floor_nor", 1)), roughnessMap: rep(T("floor_rough", 1)), roughness: 0.95, normalScale: new THREE.Vector2(0.6, 0.6), color: new THREE.Color(0.84, 0.82, 0.79) }); this.envMats.push(m); break;
+      }
       case "Plaster": m = std({ color: new THREE.Color(0.86, 0.855, 0.835), normalMap: T("wall_nor", 1), normalScale: new THREE.Vector2(0.18, 0.18), roughnessMap: T("wall_rough", 1), roughness: 1 }); break;
       case "Ceiling": m = std({ color: new THREE.Color(0.86, 0.86, 0.85), roughness: 0.95 }); break;
       case "ShadowGap": m = std({ color: 0x050505, roughness: 0.8 }); break;
@@ -125,8 +128,12 @@ export class Materials {
       case "BrushedMetal": m = std({ color: 0x9a9a9a, metalness: 1, roughness: 0.32 }); this.envMats.push(m); break;
       case "Brass": m = std({ color: 0xc8a064, metalness: 1, roughness: 0.32 }); this.envMats.push(m); break;
       case "Oak": m = std({ map: T("oak_col", 1), normalMap: T("oak_nor", 1), normalScale: new THREE.Vector2(0.4, 0.4), roughness: 0.55 }); this.envMats.push(m); break;
+      case "BenchOak": m = std({ map: T("oak_col", 1), normalMap: T("oak_nor", 1), normalScale: new THREE.Vector2(0.35, 0.35), color: new THREE.Color(0.95, 0.9, 0.84), roughness: 0.48 }); this.envMats.push(m); break;    // oiled oak
+      case "Baseboard": m = std({ color: new THREE.Color(0.80, 0.80, 0.78), roughness: 0.42 }); this.envMats.push(m); break;
+      case "Bronze": m = std({ color: new THREE.Color(0.40, 0.26, 0.15), metalness: this.opts.env ? 1 : 0.35, roughness: 0.38 }); this.envMats.push(m); break;
+      case "Stitch": m = std({ color: new THREE.Color(0.55, 0.45, 0.32), roughness: 0.7 }); break;
       case "Leather": m = std({ map: T("leather_col", 1), normalMap: T("leather_nor", 1), color: new THREE.Color(0.38, 0.36, 0.35), roughness: 0.5 }); this.envMats.push(m); break;
-      case "Recliner": m = std({ map: T("leather_col", 1), normalMap: T("leather_nor", 1), color: new THREE.Color(0.26, 0.24, 0.23), roughness: 0.45 }); this.envMats.push(m); break;
+      case "Recliner": m = std({ map: T("leather_col", 1), normalMap: T("leather_nor", 1), normalScale: new THREE.Vector2(0.7, 0.7), color: new THREE.Color(0.26, 0.24, 0.23), roughness: 0.36 }); this.envMats.push(m); break;
       case "Glass": m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.1, roughness: 0.03, metalness: 0, depthWrite: false }); this.envMats.push(m); break;
       case "Paving": m = std({ color: 0x77736c, roughness: 0.85 }); break;
       case "Emit_Sky": m = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 2.75, 2.9) }); break;
@@ -146,8 +153,8 @@ export class Materials {
       case "Emit_Projector": m = glow([0.8, 0.85, 1.0], 0.7); break;
       case "CollBoard": m = std({ color: 0xf4f3ef, roughness: 0.92 }); break;
       case "BasinTile": m = std({ color: new THREE.Color(0.55, 0.57, 0.56), roughness: 0.55 }); break;
-      case "FountainStone": m = std({ map: T("fountain_col"), normalMap: T("fountain_nor"), roughness: 0.78, color: new THREE.Color(1.04, 1.03, 1.0) }); break;
-      case "Ducks": m = std({ map: T("ducks_col"), normalMap: T("ducks_nor"), roughness: 0.55 }); this.envMats.push(m); break;
+      case "FountainStone": m = std({ map: T("fountain_col"), normalMap: T("fountain_nor"), roughnessMap: T("fountain_rough"), roughness: 1, color: new THREE.Color(0.8, 0.79, 0.77) }); this.envMats.push(m); break;
+      case "Ducks": m = std({ map: T("ducks_col"), normalMap: T("ducks_nor"), roughnessMap: T("ducks_rough"), roughness: 1, color: new THREE.Color(0.78, 0.78, 0.78) }); this.envMats.push(m); break;
       case "Screen": m = std({ color: 0xd6d6d4, roughness: 0.95 }); break;    // a matte white screen, lit by the room (and dark when the room is)
       default: m = std({ color: 0x888888 });
     }

@@ -438,6 +438,8 @@ export async function createScrapbook(W){
     if (api.seated && !W.gliding() && Math.abs(W.aspect() - lastAspect) > 0.05){ lastAspect = W.aspect(); if (!tall()) focus = 0; else if (!focus) focus = 1; W.jumpTo(viewPose()); updateDom(); }
   };
   api.turn = turn; api.zoom = zoomOpen; api.zoomClose = zoomClose; api.action = action;
+  // where you sit, for your legs: the bench's middle, facing the way the bench faces
+  api.lap = () => (api.seated && albums[bench]) ? { x: albums[bench].b.x, z: albums[bench].b.z, yaw: albums[bench].b.yaw, y: L.bench.seat } : null;
   api.state = () => ({ open: api.open, seated: api.seated, spread, spreads: SPREADS, focus, turning: !!turning, zoom: zoomN, sides: sides.length, page: pageNo.textContent, near: nearBench(), photos: photos.length });
   api.albums = albums.map(a => a.m);
   return api;

@@ -2,6 +2,7 @@
 // and the films that play silently on their wall while you stand at them.
 import * as THREE from "three";
 import { layoutText, drawText, PLW, PLH } from "./art.js";
+import { createLegs } from "./legs.js";
 
 const FOV_NAMES = ["Normal", "Wide", "Ultra wide"];
 const FOV_ACROSS = [0.85, 1.05, 1.25];          // radians across a portrait screen
@@ -120,7 +121,7 @@ export function createPlayer(W){
     updateText(dt, dialogOpen);
     wallFilm(dt, dialogOpen);
     updateChip();
-    legs.visible = !seated() && !W.xr() && cam.pitch < -0.45;
+    stepLegs(dt);
   }
   const euler = new THREE.Euler(0, 0, 0, "YXZ");
   function apply(){
@@ -132,21 +133,23 @@ export function createPlayer(W){
     const sway = filmed || REDUCED ? 0 : Math.sin(simT * 1.4) * 0.0025;
     camera.position.set(cam.x, eye + bob + sway, cam.z);
     euler.set(cam.pitch, -cam.yaw, 0); camera.quaternion.setFromEuler(euler);
-    legs.position.set(cam.x, eye - EYE + nav.floorY(cam.x, cam.z) * 0, cam.z); legs.rotation.y = -cam.yaw;
   }
 
   /* ---------- your legs, when you look down ---------- */
-  const legs = new THREE.Group(); W.scene.add(legs);
-  {
-    const denim = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.17, 0.18, 0.21), roughness: 0.85 });
-    const shoe = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.6 }), sole = new THREE.MeshStandardMaterial({ color: 0xeeeeea, roughness: 0.8 });
-    for (const sx of [-0.11, 0.11]){
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.065, 0.86, 12), denim); leg.position.set(sx, 0.52, 0.06); legs.add(leg);
-      const sh = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.28), shoe); sh.position.set(sx, 0.06, -0.02); legs.add(sh);
-      const so = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.025, 0.29), sole); so.position.set(sx, 0.012, -0.02); legs.add(so);
-    }
-    for (const m of [denim, shoe, sole]) m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace("#include <lights_fragment_maps>", "#include <lights_fragment_maps>\n irradiance += vec3(2.2);"); };
-    legs.visible = false;
+  // a rigged lower body (legs.js), lit by the room's own light; not in VR, where your real legs are
+  const legs = W.legsAsset ? createLegs(W, W.legsAsset.glb, W.legsAsset.tex) : null;
+  if (legs){ W.scene.add(legs.root); W.M.envMats.push(legs.mat); W.legs = legs; }
+  function stepLegs(dt){
+    if (!legs) return;
+    // where you sit: a theater recliner (its seat faces the screen, +x) or the middle of a bench
+    let seat = null;
+    const ts = W.theater.locked() && W.theater.seat;
+    if (ts) seat = { x: ts.x - 0.2, y: ts.y + 0.46, z: ts.z, yaw: Math.PI / 2, kind: "theater" };
+    else if (W.scrapbook && W.scrapbook.seated && W.scrapbook.lap){ const b = W.scrapbook.lap(); if (b) seat = { x: b.x - Math.sin(b.yaw) * 0.03, y: b.y, z: b.z + Math.cos(b.yaw) * 0.03, yaw: b.yaw, kind: "bench" }; }
+    // seated once the walk to the seat is nearly over; standing from the first step of getting up
+    const sitGoal = seat && !(G && G.last.standing) && (!G || G.shift || Math.hypot(cam.x - G.last.x, cam.z - G.last.z) < 0.7) ? 1 : 0;
+    legs.update(dt, { x: cam.x, z: cam.z, yaw: cam.yaw, pitch: cam.pitch, show: !W.xr(), seat, sitGoal });
+    if (legs.root.visible) legs.light(nav.area(cam.x, cam.z), W.theater.light, W.M.U.screen.value, !!legs.mat.envMap);
   }
 
   /* ---------- the wall text ---------- */
@@ -278,7 +281,7 @@ export function createPlayer(W){
   function rayTargets(){
     if (targets) return targets;
     targets = [];
-    W.scene.traverse(o => { if (o.isMesh && o.visible && !o.userData.noPick && !(o.material && (o.material.transparent && !o.userData.piece && !o.userData.text && !o.userData.album)) && o !== legs && !legs.children.includes(o)) targets.push(o); });
+    W.scene.traverse(o => { if (o.isMesh && o.visible && !o.userData.noPick && !(o.material && (o.material.transparent && !o.userData.piece && !o.userData.text && !o.userData.album)) ) targets.push(o); });
     return targets;
   }
   W.resetTargets = () => { targets = null; };

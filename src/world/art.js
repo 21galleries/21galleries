@@ -28,12 +28,27 @@ function spotUniforms(pos, aim, cone, power, color, amb){
 
 // a soft dark shadow, drawn once
 let shadowTex = null;
+// a frame's shadow on the wall: a blurred rectangle (drawn as a canvas shadow, which every browser blurs the same way)
 function softShadow(){
   if (shadowTex) return shadowTex;
-  const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d");
-  const g = x.createRadialGradient(64, 64, 10, 64, 64, 64); g.addColorStop(0, "rgba(0,0,0,0.55)"); g.addColorStop(1, "rgba(0,0,0,0)");
-  x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  const c = document.createElement("canvas"); c.width = c.height = 256; const x = c.getContext("2d");
+  x.shadowColor = "rgba(0,0,0,1)"; x.shadowBlur = 26; x.shadowOffsetX = 1000; x.fillStyle = "#000";
+  x.fillRect(48 - 1000, 48, 160, 160);
   shadowTex = new THREE.CanvasTexture(c); return shadowTex;
+}
+// the soft light a screen throws on the wall round it
+let glowTex = null;
+function screenGlow(){
+  if (glowTex) return glowTex;
+  const c = document.createElement("canvas"); c.width = c.height = 256; const x = c.getContext("2d");
+  x.shadowColor = "#fff"; x.shadowBlur = 60; x.shadowOffsetX = 1000; x.fillStyle = "#fff"; x.fillRect(70 - 1000, 70, 116, 116);
+  glowTex = new THREE.CanvasTexture(c); return glowTex;
+}
+function averageColour(img){
+  try { const c = document.createElement("canvas"); c.width = c.height = 8; const x = c.getContext("2d"); x.drawImage(img, 0, 0, 8, 8);
+    const d = x.getImageData(0, 0, 8, 8).data; let r = 0, g = 0, b = 0; for (let i = 0; i < d.length; i += 4){ r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+    return new THREE.Color().setRGB(r / 64 / 255, g / 64 / 255, b / 64 / 255, THREE.SRGBColorSpace);
+  } catch (_){ return new THREE.Color(0.35, 0.35, 0.38); }
 }
 
 export function imageTexture(img, renderer, max){
@@ -43,7 +58,7 @@ export function imageTexture(img, renderer, max){
     c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); src = c;
   }
   const t = new THREE.Texture(src); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
-  t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.generateMipmaps = true;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy(); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;   // sharp up close and at an angle
   return t;
 }
 
@@ -145,7 +160,7 @@ export function hangPiece(scene, renderer, w, img, s, light, opts){
   // frame: black, thin; films get a slim black screen surround
   const frameMat = lit(new THREE.MeshStandardMaterial({ color: film ? 0x050505 : 0x111111, roughness: film ? 0.35 : 0.5, metalness: 0.1 }));
   const bar = (bw, bh, x, yy) => { const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, FD), frameMat); m.position.set(x, yy, FD / 2); g.add(m); return m; };
-  const fw = film ? 0.025 : FW;
+  const fw = film ? 0.012 : FW;     // films: a thin screen bezel
   bar(ow, fw, 0, oh / 2 - fw / 2); bar(ow, fw, 0, -oh / 2 + fw / 2); bar(fw, oh - 2 * fw, -ow / 2 + fw / 2, 0); bar(fw, oh - 2 * fw, ow / 2 - fw / 2, 0);
   const back = new THREE.Mesh(new THREE.PlaneGeometry(ow - fw, oh - fw), lit(new THREE.MeshStandardMaterial({ color: film ? 0x020202 : 0xf6f5f0, roughness: 0.95 })));
   back.position.z = 0.012; g.add(back);
@@ -154,9 +169,28 @@ export function hangPiece(scene, renderer, w, img, s, light, opts){
   else artMat = lit(new THREE.MeshStandardMaterial({ roughness: 0.62 }));
   if (img){ artMat.map = imageTexture(img, renderer, opts.maxTex || 2048); }
   const art = new THREE.Mesh(new THREE.PlaneGeometry(wd, h), artMat); art.position.z = film ? 0.03 : 0.02; g.add(art);
-  // a soft shadow on the wall behind and below the frame
-  const sh = new THREE.Mesh(new THREE.PlaneGeometry(ow + 0.35, oh + 0.35), new THREE.MeshBasicMaterial({ map: softShadow(), transparent: true, depthWrite: false, opacity: 0.55 }));
-  sh.position.set(0.02, -0.05, 0.003); sh.renderOrder = 1; g.add(sh);
+  if (!film){
+    // the mat's bevelled window: a thin white core round the print, a step down from the mat's face
+    const bevelMat = lit(new THREE.MeshStandardMaterial({ color: new THREE.Color(0.96, 0.95, 0.91), roughness: 0.9 }));
+    const bv = 0.005, bd = 0.008, z = 0.016;
+    for (const [bw, bh, x, yy] of [[wd + 2 * bv, bv, 0, h / 2 + bv / 2], [wd + 2 * bv, bv, 0, -h / 2 - bv / 2], [bv, h, -wd / 2 - bv / 2, 0], [bv, h, wd / 2 + bv / 2, 0]]){
+      const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), bevelMat); m.position.set(x, yy, z); g.add(m);
+    }
+    // glass: only a very faint reflection of the room on top of the print
+    if (opts.envMats){
+      const gm = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 0.04, metalness: 0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, envMapIntensity: 0.045 });
+      gm.name = "ArtGlass"; opts.envMats.push(gm);
+      const gl = new THREE.Mesh(new THREE.PlaneGeometry(ow - 2 * fw, oh - 2 * fw), gm); gl.position.z = FD - 0.006; gl.renderOrder = 3; gl.userData.noPick = true; g.add(gl);
+    }
+  } else {
+    // a screen lights the wall round it a little, in the picture's own colour
+    const c = img ? averageColour(img) : new THREE.Color(0.3, 0.3, 0.32);
+    const gw = new THREE.Mesh(new THREE.PlaneGeometry(ow * 1.22, oh * 1.6), new THREE.MeshBasicMaterial({ map: screenGlow(), color: c.multiplyScalar(0.12), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    gw.position.z = 0.002; gw.renderOrder = 1; gw.userData.noPick = true; g.add(gw);
+  }
+  // a soft shadow on the wall behind and below the frame, from the light above
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry((ow + 0.06) * 1.6, (oh + 0.06) * 1.6), new THREE.MeshBasicMaterial({ map: softShadow(), transparent: true, depthWrite: false, opacity: 0.42 }));
+  sh.position.set(0.012, -0.035, 0.003); sh.renderOrder = 1; sh.userData.noPick = true; g.add(sh);
   // label to the right
   const pl0 = ow / 2 + 0.28, plTop = oh / 2;
   const mini = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.133), lit(new THREE.MeshStandardMaterial({ map: miniLabel(w), roughness: 0.9 })));
@@ -172,7 +206,7 @@ export function hangPiece(scene, renderer, w, img, s, light, opts){
   if (w.descLink) actions.push({ label: w.descLink.text + " on Instagram", href: w.descLink.href });
   const piece = {
     work: w, s, f, g, art, text, mini, U, film, uc, ow, oh, wd, h, pl0, plTop, y, textMat, artMat, poster: artMat.map,
-    desc: (w.desc || "") + (w.descLink ? w.descLink.text : ""), actions, frameMeshes: g.children.filter(c => c !== text && c !== sh),
+    desc: (w.desc || "") + (w.descLink ? w.descLink.text : ""), actions, frameMeshes: g.children.filter(c => c !== text && c !== sh && !c.userData.noPick),
   };
   art.userData.piece = piece; back.userData.piece = piece; mini.userData.piece = piece; text.userData.text = piece;
   g.children.forEach(c => { if (c.geometry && c.geometry.type === "BoxGeometry") c.userData.piece = piece; });

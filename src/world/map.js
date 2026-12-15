@@ -12,7 +12,7 @@ export function createMap(W){
   const svg = document.createElementNS(NS, "svg"); svg.setAttribute("class", "map-svg"); svg.setAttribute("role", "img");
   const list = document.createElement("div"); list.className = "map-places"; list.setAttribute("role", "group"); list.setAttribute("aria-label", "Walk to");
   const credits = document.createElement("p"); credits.className = "map-credits";
-  credits.textContent = "3D models: Wooden Ducks from Croatia by Schuetze2000 and a fountain by EnforcR (Polycam), both CC BY 4.0. Textures from Poly Haven (CC0). Handwriting font: Caveat (OFL).";
+  credits.textContent = "3D models: Wooden Ducks from Croatia by Schuetze2000 (Polycam), CC BY 4.0, smoothed and re-textured. Your legs: the MakeHuman base mesh (CC0). Textures from Poly Haven (CC0). Handwriting font: Caveat (OFL).";
   box.append(head, svg, list, credits); env.root.appendChild(box);
   let you = null, visitEnd = V.x0 - 18, G = svg, turned = false;
   function rect(x0, z0, x1, z1, cls){ const r = document.createElementNS(NS, "rect"); r.setAttribute("x", x0); r.setAttribute("y", z0); r.setAttribute("width", x1 - x0); r.setAttribute("height", z1 - z0); r.setAttribute("class", cls); G.appendChild(r); return r; }

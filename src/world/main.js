@@ -6,6 +6,14 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { GTAOPass } from "three/addons/postprocessing/GTAOPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+
+// a slightly warm white balance, before AgX: gallery light, not daylight
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(
+  "vec3 AgXToneMapping( vec3 color ) {", "vec3 AgXToneMapping( vec3 color ) {\n\tcolor *= vec3( 1.0, 1.0, 0.99 );");
 import L from "./layout.json";
 import { Materials, boxProject, spotLit } from "./mats.js";
 import { hangPiece, wallWords, canvasTex, drawCollectors, imageTexture, SERIF } from "./art.js";
@@ -34,7 +42,7 @@ function autoTier(renderer){
   return "high";
 }
 const TIER = {
-  high:   { lm: 2048, scan: 2048, floor: 2048, env: 256, bloom: true,  water: "high",   aa: true,  px: 2.2e6, dpr: 2 },
+  high:   { lm: 2048, scan: 2048, floor: 2048, env: 256, bloom: true,  water: "high",   aa: true,  px: 2.2e6, dpr: 2, ao: true },
   medium: { lm: 2048, scan: 2048, floor: 1024, env: 128, bloom: false, water: "medium", aa: true,  px: 1.5e6, dpr: 2 },
   low:    { lm: 1024, scan: 1024, floor: 1024, env: 0,   bloom: false, water: "low",    aa: false, px: 0.9e6, dpr: 1.5 },
 };
@@ -45,7 +53,7 @@ export async function start(env){
   const coarse = matchMedia("(pointer: coarse)").matches;
   const renderer = new THREE.WebGLRenderer({ canvas: env.canvas, antialias: true, powerPreference: "high-performance", alpha: false });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = Math.pow(2, 0.3);
+  renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = Math.pow(2, 0.12);
   renderer.setClearColor(0xdfe2e4);
   let tier = detectTier(renderer), Q = TIER[tier];
   const autoQ = (() => { try { return !localStorage.getItem("21g-quality"); } catch (_){ return true; } })();
@@ -56,7 +64,7 @@ export async function start(env){
   const want = [];
   const add = (p, kind) => { want.push({ p, kind, size: files[p] || 300000 }); return p; };
   // the theater (its model and light) comes after the first view, so the hall opens sooner; see loadTheater below
-  ["hall", "fountain", "visit"].forEach(n => add("models/" + n + ".glb", "glb"));
+  ["hall", "fountain", "visit", "legs"].forEach(n => add("models/" + n + ".glb", "glb"));
   const lmMan = await fetch(base + "lm/lightmaps.json?v=" + env.v).then(r => r.json());
   const pickSize = (sizes, n) => sizes.reduce((b, s) => Math.abs(s - n) < Math.abs(b - n) ? s : b, sizes[0]);
   // phones take the theater's light at 1024 (it is a dark room; this saves about 3 MB of download)
@@ -66,7 +74,8 @@ export async function start(env){
   const TEXN = {
     floor_col: Q.floor, floor_nor: 1024, floor_rough: 1024, wall_nor: coarse ? 512 : 1024, wall_rough: 512, oak_col: 1024, oak_nor: 512,
     leather_col: 1024, leather_nor: 512, linen_col: 512, linen_nor: 512, wool_col: 512, wool_nor: 512,
-    fountain_col: Q.scan, fountain_nor: Q.scan, ducks_col: Q.scan, ducks_nor: Q.scan,
+    fountain_col: Q.scan, fountain_nor: Q.scan, ducks_col: Q.scan, ducks_nor: Q.scan, fountain_rough: 1024, ducks_rough: 1024,
+    legs_col: tier === "low" ? 512 : 1024, legs_nor: tier === "low" ? 512 : 1024, legs_rough: 512,
   };
   const texPath = {}; for (const [n, s] of Object.entries(TEXN)) texPath[n] = add(`tex/${n}_${s}.ktx2`, "ktx");
   const IMG_W = 250000;   // what a picture counts for in the progress bar
@@ -113,7 +122,7 @@ export async function start(env){
     t.channel = 1; lms[n] = { tex: t, intensity: Math.PI * lmMan[n].max, man: lmMan[n] };
   }
   const glbs = {};
-  for (const n of ["hall", "fountain", "visit"]) glbs[n] = await parseGLB("models/" + n + ".glb");
+  for (const n of ["hall", "fountain", "visit", "legs"]) glbs[n] = await parseGLB("models/" + n + ".glb");
 
   /* ---------- the scene ---------- */
   const scene = new THREE.Scene();
@@ -185,7 +194,7 @@ export async function start(env){
   const photos = env.ROOM ? env.ROOM.works.map((w, i) => ({ w, img: roomImgs[i] }))
                           : env.WORKS.map((w, i) => ({ w, img: imgs[i] })).filter(e => e.w.type !== "video");
   let si = 0;
-  for (const e of photos){ if (!e.img || si >= L.photoSlots.length) continue; pieces.push(hangPiece(scene, renderer, e.w, e.img, L.photoSlots[si], slotLight(L.photoSlots[si]), { maxTex: coarse ? 1536 : 2048 })); si++; }
+  for (const e of photos){ if (!e.img || si >= L.photoSlots.length) continue; pieces.push(hangPiece(scene, renderer, e.w, e.img, L.photoSlots[si], slotLight(L.photoSlots[si]), { maxTex: coarse ? 1536 : 2048, envMats: M.envMats })); si++; }
   const films = env.WORKS.map((w, i) => ({ w, img: imgs[i] })).filter(e => e.w.type === "video");
   films.slice(0, L.filmSlots.length).forEach((e, i) => pieces.push(hangPiece(scene, renderer, e.w, e.img, L.filmSlots[i], slotLight(L.filmSlots[i]), { maxTex: 1024 })));
   // the visitor wall: pairs face each other every 3.4 m, oldest first, so a new photo never moves an earlier one
@@ -194,7 +203,7 @@ export async function start(env){
     const x = VI.x0 - VI.entry - (i + 0.5) * VI.module;
     vslots.push({ x, z: VI.z0, nx: 0, nz: 1, small: true, maxw: 1.5, maxh: 1.15, y: L.artY }, { x, z: VI.z1, nx: 0, nz: -1, small: true, maxw: 1.5, maxh: 1.15, y: L.artY });
   }
-  env.VISIT.slice(0, nVisit).forEach((w, i) => { if (visitImgs[i] && vslots[i]) pieces.push(hangPiece(scene, renderer, w, visitImgs[i], vslots[i], slotLight(vslots[i]), { maxTex: 1024, amb: 0.9 })); });
+  env.VISIT.slice(0, nVisit).forEach((w, i) => { if (visitImgs[i] && vslots[i]) pieces.push(hangPiece(scene, renderer, w, visitImgs[i], vslots[i], slotLight(vslots[i]), { maxTex: 1024, amb: 0.9, envMats: M.envMats })); });
   pieces.forEach(p => { p.g.updateMatrixWorld(true); p.g.traverse(o => { if (o.isMesh) pickables.push(o); }); });
 
   // signs: the name on the wall, the Collectors board, the visitor wall, the credits
@@ -223,8 +232,8 @@ export async function start(env){
     x.fillStyle = "#f7f6f2"; x.fillRect(0, 0, w, h); x.fillStyle = "#111"; x.textBaseline = "alphabetic";
     x.font = "700 40px " + SERIF; x.fillText("3D models", 56, 92);
     x.font = "400 30px " + SERIF;
-    ["Wooden Ducks from Croatia by Schuetze2000, CC BY 4.0", "Fountain from Texas State Aquarium otter sculpture", "by EnforcR, CC BY 4.0 (otter removed, reworked)",
-     "Both captured with Polycam. Textures: Poly Haven, CC0.", "Handwriting: Caveat, SIL Open Font License."].forEach((t, i) => x.fillText(t, 56, 168 + i * 56));
+    ["Wooden Ducks from Croatia by Schuetze2000, CC BY 4.0", "(captured with Polycam; smoothed and re-textured)", "Your legs: MakeHuman base mesh, CC0",
+     "Textures: Poly Haven, CC0.", "Handwriting: Caveat, SIL Open Font License."].forEach((t, i) => x.fillText(t, 56, 168 + i * 56));
     x.fillStyle = "#666"; x.font = "italic 400 28px " + SERIF; x.fillText("Modelled, lit and hung for 21 Galleries.", 56, 540);
   });
   const cred = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.39), new THREE.MeshStandardMaterial({ map: credits, roughness: 0.9 }));
@@ -268,13 +277,14 @@ export async function start(env){
       if (!m.isMeshStandardMaterial) continue;
       const g = [...M.cache.entries()].find(([, v]) => v === m); const grp = g ? g[0].split("|")[1] : "hall";
       if (grp === "theater" || grp === "visit") continue;
-      m.envMap = envTex; m.envMapIntensity = m.name === "OakFloor" ? 0.55 : m.name === "Glass" ? 1 : 0.8;
+      m.envMap = envTex; m.envMapIntensity = m.name === "OakFloor" ? 0.55 : m.name === "Glass" ? 1 : m.name === "ArtGlass" ? 0.05 : 0.8;
       boxProject(m, box); m.needsUpdate = true;
     }
   }
 
   /* ---------- the fountain's water and sound ---------- */
   const water = createWater(scene, Object.assign({ inner: L.fountain.inner }, L.fountain), Q.water, { time: M.U.time, envMats: M.envMats });
+  renderer.transmissionResolutionScale = 0.5;      // the view through the water (High) is drawn at half size: it is blurred by the ripples anyway
   const audio = createAudio();
   if (REDUCED) M.U.caus.value = 0.5;
 
@@ -287,6 +297,7 @@ export async function start(env){
     onFilmPick: drawLightbox, visitEnd, announce: msg => { if (typeof msg === "string" && msg.length > 3) env.say(msg); },
   };
   W.THREE = THREE; W.reflections = reflections;      // for tests
+  W.legsAsset = { glb: glbs.legs, tex: { legs_col: tex.legs_col, legs_nor: tex.legs_nor, legs_rough: tex.legs_rough } };
   W.player = createPlayer(W);
   W.glide = W.player.glide; W.jumpTo = W.player.jumpTo; W.gliding = () => W.player.gliding;
   W.theater = createTheater(W);
@@ -337,6 +348,24 @@ export async function start(env){
     const ac = renderer.autoClear; renderer.autoClear = false; g.quad.render(renderer); renderer.autoClear = ac;
   }
   setupGlow(); W.glow = () => glow;   // for tests
+  // a light ambient occlusion (High): the baked light already has the room's; this adds it where things meet that were
+  // not baked (frames on the wall, your feet on the floor, the album on a bench)
+  let comp = null;
+  function setupAO(){
+    if (comp){ comp.dispose(); comp = null; }
+    if (!Q.ao) return;
+    try {
+      comp = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+      comp.addPass(new RenderPass(scene, camera));
+      const ao = new GTAOPass(scene, camera, 1, 1);
+      ao.output = GTAOPass.OUTPUT.Default; ao.blendIntensity = 0.5;
+      ao.updateGtaoMaterial({ radius: 0.3, distanceExponent: 1.6, thickness: 1.0, scale: 1.0, samples: 8, distanceFallOff: 1.0, screenSpaceRadius: false });
+      ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 4, rings: 2, samples: 8 });
+      const full = ao.setSize.bind(ao); ao.setSize = (w, h) => full(Math.ceil(w / 2), Math.ceil(h / 2));   // soft anyway: half size costs a quarter
+      comp.addPass(ao); comp.addPass(new OutputPass()); comp.size = new THREE.Vector3();
+    } catch (e){ console.warn("ambient occlusion off:", e && e.message); comp = null; }
+  }
+  setupAO(); W.ao = () => comp;    // for tests
   let scale = 1, slow = 0.016, frames = 0, holdUp = 0;
   function resize(){
     const cw = Math.max(1, env.canvas.clientWidth), ch = Math.max(1, env.canvas.clientHeight);
@@ -347,6 +376,7 @@ export async function start(env){
     W.asp = cw / ch; W.fovRad = W.player.fovFor(W.asp);
     camera.aspect = W.asp; camera.fov = W.fovRad * 180 / Math.PI; camera.updateProjectionMatrix();
     water.setPixelRatio(ch * dpr / (2 * Math.tan(W.fovRad / 2)));    // pixels per metre at 1 m, for the droplets
+    if (comp && (comp.size.x !== cw || comp.size.y !== ch || comp.size.z !== dpr)){ comp.size.set(cw, ch, dpr); comp.setPixelRatio(dpr); comp.setSize(cw, ch); }
   }
   let running = false, last = 0, fps = 0, fpsT = 0, fpsN = 0, held = false;
   const clock = { t: 0 };
@@ -375,7 +405,7 @@ export async function start(env){
   function render(){
     if (!renderer.xr.isPresenting) resize();
     W.player.apply();
-    renderer.render(scene, camera);
+    if (comp && !renderer.xr.isPresenting) comp.render(); else renderer.render(scene, camera);
     if (glow && !renderer.xr.isPresenting) drawGlow();
   }
   // the theater's own step and screen light
@@ -438,7 +468,7 @@ export async function start(env){
       try { if (t === "auto") localStorage.removeItem("21g-quality"); else localStorage.setItem("21g-quality", t); } catch (_){}
       // changing the light-map and texture sizes needs a fresh load; bloom, water and sharpness change now
       const nt = t === "auto" ? autoTier(renderer) : t; const reload = TIER[nt].lm !== Q.lm || TIER[nt].scan !== TIER[tier].scan;
-      tier = nt; Q = Object.assign({}, TIER[nt], coarse ? { scan: 1024, floor: 1024 } : {}); setupGlow(); resize();
+      tier = nt; Q = Object.assign({}, TIER[nt], coarse ? { scan: 1024, floor: 1024 } : {}); setupGlow(); setupAO(); resize();
       return { tier, reload };
     },
     tier: () => ({ tier, auto: (() => { try { return !localStorage.getItem("21g-quality"); } catch (_){ return true; } })() }),

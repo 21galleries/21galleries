@@ -57,8 +57,8 @@ async function models(){
   mk(path.join(OUT, "models"));
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.encoder": MeshoptEncoder, "meshopt.decoder": MeshoptDecoder });
   await MeshoptEncoder.ready;
-  for (const name of ["hall", "fountain", "theater", "visit"]){
-    const src = path.join(WORK, "world", name + ".glb"); if (!fs.existsSync(src)){ console.log("missing", src); continue; }
+  for (const name of ["hall", "fountain", "theater", "visit", "legs"]){
+    const src = name === "legs" ? path.join(WORK, "legs", "legs.glb") : path.join(WORK, "world", name + ".glb"); if (!fs.existsSync(src)){ console.log("missing", src); continue; }
     const doc = await io.read(src);
     await doc.transform(dedup(), prune({ keepAttributes: true, keepLeaves: true }), weld(), meshopt({ encoder: MeshoptEncoder, level: "medium", quantizeTexcoord: 14, quantizeNormal: 10 }));
     const out = path.join(OUT, "models", name + ".glb"); await io.write(out, doc);
@@ -84,13 +84,13 @@ async function lightmaps(){
 // colour = ETC1S sRGB; normal = UASTC linear; rough = ETC1S linear
 const TEX = [
   // name, source, kind, sizes
-  ["floor_col", "polyhaven/laminate_floor_02_Diffuse_2k.jpg", "col", [2048, 1024]],
-  ["floor_nor", "polyhaven/laminate_floor_02_nor_gl_2k.jpg", "nor", [1024]],
-  ["floor_rough", "polyhaven/laminate_floor_02_Rough_2k.jpg", "rough", [1024]],
+  ["floor_col", "tex/floor_color_2048.png", "col", [2048, 1024]],      // wide oak planks (make_floor.py)
+  ["floor_nor", "tex/floor_normal_2048.png", "nor", [1024]],
+  ["floor_rough", "tex/floor_rough_1024.png", "rough", [1024]],
   ["wall_nor", "polyhaven/white_stucco_nor_gl_1k.jpg", "nor", [1024, 512]],
   ["wall_rough", "polyhaven/white_stucco_Rough_1k.jpg", "rough", [512]],
-  ["oak_col", "polyhaven/oak_veneer_01_Diffuse_1k.jpg", "col", [1024]],
-  ["oak_nor", "polyhaven/oak_veneer_01_nor_gl_1k.jpg", "nor", [512]],
+  ["oak_col", "polyhaven/oak_veneer_01_Diffuse_2k.jpg", "col", [1024]],
+  ["oak_nor", "polyhaven/oak_veneer_01_nor_gl_2k.jpg", "nor", [512]],
   ["leather_col", "polyhaven/brown_leather_Diffuse_1k.jpg", "col", [1024]],
   ["leather_nor", "polyhaven/brown_leather_nor_gl_1k.jpg", "nor", [512]],
   ["linen_col", "polyhaven/rough_linen_Diffuse_1k.jpg", "col", [512]],
@@ -101,6 +101,11 @@ const TEX = [
   ["fountain_nor", "tex/fountain_normal_2048.png", "nor", [2048, 1024]],
   ["ducks_col", "tex/ducks_color_2048.png", "col", [2048, 1024]],
   ["ducks_nor", "tex/ducks_normal_2048.png", "nor", [2048, 1024]],
+  ["fountain_rough", "tex/fountain_rough_1024.png", "rough", [1024]],
+  ["ducks_rough", "tex/ducks_rough_1024.png", "rough", [1024]],
+  ["legs_col", "tex/legs_color_1024.png", "col", [1024, 512]],         // your legs (build_legs.py)
+  ["legs_nor", "tex/legs_normal_1024.png", "nor", [1024, 512]],
+  ["legs_rough", "tex/legs_rough_1024.png", "rough", [512]],
 ];
 async function textures(){
   mk(path.join(OUT, "tex")); const tmp = path.join(WORK, "_tex_tmp.png");
