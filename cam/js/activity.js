@@ -7,7 +7,7 @@
    never from blocked or banned accounts. This page reads them, groups them, and marks them read.
    Push notifications can plug in later: they would be sent for the same cam_notifications rows.
    =================================================================== */
-const ACT_COLS = "id, type, created_at, read_at, post_id, comment_id, daily_id, daily:cam_dailies!cam_notifications_daily_id_fkey(id, poster, expires_at), "
+const ACT_COLS = "id, type, n, created_at, read_at, post_id, comment_id, daily_id, daily:cam_dailies!cam_notifications_daily_id_fkey(id, poster, expires_at), "
   + "actor:cam_profiles!cam_notifications_actor_id_fkey(id, username, avatar, member_no, name_style), "
   + "post:cam_posts!cam_notifications_post_id_fkey(id, poster, path, kind, user_id, look, grade, sq_of, sq:sq_of(id, poster, path)), "
   + "comment:cam_comments!cam_notifications_comment_id_fkey(id, body)";
@@ -69,8 +69,19 @@ function actWhat(g){
     default: return "";
   }
 }
-const ACT_SOLO = { top_today: "Your post was Top today on 21 Cam.", picked: "21 picked your post for this week's prompt.", prompt_winner: "Your post won this week's prompt.", print: "Your print is on its way." };
+const ACT_SOLO = { top_today: "Your post was Top today on 21 Cam.", picked: "21 picked your post for this week's prompt.", prompt_winner: "Your post won this week's prompt.", print: "Your print is on its way.", streak: 1, streak_reminder: 1, first21: 1 };
+/* notifications from 21 Cam itself; streaks carry their number in n */
+function actSolo(g){
+  const n = g.n || 0;
+  if (g.type === "streak") return n + " days in a row. Your streak is " + n + " days.";
+  if (g.type === "streak_reminder") return "Your " + n + "-day streak ends at midnight. Post a loop or a Daily to keep it going.";
+  if (g.type === "first21") return "You're the first to 21. The gold First to 21 badge is yours, forever.";
+  return ACT_SOLO[g.type];
+}
 function actTarget(g){
+  if (g.type === "streak") return "me";
+  if (g.type === "streak_reminder") return "camera";
+  if (g.type === "first21") return "race";
   if (g.type === "follow") return "u/" + g.actors[0].username;
   if (g.comment_id && g.post_id) return "p/" + g.post_id + "/c/" + g.comment_id;
   if (g.post_id) return "p/" + g.post_id;
@@ -88,7 +99,7 @@ function actGroups(rows){
     // 21²s group by your post (the one they were made with); the notification itself points at the 21²
     const key = ACT_GROUP[r.type] ? r.type + ":" + (r.type === "sq" && r.post && r.post.sq_of ? "o" + r.post.sq_of : r.daily_id ? "d" + r.daily_id : r.post_id || "") : "id:" + r.id;
     let g = s.find(x => x.key === key);
-    if (!g){ g = { key, type: r.type, post_id: r.post_id, comment_id: r.comment_id, post: r.post, comment: r.comment, daily: r.daily, created_at: r.created_at, actors: [], ids: [] }; s.push(g); }
+    if (!g){ g = { key, type: r.type, post_id: r.post_id, comment_id: r.comment_id, post: r.post, comment: r.comment, daily: r.daily, n: r.n, created_at: r.created_at, actors: [], ids: [] }; s.push(g); }
     g.ids.push(r.id);
     if (r.actor && !g.actors.some(a => a.id === r.actor.id)) g.actors.push(r.actor);
   });
@@ -108,7 +119,7 @@ function actRow(g, fresh){
   if (g.actors.length) g.actors.slice(0, 2).forEach((u, i) => avs.appendChild(avatarEl(u, g.actors.length > 1 ? 30 : 44)));
   else { const l = el("span", "av act-21", "21"); l.setAttribute("aria-hidden", "true"); avs.appendChild(l); }
   const txt = el("span", "act-txt"); let say;
-  if (ACT_SOLO[g.type]){ txt.append(ACT_SOLO[g.type]); say = ACT_SOLO[g.type]; }
+  if (ACT_SOLO[g.type]){ say = actSolo(g); txt.append(say); }
   else {
     say = actNames(g.actors, txt);
     const w = actWhat(g); say += " " + w;

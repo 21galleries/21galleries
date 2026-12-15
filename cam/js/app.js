@@ -28,6 +28,7 @@ function route(){
   else if (h === "prompt" || /^prompt\/\d+$/.test(h)) job = renderPrompt(h === "prompt" ? 0 : +h.slice(7));
   else if (h.startsWith("p/")){ const m = h.match(/^p\/(\d+)(?:\/c\/(\d+))?$/); job = renderPost(m ? +m[1] : 0, m && m[2] ? +m[2] : 0); }
   else if (h.startsWith("place/")) job = renderPlace(h.slice(6));
+  else if (h === "race") job = renderRace();
   else job = renderFeed(h);
   // back from a profile opened in the comments: reopen them where they were
   Promise.resolve(job).then(restoreComments, () => {});
@@ -63,5 +64,5 @@ sb.auth.onAuthStateChange(ev => { if (ev === "SIGNED_OUT"){ me = null; following
 $("dmBtn").addEventListener("click", async () => { if (!me && !(await authSheet("Sign up to send and receive messages."))) return; go("messages"); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && me){ refreshUnread(true); refreshActivity(true); } });
 try { localStorage.removeItem("cam-tab"); } catch (_){}   // the app no longer remembers the last feed tab: Following is home
-loadMe().catch(() => {}).finally(route);
+loadMe().catch(() => {}).finally(() => { route(); stkStart().catch(() => {}); });
 window.__cam = { richText, following, get me(){ return me; }, S, P, cam, rv, A, ensureAssets, pickMime, render, fromLibrary, openReview, loadFaces, loadLut, lutId, ensureFaces, frameOpts, needFaces, findSpots, LUTS, get FL(){ return FL; }, get flNote(){ return flNote; }, GL, SH, SM, ED, edBuild, applyLook, makeOriginals, renderHi, seqOf, smShot, smDone, onStart, composeTo, get myPresets(){ return myPresets; }, get SQ(){ return SQ; }, sqClip, freshAssets, sqStart, sqRects, drawBorder, moreRow };

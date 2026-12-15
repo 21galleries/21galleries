@@ -455,6 +455,7 @@ async function postDaily(){
     const a = await freshAssets();
     await dailyFromAssets(a);
     busy(b); closeReview(); DAILY.cam = false; toast("Added to your Dailies");
+    if (typeof streakAfterPost === "function") streakAfterPost();
     go("following");
   } catch (e){
     status(""); panel.inert = false;

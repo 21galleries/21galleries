@@ -37,6 +37,7 @@ function nameEl(tag, u, opts){
   const w = el(tag, "uname" + (opts && opts.cls ? " " + opts.cls : "")), t = el("b", "un-t" + nsCls(u.name_style), "@" + u.username);
   if (opts && opts.motion) nsMove(t, u.name_style);
   w.appendChild(t); const b = badgeEl(u, opts); if (b) w.appendChild(b);
+  const g = typeof f21Badge === "function" ? f21Badge(u, opts) : null; if (g) w.appendChild(g);   // the gold First to 21 badge sits beside it
   return w;
 }
 /* are badges still being handed out? (asked once in a while, for the sign-up sheet) */
@@ -732,7 +733,7 @@ async function renderFeed(h){
     const sb_ = el("div", "join-bn"); sb_.append(el("p", "", "Sign up to see posts from people you follow."), btn("btn solid", "Sign up", async () => { if (await authSheet()) go("following"); }));
     main.appendChild(sb_);
   }
-  if (tab === "explore") main.append(el("p", "lede", "Press Start. 21 photos become one post."), promptBanner());
+  if (tab === "explore") main.append(el("p", "lede", "Press Start. 21 photos become one post."), promptBanner(), raceBanner());
   const list = el("div"); main.appendChild(list);
   const seen = new Set();   // posts already shown (picks at the top of Explore don't show again further down)
   const sentinel = el("div", "sentinel"); main.appendChild(sentinel);
@@ -818,6 +819,7 @@ async function renderProfile(username){
   const head = el("section", "prof"), top = el("div", "prof-top"), who = el("div", "prof-who"), stats = el("div", "stats");
   const np = el("span", "stat"); np.append(el("b", "", String(list.length)), document.createTextNode(list.length === 1 ? " post" : " posts"));
   stats.append(np, el("span", "", "·"), countBtn(prof.id, "followers", prof.follower_count, () => followList(prof, "followers")), el("span", "", "·"), countBtn(prof.id, "following", prof.following_count, () => followList(prof, "following")));
+  if (!blocked) stats.appendChild(streakChip(prof));
   who.append(nameEl("h1", prof, { size: "lg", motion: true }), stats);
   const bn = bannerEl(prof); if (bn){ head.classList.add("has-bn"); head.append(bn, el("div", "bn-sp")); }
   let pav = avatarEl(prof, 88, { anim: true });

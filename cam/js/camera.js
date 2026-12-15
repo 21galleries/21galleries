@@ -452,6 +452,7 @@ async function postLoop(){
     const dest = rvDest(); let both = dest === "both";
     if (both) await dailyFromAssets(a).catch(e => { both = false; toast("Posted, but couldn't add it to your Dailies. " + (e.message || "")); });
     busy(b); closeReview(); DAILY.cam = false; if (both) toast("Posted and added to your Dailies"); else if (dest !== "both") toast("Posted");
+    if (a.n >= 7 && typeof streakAfterPost === "function") streakAfterPost();
     go("feed");
   } catch (e){
     status(""); panel.inert = false;

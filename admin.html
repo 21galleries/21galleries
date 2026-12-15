@@ -149,7 +149,7 @@ dialog::backdrop{background:rgba(20,22,26,.85)}
   <p class="msg" id="msg" role="status" aria-live="polite"></p>
   <section id="cam" hidden><h2>21 Cam</h2>
     <p class="meta">Posts go live right away. One that 3 people report is hidden until you look at it. Banning someone hides all their posts and stops them posting.</p>
-    <div class="range" role="group" aria-label="Which posts"><button class="b" type="button" data-cam="reported" aria-pressed="true">Reported</button><button class="b" type="button" data-cam="recent">Newest</button><button class="b" type="button" data-cam="remixes">Remixes</button><button class="b" type="button" data-cam="sq" aria-label="21²">21<sup class="sq2" aria-hidden="true">2</sup>s</button><button class="b" type="button" data-cam="shared">Saved looks, collections, tags</button><button class="b" type="button" data-cam="people">People</button><button class="b" type="button" data-cam="comments">Comments</button><button class="b" type="button" data-cam="top">Top today</button><a class="b" href="cam/" target="_blank" rel="noopener">Open 21 Cam</a></div>
+    <div class="range" role="group" aria-label="Which posts"><button class="b" type="button" data-cam="reported" aria-pressed="true">Reported</button><button class="b" type="button" data-cam="recent">Newest</button><button class="b" type="button" data-cam="remixes">Remixes</button><button class="b" type="button" data-cam="sq" aria-label="21²">21<sup class="sq2" aria-hidden="true">2</sup>s</button><button class="b" type="button" data-cam="shared">Saved looks, collections, tags</button><button class="b" type="button" data-cam="people">People</button><button class="b" type="button" data-cam="comments">Comments</button><button class="b" type="button" data-cam="top">Top today</button><button class="b" type="button" data-cam="race">First to 21</button><a class="b" href="cam/" target="_blank" rel="noopener">Open 21 Cam</a></div>
     <div id="camBody"><p class="empty">Loading…</p></div>
   </section>
   <section id="wp" hidden><h2>Weekly prompt</h2>
@@ -405,6 +405,7 @@ function camBtn(label, cls, body, confirmText){
 async function loadCam(){
   if (camFilter === "comments") return camComments();
   if (camFilter === "top") return camTop();
+  if (camFilter === "race") return camRace();
   if (camFilter === "shared"){ const s = await call({ action: "cam_shared" }); const box = $("camBody"); box.replaceChildren(); camShared(box, s); $("cam").hidden = false; return; }
   const d = await call({ action: "cam_list", filter: camFilter });
   const box = $("camBody"); box.replaceChildren();
@@ -721,6 +722,51 @@ async function camTop(){
     const mid = el("span"); mid.append(el("b", "", camDay(r.day)), " · ");
     if (p){ const a = el("a", "", "@" + ((p.cam_profiles || {}).username || "?")); a.href = "cam/#p/" + p.id; a.target = "_blank"; a.rel = "noopener"; mid.append(a); } else mid.append("a post that’s gone");
     li.append(im, mid, el("em", "", "score " + r.score)); ul.appendChild(li); });
+  box.appendChild(ul);
+  $("cam").hidden = false;
+}
+/* First to 21: who's racing, the winner, Disqualify, and the start time */
+async function camRace(){
+  const d = await call({ action: "cam_race" }), box = $("camBody"); box.replaceChildren();
+  const info = d.info || {}, rows = d.rows || [];
+  const day = t => new Date(t).toLocaleString([], { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+  const started = info.starts_at && new Date(info.starts_at) <= new Date(), far = info.starts_at && new Date(info.starts_at).getFullYear() >= 2099;
+  box.appendChild(el("p", "meta", "A streak day is a post or a Daily with 7+ frames, midnight to midnight in the person's own timezone. Only days from the start count. The first to 21 days in a row wins the gold First to 21 badge; a tie goes to whoever posted first that day. @21galleries can't win. Posts you take down stop counting."));
+  camHead(box, "Start");
+  if (far) box.appendChild(el("p", "", "Not started yet."));
+  else box.appendChild(el("p", "", (started ? "Started " : "Starts ") + day(info.starts_at) + "."));
+  if (!info.winner_id){
+    const r = el("div", "row"), lab = el("label", "", "Start the race at:"), inp = el("input"); inp.type = "datetime-local"; inp.id = "raceAt"; lab.htmlFor = "raceAt";
+    if (!far && info.starts_at){ const t = new Date(info.starts_at); t.setMinutes(t.getMinutes() - t.getTimezoneOffset()); inp.value = t.toISOString().slice(0, 16); }
+    const set = el("button", "b", "Set start"); set.type = "button";
+    set.addEventListener("click", async () => {
+      if (!inp.value){ $("msg").textContent = "Choose a date and time first."; inp.focus(); return; }
+      const at = new Date(inp.value);
+      if (!confirm("Start the race at " + day(at) + "? Everyone's race days are counted again from then.")) return;
+      set.disabled = true;
+      try { await call({ action: "cam_race_start", at: at.toISOString() }); $("msg").textContent = "Done."; await camRace(); } catch (e){ $("msg").textContent = e.message; set.disabled = false; }
+    });
+    r.append(lab, inp, set); box.appendChild(r);
+  }
+  camHead(box, "Winner");
+  if (info.winner_id){
+    const w = rows.find(x => x.winner) || {}, p = el("p", "cwho"), a = el("a", "", "@" + (info.winner_username || "?")); a.href = "cam/#u/" + info.winner_username; a.target = "_blank"; a.rel = "noopener";
+    p.append(a, "\u00a0· won " + day(info.won_at || w.completed_at));
+    box.appendChild(p);
+    const r = el("div", "row");
+    r.appendChild(camBtn("Disqualify @" + info.winner_username, "no", { action: "cam_race_dq", user_id: info.winner_id }, "Disqualify @" + info.winner_username + "? Their badge and win notification go away, and the next person to have reached 21 wins (if anyone has)."));
+    box.appendChild(r);
+  } else box.appendChild(el("p", "empty", "No winner yet."));
+  camHead(box, "Leaderboard");
+  if (!rows.length){ box.appendChild(el("p", "empty", "No one has a race streak yet.")); $("cam").hidden = false; return; }
+  const ul = el("ul", "list");
+  rows.slice(0, 50).forEach((x, i) => {
+    const li = el("li"), sp = el("span", "cwho"), a = el("a", "", "@" + (x.username || "?")); a.href = "cam/#u/" + x.username; a.target = "_blank"; a.rel = "noopener";
+    sp.append(String(i + 1) + ".\u00a0", a, "\u00a0· day " + x.days + (x.live ? "" : " (missed a day)") + " · longest " + x.longest + (x.completed_at ? " · reached 21 " + day(x.completed_at) : "") + (x.disqualified ? " · disqualified" : "") + (x.winner ? " · winner" : ""));
+    li.appendChild(sp);
+    if (!x.disqualified && !x.winner && x.completed_at){ const r = el("span", "row"); r.appendChild(camBtn("Disqualify", "no", { action: "cam_race_dq", user_id: x.user_id }, "Disqualify @" + x.username + "? They can't win the race.")); li.appendChild(r); }
+    ul.appendChild(li);
+  });
   box.appendChild(ul);
   $("cam").hidden = false;
 }
