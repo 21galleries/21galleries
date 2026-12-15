@@ -6,10 +6,10 @@
    =================================================================== */
 function chip(text, on, fn, label){ const b = btn("chip", text, fn, label); b.setAttribute("aria-pressed", String(!!on)); return b; }
 function fillChips(row, sub){
-  row.replaceChildren(...LOOKS.map(l => chip(l.name, S.look === l.id, () => setLook(l.id))), ...presetChips());
+  row.replaceChildren(...visibleLooks().map(l => lookChip(l, S.look === l.id, () => setLook(l.id))), ...presetChips());
   const kids = [];
   if (S.look === "cinematic"){
-    GRADES.forEach(g => kids.push(chip(g.name, S.grade === g.id, () => { S.grade = g.id; changed(); })));
+    visibleGrades().forEach(g => kids.push(lookChip(g, S.grade === g.id, () => { S.grade = g.id; changed(); })));
     kids.push(chip("2.39 : 1", S.bars, () => { S.bars = !S.bars; changed(); }, "Widescreen bars, 2.39 to 1"));
   } else if (S.look === "pixel"){
     kids.push(chip("Small pixels", S.pix === "s", () => { S.pix = "s"; changed(); }), chip("Big pixels", S.pix === "b", () => { S.pix = "b"; changed(); }));
@@ -22,9 +22,9 @@ function fillChips(row, sub){
   const sel = row.querySelector('[aria-pressed="true"]');
   if (sel && row.offsetParent){ const r = row.getBoundingClientRect(), s = sel.getBoundingClientRect(); if (s.left < r.left + 16 || s.right > r.right - 16) row.scrollBy({ left: s.left - r.left - (r.width - s.width) / 2, behavior: "smooth" }); }
 }
-function refreshChips(){ fillChips($("camLooks"), $("camSub")); fillChips($("rvLooks"), $("rvSub")); }
+function refreshChips(){ fillChips($("camLooks"), $("camSub")); fillChips($("rvLooks"), $("rvSub")); syncLock(); }
 function setLook(id){ S.look = id; changed(); }
-function stepLook(dir){ const i = LOOKS.findIndex(l => l.id === S.look); setLook(LOOKS[(i + dir + LOOKS.length) % LOOKS.length].id); announce(lookName(S.look, subOf(S))); }
+function stepLook(dir){ const L = visibleLooks(), i = L.findIndex(l => l.id === S.look); setLook(L[(i + dir + L.length) % L.length].id); announce(lookName(S.look, subOf(S))); }
 function changed(){
   const a = document.activeElement, row = a && a.closest && a.closest(".chips"), rowId = row && row.id, label = rowId && a.textContent;
   refreshChips();
@@ -51,7 +51,7 @@ let backTo = "feed";
 
 async function openCam(){
   $("cam").hidden = false; document.documentElement.classList.add("locked");
-  refreshChips(); hit("cam_open"); loadMyPresets();
+  refreshChips(); hit("cam_open"); loadMyPresets(); lookOpen();
   cam.busy = false; resetCamUI(); syncOptsBtn();
   camCtx.fillStyle = "#0a0a0a"; camCtx.fillRect(0, 0, W, H);
   if (!cam.raf) camLoop();
@@ -398,6 +398,8 @@ function download(file){
 async function postLoop(){
   const b = $("rvPost"); if (b.disabled) return;
   $("rvErr").textContent = "";
+  const lk = lockedNow();
+  if (lk){ $("rvErr").textContent = lk.name + " is in the " + lk.pack.name + " pack. Unlock it, or pick another look."; const ub = document.querySelector("#rvLock .lk-btn"); if (ub) ub.focus(); return; }
   if (!(await needMe("Sign up to post."))) return;
   busy(b, "Posting…");
   const uploaded = [], panel = $("review").querySelector(".rv-panel"); let orig = null;

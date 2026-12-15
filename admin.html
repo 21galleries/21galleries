@@ -97,6 +97,15 @@ dialog::backdrop{background:rgba(20,22,26,.85)}
 .wpwin{display:grid;grid-template-columns:minmax(140px,200px) 1fr;gap:1rem;align-items:start;margin:.6rem 0 .8rem}
 .wpwin canvas,.wpwin img{width:100%;aspect-ratio:4/5;object-fit:cover;background:#111;border-radius:2px;display:block}
 .wpclaim{font-size:.92rem;white-space:pre-line;margin:.3rem 0 .6rem;padding:.6rem .8rem;border:1px solid var(--rule);border-radius:2px;background:#fff}
+.lkgrid{display:grid;gap:.6rem;margin:0 0 1rem}
+.lkrow{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 1rem;padding:.6rem .8rem;border:1px solid var(--rule);border-radius:2px;background:rgba(255,255,255,.45)}
+.lkrow strong{min-width:9rem}
+.lkrow .meta{margin:0;flex:1}
+.lkrow .row{margin:0}
+.lkform label.check{flex-direction:row;align-items:center;gap:.5rem;min-height:44px;color:var(--fg)}
+.lkform label.check input{flex:none;width:20px;height:20px;min-height:0;min-width:0;padding:0;margin:0}
+.lkwho{margin:.4rem 0 0;padding:0;list-style:none;font-size:.9rem}
+.lkwho li{display:flex;align-items:center;gap:.6rem;padding:.2rem 0}
 .picked{color:#1f5a2a;font-weight:500;font-size:.85rem}
 .wpwinner{color:#8a5a00;font-weight:600;font-size:.85rem}
 @media (max-width:560px){ .wpwin{grid-template-columns:1fr} }
@@ -129,6 +138,33 @@ dialog::backdrop{background:rgba(20,22,26,.85)}
       </div>
     </form>
     <div id="wpBody"><p class="empty">Loading…</p></div>
+  </section>
+  <section id="lk" hidden><h2>Looks</h2>
+    <p class="meta">Drops, early-member looks and paid packs. The looks themselves are built into 21 Cam; here you choose when they're out and who can use them. A new look stays hidden until it has a setting here. Classic looks are free for everyone unless you add one.</p>
+    <form class="wpform lkform" id="lkForm"><h3 id="lkFormH">Set a look</h3>
+      <div class="form">
+        <label>Look <select id="lkId" required></select></label>
+        <label>Name <input id="lkName" maxlength="40" required></label>
+        <label>Starts (optional) <input id="lkStart" type="datetime-local"></label>
+        <label>Ends (optional) <input id="lkEnd" type="datetime-local"></label>
+        <label>Pack <select id="lkPack"><option value="">No pack</option></select></label>
+        <label class="check"><input type="checkbox" id="lkEarly"> Early members only</label>
+        <button class="b ok" type="submit" id="lkSave">Save</button>
+      </div>
+      <p class="meta" style="margin:.6rem 0 0">A drop: set when it starts and ends. After it ends, past posts keep the look but nobody can post a new one with it. No dates: always out.</p>
+    </form>
+    <div id="lkBody"><p class="empty">Loading…</p></div>
+    <form class="wpform" id="pkForm"><h3 id="pkFormH">New pack</h3>
+      <div class="form">
+        <label>Pack id <input id="pkId" maxlength="20" required pattern="[a-z0-9]{2,20}" placeholder="e.g. whilewerehere"></label>
+        <label>Name <input id="pkName" maxlength="40" required placeholder="e.g. While We're Here"></label>
+        <label>Price on the button <input id="pkPrice" maxlength="12" placeholder="$2.99"></label>
+        <label class="wide">Description (optional) <textarea id="pkDesc" maxlength="200" rows="2"></textarea></label>
+        <label class="wide">Payment link <input id="pkLink" placeholder="https://buy.stripe.com/…" style="width:min(100%,32rem)"></label>
+        <button class="b ok" type="submit" id="pkSave">Add the pack</button><button class="b" type="button" id="pkCancel" hidden>Cancel</button>
+      </div>
+    </form>
+    <div id="pkBody"></div>
   </section>
   <section id="club" hidden><h2>Print Club</h2><div id="clubBody"></div></section>
   <section id="coll" hidden><h2>Collectors wall</h2>
@@ -208,6 +244,7 @@ async function load(){
   $("pending").hidden = false; $("live").hidden = false;
   loadCam().catch(e => { $("camBody").replaceChildren(el("p", "empty", "21 Cam didn't load: " + e.message)); $("cam").hidden = false; });
   loadPrompts().catch(e => { $("wpBody").replaceChildren(el("p", "empty", "Weekly prompt didn't load: " + e.message)); $("wp").hidden = false; });
+  lkLoad().catch(e => { $("lkBody").replaceChildren(el("p", "empty", "Looks didn't load: " + e.message)); $("lk").hidden = false; });
   loadClub().catch(e => { $("clubBody").replaceChildren(el("p", "empty", "Print Club didn't load: " + e.message)); $("club").hidden = false; });
   loadCollectors().catch(e => { $("msg").textContent = e.message; });
   loadOrders().catch(e => { $("orderList").replaceChildren(el("p", "empty", "Orders didn't load: " + e.message)); $("orders").hidden = false; });
@@ -217,7 +254,8 @@ async function load(){
 
 /* ---------- 21 Cam ---------- */
 const CAM_MEDIA = "https://pkdktfsqtlunuskpdnov.supabase.co/storage/v1/object/public/cam/";
-const CAM_LOOKS = { cinematic: "Cinematic", vhs: "VHS", nightshot: "VHS Nightshot", greenblack: "Green & Black", pixel: "Pixelated", hearteyes: "Heart Eyes", sparkle: "Sparkle", diamonds: "Diamonds", rio: "Rio", poster: "Poster Frame" };
+const CAM_LOOKS = { cinematic: "Cinematic", vhs: "VHS", nightshot: "VHS Nightshot", greenblack: "Green & Black", pixel: "Pixelated", hearteyes: "Heart Eyes", sparkle: "Sparkle", diamonds: "Diamonds", rio: "Rio", poster: "Poster Frame",
+  winter: "Winter", gold: "Gold", bridge: "Bridge", fog: "Fog", pastel: "Pastel", mono: "Black & White", faded: "Faded", tungsten: "Tungsten" };
 const CAM_SUBS = { cinematic: { wwh: "WWH", tealorange: "Teal & Orange", bleach: "Bleach Bypass", warm35: "Warm 35mm", coldnight: "Cold Night" }, pixel: { small: "Small", big: "Big" }, poster: { black: "Black", white: "White", oak: "Oak" } };
 const camLook = p => { const sub = (CAM_SUBS[p.look] || {})[p.grade]; return (CAM_LOOKS[p.look] || p.look) + (sub ? " · " + sub : ""); };
 let camFilter = "reported";
@@ -555,6 +593,133 @@ $("wpForm").addEventListener("submit", async e => {
   $("wpSave").disabled = false;
 });
 $("wpCancel").addEventListener("click", () => { $("wpStart").disabled = false; wpFormReset(); });
+
+/* ---------- 21 Cam: drops, early-member looks and look packs ---------- */
+// Every look built into 21 Cam. The last eight are new: hidden until they have a setting.
+const LK_ALL = [["cinematic", "Cinematic"], ["vhs", "VHS"], ["nightshot", "VHS Nightshot"], ["greenblack", "Green & Black"], ["pixel", "Pixelated"],
+  ["hearteyes", "Heart Eyes"], ["sparkle", "Sparkle"], ["diamonds", "Diamonds"], ["rio", "Rio"], ["poster", "Poster Frame"],
+  ["wwh", "WWH (Cinematic grade)"], ["tealorange", "Teal & Orange (Cinematic grade)"], ["bleach", "Bleach Bypass (Cinematic grade)"], ["warm35", "Warm 35mm (Cinematic grade)"], ["coldnight", "Cold Night (Cinematic grade)"],
+  ["winter", "Winter", 1], ["gold", "Gold", 1], ["bridge", "Bridge", 1], ["fog", "Fog", 1], ["pastel", "Pastel", 1], ["mono", "Black & White", 1], ["faded", "Faded", 1], ["tungsten", "Tungsten", 1]];
+let LKD = { looks: [], packs: [], unlocks: [] }, pkEdit = "";
+function lkBtn(label, cls, body, confirmText, after){
+  const b = el("button", "b " + (cls || ""), label); b.type = "button";
+  b.addEventListener("click", async () => {
+    if (confirmText && !confirm(confirmText)) return;
+    b.disabled = true;
+    try { const out = await call(body); $("msg").textContent = after ? after(out) : "Done."; await lkLoad(); } catch (e){ $("msg").textContent = e.message; b.disabled = false; }
+  });
+  return b;
+}
+function lkSays(l){
+  const t = Date.now(), bits = [], pk = l.pack_id && LKD.packs.find(p => p.id === l.pack_id);
+  if (l.starts_at && Date.parse(l.starts_at) > t) bits.push("Drop · starts " + wpDay(l.starts_at) + (l.ends_at ? ", ends " + wpDay(l.ends_at) : ""));
+  else if (l.ends_at && Date.parse(l.ends_at) <= t) bits.push("Ended " + wpDay(l.ends_at));
+  else if (l.ends_at) bits.push("Drop · out now, ends " + wpDay(l.ends_at));
+  else if (l.starts_at) bits.push("Out since " + wpDay(l.starts_at));
+  if (l.early_members_only) bits.push("Early members only");
+  if (l.pack_id) bits.push("In the " + (pk ? pk.name : l.pack_id) + " pack" + (pk && !pk.on_sale ? " (not on sale)" : ""));
+  if (!bits.length) bits.push("Free for everyone");
+  return bits.join(" · ") + " · " + l.posts + (l.posts === 1 ? " post" : " posts");
+}
+function lkFill(id){
+  const known = LK_ALL.find(x => x[0] === id), row = LKD.looks.find(l => l.id === id);
+  $("lkId").value = id; $("lkName").value = row ? row.name : known ? known[1].replace(/ \(Cinematic grade\)$/, "") : id;
+  $("lkStart").value = row && row.starts_at ? wpLocal(row.starts_at) : ""; $("lkEnd").value = row && row.ends_at ? wpLocal(row.ends_at) : "";
+  $("lkPack").value = row && row.pack_id || ""; $("lkEarly").checked = !!(row && row.early_members_only);
+  $("lkFormH").textContent = row ? "Change “" + row.name + "”" : "Set a look";
+}
+async function lkLoad(){
+  LKD = await call({ action: "cam_looks" });
+  const sel = $("lkId"), keep = sel.value;
+  sel.replaceChildren(...LK_ALL.map(([id, name, nu]) => Object.assign(el("option", "", name + (nu ? " (new)" : "")), { value: id })));
+  const ps = $("lkPack"), keepP = ps.value;
+  ps.replaceChildren(Object.assign(el("option", "", "No pack"), { value: "" }), ...LKD.packs.map(p => Object.assign(el("option", "", p.name), { value: p.id })));
+  ps.value = keepP; if (keep) sel.value = keep;
+  if (!keep) lkFill(LK_ALL.find(x => x[2] && !LKD.looks.some(l => l.id === x[0]))?.[0] || "winter");
+  // looks: everything with a setting, plus new looks that are still hidden
+  const box = $("lkBody"); box.replaceChildren(wpH3("Looks"));
+  const grid = el("div", "lkgrid");
+  const ids = [...LKD.looks.map(l => l.id), ...LK_ALL.filter(x => x[2] && !LKD.looks.some(l => l.id === x[0])).map(x => x[0])];
+  for (const id of ids){
+    const l = LKD.looks.find(x => x.id === id), known = LK_ALL.find(x => x[0] === id), r = el("div", "lkrow");
+    r.append(el("strong", "", l ? l.name : known[1]), el("p", "meta", l ? lkSays(l) : "Hidden: not out yet. Give it dates, a pack, or tick early members."));
+    const row = el("div", "row"), ed = el("button", "b", l ? "Change" : "Set"); ed.type = "button";
+    ed.addEventListener("click", () => { lkFill(id); $("lkForm").scrollIntoView({ behavior: "smooth", block: "start" }); $("lkName").focus({ preventScroll: true }); });
+    row.appendChild(ed);
+    if (l) row.appendChild(lkBtn("Remove the setting", "no", { action: "cam_look_delete", id },
+      known && !known[2] ? "Remove the setting for “" + l.name + "”? It becomes a free classic look for everyone again." : "Remove the setting for “" + l.name + "”? It goes back to hidden. Past posts keep it."));
+    r.appendChild(row); grid.appendChild(r);
+  }
+  box.appendChild(grid);
+  // packs
+  const pb = $("pkBody"); pb.replaceChildren(wpH3("Packs"));
+  if (!LKD.packs.length) pb.appendChild(el("p", "empty", "No packs yet."));
+  for (const p of LKD.packs){
+    const c = el("div", "card"), h = el("h3", "", p.name + (p.price ? " · " + p.price : ""));
+    h.appendChild(el("span", "wpstate" + (p.on_sale ? " running" : ""), p.on_sale ? "On sale" : "Not on sale"));
+    const looks = LKD.looks.filter(l => l.pack_id === p.id).map(l => l.name);
+    c.append(h, el("p", "meta", (looks.length ? looks.join(", ") : "No looks yet") + " · " + p.unlocks + (p.unlocks === 1 ? " person has it" : " people have it")));
+    if (p.description) c.appendChild(el("p", "", p.description)).style.margin = "0 0 .4rem";
+    c.appendChild(el("p", "meta", p.link ? "Payment link: " + p.link : "No payment link yet."));
+    const row = el("div", "row"), ed = el("button", "b", "Edit"); ed.type = "button";
+    ed.addEventListener("click", () => {
+      pkEdit = p.id; $("pkFormH").textContent = "Edit “" + p.name + "”"; $("pkSave").textContent = "Save changes"; $("pkCancel").hidden = false;
+      $("pkId").value = p.id; $("pkId").disabled = true; $("pkName").value = p.name; $("pkPrice").value = p.price; $("pkDesc").value = p.description; $("pkLink").value = p.link;
+      $("pkForm").scrollIntoView({ behavior: "smooth", block: "start" }); $("pkName").focus({ preventScroll: true });
+    });
+    row.appendChild(ed);
+    const base = { action: "cam_pack_save", id: p.id, name: p.name, description: p.description, price: p.price, link: p.link, sort: p.sort };
+    if (p.on_sale) row.appendChild(lkBtn("Take off sale", "no", Object.assign({}, base, { on_sale: false }), "Take “" + p.name + "” off sale? Nobody new can buy it. People who have it keep it."));
+    else if (p.link) row.appendChild(lkBtn("Put on sale", "ok", Object.assign({}, base, { on_sale: true }), "Put “" + p.name + "” on sale? Its looks show in everyone's camera with a lock and an Unlock button."));
+    const gift = el("button", "b", "Give it to someone"); gift.type = "button";
+    gift.addEventListener("click", async () => {
+      const u = (prompt("Give “" + p.name + "” to which @username?") || "").trim().replace(/^@/, ""); if (!u) return;
+      if (!confirm("Give “" + p.name + "” to @" + u + " for free?")) return;
+      try { await call({ action: "cam_unlock", pack_id: p.id, username: u, on: true }); $("msg").textContent = "@" + u + " has " + p.name + " now."; await lkLoad(); } catch (e){ $("msg").textContent = e.message; }
+    });
+    row.appendChild(gift);
+    if (!p.unlocks && !looks.length) row.appendChild(lkBtn("Delete", "no", { action: "cam_pack_delete", id: p.id }, "Delete “" + p.name + "”? Nobody has it."));
+    c.appendChild(row);
+    const who = LKD.unlocks.filter(u => u.pack_id === p.id);
+    if (who.length){
+      const ul = el("ul", "lkwho");
+      who.slice(0, 50).forEach(u => {
+        const li = el("li"), name = (u.who || {}).username || "?";
+        li.append(el("span", "", "@" + name + " · " + (u.source === "gift" ? "gift" : "bought") + " " + when(u.created_at)),
+          lkBtn("Remove", "no", { action: "cam_unlock", pack_id: p.id, username: name, on: false }, "Take “" + p.name + "” away from @" + name + "? Only do this after a refund. Their past posts keep the looks."));
+        ul.appendChild(li);
+      });
+      c.appendChild(ul);
+    }
+    pb.appendChild(c);
+  }
+  $("lk").hidden = false;
+}
+$("lkId").addEventListener("change", () => lkFill($("lkId").value));
+$("lkForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const st = $("lkStart").value ? new Date($("lkStart").value) : null, en = $("lkEnd").value ? new Date($("lkEnd").value) : null;
+  if (st && en && !(en > st)){ $("msg").textContent = "It has to end after it starts."; $("lkEnd").focus(); return; }
+  $("lkSave").disabled = true;
+  try {
+    await call({ action: "cam_look_save", id: $("lkId").value, name: $("lkName").value.trim(), starts_at: st ? st.toISOString() : null, ends_at: en ? en.toISOString() : null, early: $("lkEarly").checked, pack_id: $("lkPack").value || null });
+    $("msg").textContent = "Saved."; await lkLoad(); lkFill($("lkId").value);
+  } catch (err){ $("msg").textContent = err.message; }
+  $("lkSave").disabled = false;
+});
+function pkReset(){ pkEdit = ""; $("pkFormH").textContent = "New pack"; $("pkSave").textContent = "Add the pack"; $("pkCancel").hidden = true; $("pkId").disabled = false; ["pkId", "pkName", "pkPrice", "pkDesc", "pkLink"].forEach(i => { $(i).value = ""; }); }
+$("pkCancel").addEventListener("click", pkReset);
+$("pkForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const old = LKD.packs.find(p => p.id === pkEdit);
+  $("pkSave").disabled = true;
+  try {
+    await call({ action: "cam_pack_save", id: pkEdit || $("pkId").value.trim(), name: $("pkName").value.trim(), price: $("pkPrice").value.trim(), description: $("pkDesc").value.trim(),
+      link: $("pkLink").value.trim(), on_sale: old ? old.on_sale && !!$("pkLink").value.trim() : false, sort: old ? old.sort : LKD.packs.length });
+    $("msg").textContent = pkEdit ? "Saved." : "Pack added. Put it on sale once it has a payment link."; pkReset(); await lkLoad();
+  } catch (err){ $("msg").textContent = err.message; }
+  $("pkSave").disabled = false;
+});
 
 /* ---------- collectors wall ---------- */
 async function loadCollectors(){

@@ -253,10 +253,12 @@ void main(){
   else if (uLook == 4) c = texture2D(uPix, vec2(uv.x, 1. - uv.y)).rgb;
   else if (uLook == 6) c = poster(px);
   else if (uLook == 9){ c = rio(uv); gr = .018; }
+  else if (uLook >= 10){ c = natural(uv, .05); gr = .03; vk = .08; }
   else { c = natural(uv, uLook == 5 ? .05 : .12); gr = .012; }
   c = clamp(c, 0., 1.);
   if (vk > 0.) c *= vig(uv, vk);
   if (gr > 0.) c = grain(c, px, gr);
+  if (uLook == 15) c = vec3(dot(c, PW));                                 // Black & White stays grey after the grain
   if (uAdjOn > .5){                                                      // your own look, on top of the filter
     if (uLook != 6) c = mix(src(suv), c, uAdjA.x);
     c *= exp2(uAdjA.y);

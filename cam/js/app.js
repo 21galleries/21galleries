@@ -2,7 +2,7 @@
 "use strict";
 
 /* ===================================================================
-   Routes: #feed, #camera, #me, #u/<name>, #c/<collection id>, #prompt, #prompt/<id>, #p/<id>, #p/<id>/c/<comment id>, #messages, #messages/<id>, #activity
+   Routes: #feed, #camera, #unlocked/<pack id> (back from checkout), #me, #u/<name>, #c/<collection id>, #prompt, #prompt/<id>, #p/<id>, #p/<id>/c/<comment id>, #messages, #messages/<id>, #activity
    =================================================================== */
 let current = "feed";
 function go(r){ if (location.hash !== "#" + r) location.hash = r; else route(); }
@@ -12,6 +12,7 @@ function route(){
     const on = (b.dataset.go === "me" && (h === "me" || (me && h === "u/" + me.username))) || (b.dataset.go === "feed" && (h === "feed" || h === "search" || h.startsWith("p/")));
     if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   });
+  if (h.startsWith("unlocked/")){ unlockedReturn(h.slice(9)); return; }
   if (h === "camera"){ if ($("review").hidden && $("cam").hidden) openCam(); return; }
   if (!$("cam").hidden) closeCam();
   if (!$("review").hidden) closeReview();

@@ -175,6 +175,54 @@ const GRADES = {
     zones: [[140, 50, 25, 0.7, 0.01], [100, 30, -30, 0.75, 0], [230, 60, 30, 0.9, 0.01], [20, 25, 4, 0.88, 0]],
     shadow: [0.009, -0.02], high: [0.022, 0.006], mid: [0.016, -0.006], shadowEnd: 0.7, hiStart: 0.5,
     skin: { protect: 0.85, sat: 0.95, hue: 45, pull: 0.25, lift: 0.02 } },
+  /* ---- Phase 6 looks (availability is set in the cam_looks table) ---- */
+  // Bridge (While We're Here pack): Golden Gate at sunset. Warm red-orange light, cool blue-teal shadows, rich reds.
+  bridge: { wb: [1.06, 1.0, 0.92], exposure: 0.02, curve: [[0, 0.02], [0.18, 0.17], [0.48, 0.49], [0.78, 0.8], [0.92, 0.915], [1, 0.97]],
+    sat: 1.02, vib: 0.12, hiRoll: 0.6, chromaFollow: 0.3,
+    zones: [[30, 26, 4, 1.22, 0], [62, 28, -8, 1.12, 0.005], [235, 60, -14, 0.92, 0], [140, 45, 18, 0.78, -0.01]],
+    shadow: [-0.036, -0.036], high: [0.022, 0.042], mid: [0.004, 0.008], shadowEnd: 0.68,
+    skin: { protect: 0.75, sat: 1.02, hue: 55, pull: 0.25, lift: 0.005 } },
+  // Fog (While We're Here pack): Karl the Fog. Soft, lifted and pale; blue-grey everything, warm skin.
+  fog: { wb: [0.96, 1.0, 1.05], exposure: 0.06, curve: [[0, 0.1], [0.2, 0.25], [0.5, 0.52], [0.8, 0.78], [0.93, 0.87], [1, 0.91]],
+    sat: 0.5, vib: 0.05, hiRoll: 0.7, chromaFollow: 0.1,
+    zones: [[140, 55, 16, 0.6, 0.01], [235, 60, -8, 0.8, 0.01]],
+    shadow: [-0.008, -0.022], high: [-0.002, -0.004], shadowEnd: 0.75,
+    skin: { protect: 0.85, sat: 0.8, hue: 55, pull: 0.25, lift: 0.01 } },
+  // Pastel (While We're Here pack): the Painted Ladies. Bright and airy, soft pinks, mint greens, sky blues.
+  pastel: { wb: [1.02, 0.99, 1.02], exposure: 0.14, curve: [[0, 0.12], [0.2, 0.3], [0.5, 0.6], [0.8, 0.86], [0.93, 0.94], [1, 0.97]],
+    sat: 0.66, vib: 0.3, hiRoll: 0.5, chromaFollow: 0.05,
+    zones: [[20, 30, -14, 0.8, 0.06], [140, 50, 28, 0.95, 0.03], [235, 55, -12, 0.85, 0.03], [95, 25, -10, 0.8, 0.02]],
+    shadow: [0.018, -0.016], high: [0.014, 0.004], shadowEnd: 0.75, hiStart: 0.45,
+    skin: { protect: 0.85, sat: 0.95, hue: 48, pull: 0.2, lift: 0.015 } },
+  // Black & White (Film pack): deep blacks, bright whites, a slight red filter so skin glows and skies darken.
+  mono: { wb: [1.12, 1.0, 0.8], mono: 1, curve: [[0, 0.0], [0.12, 0.05], [0.3, 0.24], [0.5, 0.5], [0.72, 0.75], [0.9, 0.91], [1, 0.97]],
+    sat: 0, vib: 0, hiRoll: 1, chromaFollow: 0, zones: [],
+    shadow: [0, 0], high: [0, 0],
+    skin: { protect: 0, sat: 0, pull: 0 } },
+  // Faded (Film pack): a 1970s print that sat in a drawer. Lifted milky blacks, yellowed highlights, olive greens.
+  faded: { wb: [1.04, 1.0, 0.9], exposure: 0.02, curve: [[0, 0.11], [0.2, 0.25], [0.5, 0.51], [0.8, 0.77], [0.93, 0.86], [1, 0.9]],
+    sat: 0.72, vib: 0.0, hiRoll: 0.6, chromaFollow: 0.1,
+    zones: [[140, 50, -24, 0.8, 0], [235, 60, -20, 0.7, 0.01], [30, 25, 8, 0.9, 0]],
+    shadow: [-0.014, 0.006], high: [0.006, 0.026], mid: [0.002, 0.008], shadowEnd: 0.7,
+    skin: { protect: 0.7, sat: 0.88, hue: 62, pull: 0.2 } },
+  // Tungsten (Film pack): night film balanced for lamps. Blue-cyan night, warm glowing lights, clean blacks.
+  tungsten: { wb: [0.88, 0.98, 1.12], exposure: -0.04, curve: [[0, 0.01], [0.12, 0.08], [0.35, 0.32], [0.6, 0.6], [0.85, 0.86], [1, 0.97]],
+    sat: 0.95, vib: 0.1, hiRoll: 0.4, chromaFollow: 0.3,
+    zones: [[30, 28, 6, 1.25, 0.01], [62, 30, -10, 1.15, 0.01], [230, 70, -16, 1.1, 0], [140, 50, 40, 0.75, -0.01]],
+    shadow: [-0.026, -0.04], high: [0.01, 0.02], shadowEnd: 0.65, hiStart: 0.6,
+    skin: { protect: 0.8, sat: 0.95, hue: 52, pull: 0.2 } },
+  // Winter (a drop): bright cold daylight. Pale blue shadows, clean whites, rosy cheeks.
+  winter: { wb: [0.9, 0.99, 1.11], exposure: 0.13, curve: [[0, 0.04], [0.2, 0.21], [0.5, 0.53], [0.8, 0.84], [0.93, 0.94], [1, 0.98]],
+    sat: 0.7, vib: 0.08, hiRoll: 0.75, chromaFollow: 0.15,
+    zones: [[140, 55, 30, 0.7, 0.01], [235, 60, -6, 1.0, 0.01], [62, 30, -6, 0.75, 0]],
+    shadow: [-0.018, -0.042], high: [-0.006, -0.014], mid: [-0.006, -0.014], shadowEnd: 0.75,
+    skin: { protect: 0.85, sat: 1.0, hue: 38, pull: 0.25, lift: 0.01 } },
+  // Gold (early members): late golden hour. Warm honey light, soft gold highlights, warm deep shadows.
+  gold: { wb: [1.1, 1.0, 0.82], exposure: 0.05, curve: [[0, 0.03], [0.18, 0.18], [0.48, 0.5], [0.78, 0.8], [0.92, 0.9], [1, 0.95]],
+    sat: 1.0, vib: 0.1, hiRoll: 0.65, chromaFollow: 0.3,
+    zones: [[140, 45, -22, 0.85, 0], [235, 60, -10, 0.75, 0], [62, 30, -4, 1.12, 0.01], [30, 22, 6, 1.05, 0]],
+    shadow: [0.008, 0.012], high: [0.016, 0.044], mid: [0.004, 0.012], hiStart: 0.5,
+    skin: { protect: 0.75, sat: 1.0, hue: 58, pull: 0.25, lift: 0.01 } },
 };
 
 /* ---------- PNG writer (RGB, 8-bit) ---------- */

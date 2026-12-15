@@ -17,9 +17,15 @@ const LOOKS = [
   { id: "cinematic", name: "Cinematic" }, { id: "vhs", name: "VHS" }, { id: "nightshot", name: "VHS Nightshot" },
   { id: "greenblack", name: "Green & Black" }, { id: "pixel", name: "Pixelated" }, { id: "hearteyes", name: "Heart Eyes" },
   { id: "sparkle", name: "Sparkle" }, { id: "diamonds", name: "Diamonds" }, { id: "rio", name: "Rio" },
-  { id: "poster", name: "Poster Frame" }
+  { id: "poster", name: "Poster Frame" },
+  // Phase 6 looks: only shown when the cam_looks table makes them available (drops, early members, packs)
+  { id: "winter", name: "Winter", lut: true, gated: true }, { id: "gold", name: "Gold", lut: true, gated: true },
+  { id: "bridge", name: "Bridge", lut: true, gated: true }, { id: "fog", name: "Fog", lut: true, gated: true },
+  { id: "pastel", name: "Pastel", lut: true, gated: true }, { id: "mono", name: "Black & White", lut: true, gated: true },
+  { id: "faded", name: "Faded", lut: true, gated: true }, { id: "tungsten", name: "Tungsten", lut: true, gated: true }
 ];
-const LOOK_NUM = { cinematic: 0, vhs: 1, nightshot: 2, greenblack: 3, pixel: 4, hearteyes: 5, poster: 6, sparkle: 7, diamonds: 8, rio: 9 };
+const LOOK_NUM = { cinematic: 0, vhs: 1, nightshot: 2, greenblack: 3, pixel: 4, hearteyes: 5, poster: 6, sparkle: 7, diamonds: 8, rio: 9,
+  winter: 10, gold: 11, bridge: 12, fog: 13, pastel: 14, mono: 15, faded: 16, tungsten: 17 };   // 10+: a LUT, soft glow, film grain
 const GRADES = [
   { id: "wwh", name: "WWH" }, { id: "tealorange", name: "Teal & Orange" }, { id: "bleach", name: "Bleach Bypass" },
   { id: "warm35", name: "Warm 35mm" }, { id: "coldnight", name: "Cold Night" }
@@ -109,6 +115,7 @@ const LUTS = {};
 function lutId(st){
   if (st.look === "cinematic") return st.grade;
   if (st.look === "vhs" || st.look === "rio") return st.look;
+  const L = LOOKS.find(l => l.id === st.look); if (L && L.lut) return st.look;
   if (st.look === "hearteyes" || st.look === "sparkle" || st.look === "diamonds") return "natural";
   return null;
 }
