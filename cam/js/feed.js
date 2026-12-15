@@ -354,7 +354,7 @@ function confirmSheet(title, text, yes, fn){
 async function report(target, what){
   if (!(await needMe("Sign up to report."))) return;
   sheet("Report this " + what, (card, close) => {
-    card.appendChild(el("p", "", what === "post" ? "Why should Ben look at it? A post is hidden once 3 people report it." : what === "profile" ? "Why should Ben look at this profile? He checks the banner, photo and bio." : what === "message" ? "Why should Ben look at it? He sees this message and a few around it, nothing else." : "Why should Ben look at it? A comment is hidden once 2 people report it."));
+    card.appendChild(el("p", "", what === "post" ? "Why should Ben look at it? A post is hidden once 3 people report it." : what === "profile" ? "Why should Ben look at this profile? He checks the banner, photo and bio." : what === "message" ? "Why should Ben look at it? He sees this message and a few around it, nothing else." : what === "Daily" ? "Why should Ben look at it? A Daily is hidden once 3 people report it." : "Why should Ben look at it? A comment is hidden once 2 people report it."));
     const m = el("div", "menu"); card.appendChild(m);
     (what === "message" ? ["Harassment or bullying", "Unwanted sexual messages", "Hate or threats", "Spam or a scam", "Something else"]
       : ["Nudity or sexual content", "Hate or harassment", "Violence or something dangerous", "Spam or a scam", "Not their own work", "Something else"]).forEach(r => {

@@ -408,6 +408,7 @@ function download(file){
   setTimeout(() => URL.revokeObjectURL(a.href), 60000); toast("Saved " + file.name);
 }
 async function postLoop(){
+  if (rvDest() === "daily") return postDaily();
   const b = $("rvPost"); if (b.disabled) return;
   $("rvErr").textContent = "";
   if (!(await needMe("Sign up to post."))) return;
@@ -448,7 +449,9 @@ async function postLoop(){
     if (ED.mode === "stopmotion") hit("cam_stopmotion", String(a.n));
     if (ED.mode === "auto" && ED.interval >= 1000) hit("cam_timelapse", String(ED.interval));
     if (ED.layout !== "single") hit("cam_layout", ED.layout);
-    busy(b); closeReview(); toast("Posted");
+    const dest = rvDest(); let both = dest === "both";
+    if (both) await dailyFromAssets(a).catch(e => { both = false; toast("Posted, but couldn't add it to your Dailies. " + (e.message || "")); });
+    busy(b); closeReview(); DAILY.cam = false; if (both) toast("Posted and added to your Dailies"); else if (dest !== "both") toast("Posted");
     go("feed");
   } catch (e){
     status(""); panel.inert = false;

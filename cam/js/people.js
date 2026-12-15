@@ -49,7 +49,7 @@ function badgesOpen(){
 
 function avatarEl(u, size, opts){
   const s = el("span", "av"); s.style.width = s.style.height = size + "px"; s.style.fontSize = Math.round(size * .42) + "px";
-  s.setAttribute("aria-hidden", "true"); s.dataset.size = size; if (u && u.id) s.dataset.avuid = u.id; if (opts && opts.anim) s.dataset.anim = "1";
+  s.setAttribute("aria-hidden", "true"); s.dataset.size = size; if (u && u.id){ s.dataset.avuid = u.id; if (u.username) s.dataset.avname = u.username; } if (opts && opts.anim) s.dataset.anim = "1";
   const letter = () => { s.replaceChildren(document.createTextNode(((u && u.username) || "?").charAt(0).toUpperCase())); };
   if (u && u.avatar){
     const im = el("img"); im.alt = ""; im.loading = "lazy"; im.decoding = "async"; im.width = im.height = size;
@@ -479,7 +479,7 @@ function profMenu(prof){
     const blocked = dmBlocked.has(prof.id);
     m.append(btn("", (blocked ? "Unblock @" : "Block @") + prof.username, () => { close();
         if (blocked) setBlock(prof, false).then(done => { if (done) route(); }); else confirmBlock(prof, () => route()); }),
-      btn("", "Report profile", () => { close(); report({ profile_id: prof.id }, "profile"); }), btn("", "Cancel", close));
+      dailyMuteItem(prof, close), btn("", "Report profile", () => { close(); report({ profile_id: prof.id }, "profile"); }), btn("", "Cancel", close));
   });
 }
 /* The 16:9 frame used to crop banner photos and videos: drag, pinch, scroll or slider to zoom, arrow keys too. */
@@ -727,6 +727,7 @@ async function followingPage(from){
 async function renderFeed(h){
   const main = clearMain(), tab = feedKind(h);
   main.appendChild(feedHead(tab));
+  if (tab === "following" && me) main.appendChild(dailyTray());
   if (tab === "explore" && !me){
     const sb_ = el("div", "join-bn"); sb_.append(el("p", "", "Sign up to see posts from people you follow."), btn("btn solid", "Sign up", async () => { if (await authSheet()) go("following"); }));
     main.appendChild(sb_);
@@ -821,6 +822,7 @@ async function renderProfile(username){
   const bn = bannerEl(prof); if (bn){ head.classList.add("has-bn"); head.append(bn, el("div", "bn-sp")); }
   let pav = avatarEl(prof, 88, { anim: true });
   if (isLoopAv(prof)){ const b = btn("prof-av", "", () => avViewer(prof), "Play @" + prof.username + "'s profile picture"); b.appendChild(pav); pav = b; }
+  pav = dailyProfAv(prof, pav);
   top.append(pav, who); head.appendChild(top);
 
   if (prof.bio){ const b = el("p", "bio"); b.appendChild(richText(prof.bio)); head.appendChild(b); }
@@ -828,6 +830,7 @@ async function renderProfile(username){
   const acts = el("div", "acts");
   if (me && me.id === prof.id){
     acts.append(btn("btn", "Edit profile", () => editProfile(false)), btn("btn", "Community rules", rulesSheet), btn("btn", "Log out", async () => { await sb.auth.signOut(); me = null; liked.clear(); following.clear(); reposted.clear(); toast("Logged out"); go("feed"); }));
+    const mm = btn("icon-btn prof-more", "", myMenu, "More options"); mm.appendChild(icon(IC.dots)); acts.appendChild(mm);
   } else {
     const more = btn("icon-btn prof-more", "", () => profMenu(prof), "More options for @" + prof.username); more.appendChild(icon(IC.dots));
     if (blocked) acts.append(btn("btn", "Unblock", async () => { if (await setBlock(prof, false)) route(); }, "Unblock @" + prof.username), more);

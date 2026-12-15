@@ -6,7 +6,7 @@
    Messages are private: the database only ever hands them to the two people in the conversation,
    and every rule (requests, blocks, bans, rate limits) is checked there, not just here.
    =================================================================== */
-const MSG_COLS = "id, conversation_id, sender_id, body, post_id, created_at, deleted_at, post:cam_posts!cam_messages_post_id_fkey(id, kind, path, poster, fps, bounce, frames, timing, look, grade, caption, user_id, like_count, hide_likes, playback, alt_text, sq_of, sq_layout, sq_pip, sq_lost, sq:sq_of(id, path, poster, frames, user_id, cam_profiles!cam_posts_user_id_fkey(username, name_style)), cam_profiles!cam_posts_user_id_fkey(username, name_style))";
+const MSG_COLS = "id, conversation_id, sender_id, body, post_id, daily_id, created_at, deleted_at, daily:cam_dailies!cam_messages_daily_id_fkey(id, user_id, poster, expires_at), post:cam_posts!cam_messages_post_id_fkey(id, kind, path, poster, fps, bounce, frames, timing, look, grade, caption, user_id, like_count, hide_likes, playback, alt_text, sq_of, sq_layout, sq_pip, sq_lost, sq:sq_of(id, path, poster, frames, user_id, cam_profiles!cam_posts_user_id_fkey(username, name_style)), cam_profiles!cam_posts_user_id_fkey(username, name_style))";
 const DM_PAGE = 30, DM_GROUP_MS = 3 * 60000;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 let dmUnread = { primary: 0, requests: 0 }, dmCh = null, dmChFor = null, dmLiveOk = false, chat = null, dmInboxView = null, unreadTmr = 0;
@@ -322,7 +322,8 @@ async function renderChat(cid){
     n = el("li", "msg " + (mine ? "me" : "them")); n.dataset.id = m.id;
     const col = el("div", "m-col");
     n.appendChild(el("span", "vh", (mine ? "You" : "@" + other.username) + ", " + timeOf(m.created_at) + ": "));
-    if (m.post_id || m.post || !m.body) col.appendChild(postBubble(m));
+    if (m.daily_id || m.daily) col.appendChild(dailyBubble(m, mine, other));
+    else if (m.post_id || m.post || !m.body) col.appendChild(postBubble(m));
     if (m.body){ const bub = el("div", "bubble"); bub.appendChild(linkText(m.body)); col.appendChild(bub); }
     const t = el("time", "m-time", timeOf(m.created_at)); t.dateTime = m.created_at; t.hidden = true; col.appendChild(t);
     if (m.failed){ n.classList.add("failed"); col.appendChild(btn("m-retry", "Not sent, tap to retry", () => retry(m))); }
@@ -429,7 +430,7 @@ async function renderChat(cid){
   const incoming = async row => {
     if (msgs.has(row.id) || row.deleted_at || (info.cleared_at && row.created_at <= info.cleared_at)) return;
     let m = row;
-    if (row.post_id){ const { data } = await sb.from("cam_messages").select(MSG_COLS).eq("id", row.id).maybeSingle(); if (data) m = data; }
+    if (row.post_id || row.daily_id){ const { data } = await sb.from("cam_messages").select(MSG_COLS).eq("id", row.id).maybeSingle(); if (data) m = data; }
     if (chat !== self || msgs.has(m.id)) return;
     const stay = atBottom || m.sender_id === me.id;
     msgs.set(m.id, m); relayout(); if (stay) toBottom();

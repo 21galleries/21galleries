@@ -7,11 +7,12 @@
    never from blocked or banned accounts. This page reads them, groups them, and marks them read.
    Push notifications can plug in later: they would be sent for the same cam_notifications rows.
    =================================================================== */
-const ACT_COLS = "id, type, created_at, read_at, post_id, comment_id, "
+const ACT_COLS = "id, type, created_at, read_at, post_id, comment_id, daily_id, daily:cam_dailies!cam_notifications_daily_id_fkey(id, poster, expires_at), "
   + "actor:cam_profiles!cam_notifications_actor_id_fkey(id, username, avatar, member_no, name_style), "
   + "post:cam_posts!cam_notifications_post_id_fkey(id, poster, path, kind, user_id, look, grade, sq_of, sq:sq_of(id, poster, path)), "
   + "comment:cam_comments!cam_notifications_comment_id_fkey(id, body)";
-const ACT_GROUP = { like: 1, repost: 1, remix: 1, sq: 1 };    // these stack: "@a, @b and 12 others liked your post" (follows stay one a row, each with Follow back)
+const ACT_GROUP = { like: 1, repost: 1, remix: 1, sq: 1, daily_like: 1 };    // these stack: "@a, @b and 12 others liked your post" (follows stay one a row, each with Follow back)
+const ACT_NEEDS_DAILY = { daily_like: 1 };
 const ACT_NEEDS_POST = { tag: 1, top_today: 1, sq: 1, like: 1, comment: 1, reply: 1, repost: 1, remix: 1, collab_invite: 1, collab_accepted: 1, picked: 1, prompt_winner: 1, print: 1 };
 let actUnread = 0, actView = null, actTmr = 0;
 
@@ -54,6 +55,7 @@ function actWhat(g){
   const c = g.comment ? clip(g.comment.body, 90) : "";
   switch (g.type){
     case "like": return "liked your post.";
+    case "daily_like": return "liked your Daily.";
     case "repost": return "reposted your post.";
     case "comment": return c ? "commented: " + c : "commented on your post.";
     case "reply": return c ? "replied to your comment: " + c : "replied to your comment.";
@@ -80,12 +82,13 @@ function actGroups(rows){
   const week = Date.now() - 7 * 86400000, secs = [["New", []], ["This week", []], ["Earlier", []]];
   rows.forEach(r => {
     if (ACT_NEEDS_POST[r.type] && !r.post) return;                 // the post is gone or hidden from you
+    if (ACT_NEEDS_DAILY[r.type] && !r.daily) return;               // the Daily was deleted
     if (!ACT_SOLO[r.type] && !r.actor) return;
     const s = !r.read_at ? secs[0][1] : new Date(r.created_at).getTime() > week ? secs[1][1] : secs[2][1];
     // 21²s group by your post (the one they were made with); the notification itself points at the 21²
-    const key = ACT_GROUP[r.type] ? r.type + ":" + (r.type === "sq" && r.post && r.post.sq_of ? "o" + r.post.sq_of : r.post_id || "") : "id:" + r.id;
+    const key = ACT_GROUP[r.type] ? r.type + ":" + (r.type === "sq" && r.post && r.post.sq_of ? "o" + r.post.sq_of : r.daily_id ? "d" + r.daily_id : r.post_id || "") : "id:" + r.id;
     let g = s.find(x => x.key === key);
-    if (!g){ g = { key, type: r.type, post_id: r.post_id, comment_id: r.comment_id, post: r.post, comment: r.comment, created_at: r.created_at, actors: [], ids: [] }; s.push(g); }
+    if (!g){ g = { key, type: r.type, post_id: r.post_id, comment_id: r.comment_id, post: r.post, comment: r.comment, daily: r.daily, created_at: r.created_at, actors: [], ids: [] }; s.push(g); }
     g.ids.push(r.id);
     if (r.actor && !g.actors.some(a => a.id === r.actor.id)) g.actors.push(r.actor);
   });
@@ -98,7 +101,9 @@ function followBackBtn(u){
 }
 function actRow(g, fresh){
   const li = el("li"); if (fresh) li.className = "new";
-  const main = btn("act-main", "", e => { const n = e.target.closest && e.target.closest("[data-u]"); go(n ? "u/" + n.dataset.u : actTarget(g)); });
+  const main = btn("act-main", "", e => { const n = e.target.closest && e.target.closest("[data-u]");
+    if (!n && g.daily) return dvOpen([{ id: me.id, username: me.username, avatar: me.avatar, member_no: me.member_no, name_style: me.name_style }], 0, new Date(g.daily.expires_at) > new Date() ? {} : { archive: true });
+    go(n ? "u/" + n.dataset.u : actTarget(g)); });
   const avs = el("span", "act-avs" + (g.actors.length > 1 ? " two" : ""));
   if (g.actors.length) g.actors.slice(0, 2).forEach((u, i) => avs.appendChild(avatarEl(u, g.actors.length > 1 ? 30 : 44)));
   else { const l = el("span", "av act-21", "21"); l.setAttribute("aria-hidden", "true"); avs.appendChild(l); }
@@ -118,6 +123,7 @@ function actRow(g, fresh){
     main.appendChild(two);
   }
   else if (g.post){ const im = el("img", "act-thumb"); im.src = MEDIA + (g.post.poster || g.post.path); im.alt = ""; im.loading = "lazy"; main.appendChild(im); }
+  else if (g.daily){ const im = el("img", "act-thumb act-dthumb"); im.src = MEDIA + g.daily.poster; im.alt = ""; im.loading = "lazy"; main.appendChild(im); }
   main.setAttribute("aria-label", (fresh ? "New. " : "") + say + " " + agoLong(g.created_at) + ".");
   if (avB) li.appendChild(avB);
   li.appendChild(main);

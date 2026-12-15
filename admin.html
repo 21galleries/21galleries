@@ -455,7 +455,7 @@ async function loadCam(){
     c.appendChild(row); grid.appendChild(c);
   });
   box.appendChild(grid);
-  if (camFilter === "reported"){ camProfiles(box, d.profiles || []); camMessages(box, d.messages || []); }
+  if (camFilter === "reported"){ camDailies(box, d.dailies || []); camProfiles(box, d.profiles || []); camMessages(box, d.messages || []); }
   const coms = d.comments || [];
   if (coms.length){
     const h = el("h3", "", "Hidden comments (reported twice)"); h.style.cssText = "font-family:var(--ui);font-size:.8rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin:1.4rem 0 .6rem"; box.appendChild(h);
@@ -501,6 +501,29 @@ function camProfiles(box, list){
     row.appendChild(u.banned ? camBtn("Unban @" + u.username, "", { action: "cam_ban", user_id: u.id, banned: false })
       : camBtn("Ban @" + u.username, "no", { action: "cam_ban", user_id: u.id, banned: true }, "Ban @" + u.username + "? All their posts come down and they can't post or comment."));
     row.appendChild(camBtn("Clear reports", "ok", { action: "cam_profile", user_id: u.id, filter: "dismiss" }, "Clear the reports on @" + u.username + "? Their profile stays as it is."));
+    c.appendChild(row); grid.appendChild(c);
+  });
+  box.appendChild(grid);
+}
+/* Reported Dailies: live or archived. Hidden ones (3 reports, or hidden here) only their owner can still see. */
+function camDailies(box, list){
+  camHead(box, "Reported Dailies");
+  if (!list.length){ box.appendChild(el("p", "empty", "No Dailies reported.")); return; }
+  const grid = el("div", "campics");
+  list.forEach(dl => {
+    const u = dl.cam_profiles || { username: "?" }, c = el("div", "card");
+    c.appendChild(camLoop(dl));
+    const a = el("a", "", "@" + u.username); a.href = "cam/#u/" + u.username; a.target = "_blank"; a.rel = "noopener";
+    const live = new Date(dl.expires_at) > new Date();
+    const meta = el("p", "meta cwho"); meta.append(camAv(u), ...camWithNo(a, u)); c.appendChild(meta);
+    c.appendChild(el("p", "meta", "Daily · " + when(dl.created_at) + " · " + (live ? "live until " + when(dl.expires_at) : "in their archive") + (u.banned ? " · banned" : "")));
+    const r = dl.reasons || [];
+    c.appendChild(el("p", "flag", (dl.hidden ? "Hidden · " : "") + (dl.report_count || 0) + " report" + (dl.report_count === 1 ? "" : "s") + (r.length ? ": " + [...new Set(r)].join(", ") : "")));
+    const row = el("div", "row");
+    row.append(dl.hidden ? camBtn("Put back up", "ok", { action: "cam_daily", daily_id: dl.id, filter: "show" }, "Put this Daily back up? Its reports are cleared.") : camBtn("Hide", "", { action: "cam_daily", daily_id: dl.id, filter: "hide" }),
+      camBtn("Delete", "no", { action: "cam_daily", daily_id: dl.id, filter: "delete" }, "Delete this Daily for good? Its images and video file are removed too."),
+      u.banned ? camBtn("Unban @" + u.username, "", { action: "cam_ban", user_id: dl.user_id, banned: false })
+               : camBtn("Ban @" + u.username, "no", { action: "cam_ban", user_id: dl.user_id, banned: true }, "Ban @" + u.username + "? All their posts and Dailies come down and they can't post or comment."));
     c.appendChild(row); grid.appendChild(c);
   });
   box.appendChild(grid);
