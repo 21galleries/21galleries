@@ -1,9 +1,8 @@
-/* Inter (SIL Open Font License, see fonts/OFL.txt), served from this site */
-@font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url("../fonts/inter-latin.woff2") format("woff2")}
+/* Fonts and colours come from tokens.css; theme.css (loaded last) applies the design system. */
 :root{
-  --bg:#000;--fg:#fff;--g1:#9b9b9b;--line:#262626;--line2:#404040;
-  --nav:72px;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px);
-  --f:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --bg:var(--c-bg);--fg:var(--c-fg);--g1:var(--c-fg2);--line:var(--c-line);--line2:var(--c-line2);
+  --nav:80px;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px);
+  --f:var(--f-text);
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}

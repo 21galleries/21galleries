@@ -1,0 +1,49 @@
+/* 21 Cam design tokens. Every colour, font, size, radius and timing the interface uses lives here.
+   Fonts (SIL Open Font License, see fonts/OFL-*.txt), Latin subsets, served from this site:
+   Doto (dot-matrix display), Space Grotesk (text), Space Mono (small labels).
+   Doto and Space Mono are trimmed to ASCII plus · × … – — quotes • ° ² (they only show numbers and labels). */
+@font-face{font-family:"Doto";font-style:normal;font-weight:100 900;font-display:swap;src:url("../fonts/doto-latin.woff2") format("woff2")}
+@font-face{font-family:"Space Grotesk";font-style:normal;font-weight:300 700;font-display:swap;src:url("../fonts/space-grotesk-latin.woff2") format("woff2")}
+/* Inter stays declared only for text drawn into canvases (not preloaded, loads only if used) */
+@font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url("../fonts/inter-latin.woff2") format("woff2")}
+@font-face{font-family:"Space Mono";font-style:normal;font-weight:400;font-display:swap;src:url("../fonts/space-mono-400-latin.woff2") format("woff2")}
+
+:root{
+  /* colour: black and white, one red */
+  --c-bg:#000;
+  --c-s1:#0E0E0E;          /* modules, cards, sheets */
+  --c-s2:#161616;          /* raised controls inside a module */
+  --c-line:#262626;        /* hairlines */
+  --c-line2:#383838;       /* outlines of controls */
+  --c-fg:#F2F2F2;          /* text */
+  --c-fg2:#8C8C8C;         /* secondary text (6.2:1 on black, 5.4:1 on #161616) */
+  --c-off:#4A4A4A;         /* disabled */
+  --c-red:#E02C26;         /* the one accent (signal red): shutter, REC, unread, on, streak, destructive; white text on it is 4.6:1 */
+  --c-red-ink:#FF5A52;     /* red as text on black, a touch lighter for contrast (5.9:1) */
+
+  /* type */
+  --f-text:"Space Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --f-dot:"Doto","Space Mono",ui-monospace,monospace;
+  --f-mono:"Space Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  --t-12:12px;--t-14:14px;--t-16:16px;--t-20:20px;--t-28:28px;--t-40:40px;
+  --lh-tight:1.15;--lh-text:1.45;
+  --track-mono:.12em;
+
+  /* space: an 8px grid */
+  --s-1:4px;--s-2:8px;--s-3:12px;--s-4:16px;--s-5:24px;--s-6:32px;--s-7:48px;
+
+  /* shape */
+  --r-module:22px;         /* cards, sheets */
+  --r-inner:16px;          /* media inside a card, tiles */
+  --r-field:14px;          /* inputs */
+  --r-pill:999px;
+
+  /* motion: crisp and mechanical */
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --ease-settle:cubic-bezier(.22,1.12,.36,1);
+  --d-press:110ms;--d-screen:200ms;--d-sheet:220ms;
+
+  /* the dot grid texture */
+  --dots:radial-gradient(circle at 1px 1px,rgba(242,242,242,.09) 1px,transparent 1.4px) 0 0/12px 12px;
+}
+@media (prefers-reduced-motion:reduce){ :root{--d-press:0ms;--d-screen:0ms;--d-sheet:0ms} }

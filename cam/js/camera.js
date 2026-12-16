@@ -158,7 +158,7 @@ async function shoot(){
   }
   c3.hidden = true; announce(run.long ? "Shooting " + N + " photos over " + fmtDur(iv * N) + ". Keep the phone still." : "Shooting");
   if (run.long) wakeOn();
-  const counter = $("counter"); counter.hidden = false; counter.textContent = "00 / " + N;
+  const counter = $("counter"); counter.hidden = false; counter.textContent = "00 / " + N; $("startBtn").style.setProperty("--shot", "0");
   const frames = [], mirror = cam.facing === "user"; let t0 = performance.now() + 10;
   for (let i = 0; i < N; i++){
     await waitUntil(t0 + i * iv, run);
@@ -167,7 +167,7 @@ async function shoot(){
     if (i === 0){ sndStart(); shotFirst(); }
     const vw = video.videoWidth, vh = video.videoHeight, c = canvas(W, H); drawCover(c.getContext("2d"), video, vw, vh, mirror);
     frames.push({ c, when: new Date(), faces: undefined, at: performance.now(), hi: grabHi(video, vw, vh, mirror) });
-    counter.textContent = pad(i + 1) + " / " + N;
+    counter.textContent = pad(i + 1) + " / " + N; $("startBtn").style.setProperty("--shot", String((i + 1) / N));
     if (run.long) shotUI(true, (i + 1) / N);
     const f = $("flash"); f.classList.remove("go"); void f.offsetWidth; f.classList.add("go");
     if (navigator.vibrate) try { navigator.vibrate(8); } catch (_){}
