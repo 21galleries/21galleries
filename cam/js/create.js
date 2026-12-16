@@ -237,7 +237,7 @@ function edReset(raw, o){
   ED.items = raw.map((f, i) => ({ id: ++edSeq, f, f2: o.f2 ? o.f2[i] : null, hold: 1, sub: 0 }));
   ED.layout = o.f2 ? "split" : (o.layout && o.layout !== "split" ? o.layout : "single");
   ED.mode = o.mode || null; ED.interval = o.interval || null; ED.sel = -1; ED.collabs = []; ED.pass = !!o.pass;
-  ED.sq = !!(o.sq && SQ); ED.allowSq = true;   // a 21²: your frames pair with theirs one for one
+  ED.sq = !!(o.sq && SQ); ED.allowSq = true; ED.shot = o.shot || null;   // a 21²: your frames pair with theirs one for one
   ED.title = { at: "", text: "", hold: 2 }; ED.subs = [{ id: 1, text: "" }]; ED.date = "";
 }
 const titleCount = () => ED.title.at === "both" ? 2 : ED.title.at ? 1 : 0;
@@ -251,11 +251,13 @@ function edBuild(){
   const title = () => ({ title: true, c: null, faces: [], hearts: [], when: its[0] ? its[0].f.when : new Date(), hold: ED.title.hold });
   if (ED.title.at === "first" || ED.title.at === "both") out.push(title());
   its.forEach((it, i) => {
+    if (ED.shot) out.push(...shotCards(i));
     let c = it.f.c, base = it.f;
     if (lay !== "single"){ c = canvas(W, H); base = null;
       composeTo(c.getContext("2d"), lay, k => lay === "split" ? (k === 0 ? it.f.c : (it.f2 || it.f).c) : its[cellIndex(i, k, n)].f.c); }
     out.push({ c, base, item: it, at: it.f.at, when: it.f.when, faces: base ? base.faces : undefined, hold: it.hold });
   });
+  if (ED.shot) out.push(...shotCards(n));
   if (ED.title.at === "last" || ED.title.at === "both") out.push(title());
   rv.frames = out; rv.mean = null; rv.faceJob = null; rv.dirty = true;
   rv.timing = ED.sq && SQ ? SQ.timing : out.some(f => f.hold > 1) ? out.map(f => f.hold) : null;   // a 21² keeps their timing
@@ -272,7 +274,7 @@ function burnFor(f){
 }
 /* Draw output frame i (a photo through the filter, or a title card) */
 function drawOut(ctx, i, f, st, dx, dy){
-  if (f.title){ ctx.save(); ctx.translate(dx || 0, dy || 0); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip(); titleCard(ctx, titleText()); ctx.restore();
+  if (f.title){ ctx.save(); ctx.translate(dx || 0, dy || 0); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip(); titleCard(ctx, f.text || titleText()); ctx.restore();
     if (ED.border && ED.border !== "none" && !ED.sq) drawBorder(ctx, ED.border, i + 1, dx, dy); return; }
   render(ctx, f.c, st, frameOpts(i, f, st), dx, dy);
   if (ED.border && ED.border !== "none" && !ED.sq) drawBorder(ctx, ED.border, i + 1, dx, dy);
@@ -652,7 +654,7 @@ async function makeOriginals(frames, st, base, note){
       for (let j = 0; j < cnt; j++){
         const i = pg * per + j, f = frames[i], dx = (j % 3) * w, dy = Math.floor(j / 3) * h;
         note && note(i + 1, n);
-        if (f.title){ px.save(); px.translate(dx, dy); px.scale(s, s); titleCard(px, titleText()); px.restore(); continue; }
+        if (f.title){ px.save(); px.translate(dx, dy); px.scale(s, s); titleCard(px, f.text || titleText()); px.restore(); continue; }
         const it = f.item, idx = ED.items.indexOf(it); let srcImg, open = [];
         if (ED.layout === "single"){ srcImg = await bmp(it.f); open.push(srcImg); }
         else {

@@ -149,7 +149,7 @@ async function shoot(){
   $("camOpts").hidden = true; $("camAdj").hidden = true; syncAdjChips(); syncOptsBtn();
   flashOn();   // on from the countdown, so the camera's exposure settles before the first photo
   $("camLooks").inert = true; $("camSub").inert = true;
-  const quit = msg => { cam.busy = false; cam.run = null; wakeOff(); resetCamUI(); $("startBtn").disabled = false; if (msg){ announce(msg); toast(msg); } };
+  const quit = msg => { sndCancel(); cam.busy = false; cam.run = null; wakeOff(); resetCamUI(); $("startBtn").disabled = false; if (msg){ announce(msg); toast(msg); } };
   const c3 = $("count3"); c3.hidden = false;
   if (run.long) shotUI(true, 0);   // Cancel works from the countdown on
   for (const n of [3, 2, 1]){
@@ -164,12 +164,24 @@ async function shoot(){
     await waitUntil(t0 + i * iv, run);
     if ($("cam").hidden) return quit("");
     if (run.cancel) return quit(run.why || "Cancelled. Nothing was kept.");
+    if (i === 0){ sndStart(); shotFirst(); }
     const vw = video.videoWidth, vh = video.videoHeight, c = canvas(W, H); drawCover(c.getContext("2d"), video, vw, vh, mirror);
     frames.push({ c, when: new Date(), faces: undefined, at: performance.now(), hi: grabHi(video, vw, vh, mirror) });
     counter.textContent = pad(i + 1) + " / " + N;
     if (run.long) shotUI(true, (i + 1) / N);
     const f = $("flash"); f.classList.remove("go"); void f.offsetWidth; f.classList.add("go");
     if (navigator.vibrate) try { navigator.vibrate(8); } catch (_){}
+    if (shotBreak(i)){   // a shot list: wait for the next shot, count down again, then go on
+      flashOff(); counter.hidden = true;
+      if (!(await shotPause(run, i))) return quit($("cam").hidden ? "" : run.why || "Cancelled. Nothing was kept.");
+      counter.hidden = false; flashOn();
+      for (const n of [3, 2, 1]){
+        c3.hidden = false; c3.textContent = n; announce(String(n)); await waitUntil(performance.now() + 650, run);
+        if ($("cam").hidden) return quit(""); if (run.cancel) return quit(run.why || "Cancelled. Nothing was kept.");
+      }
+      c3.hidden = true;
+      t0 = performance.now() + 10 - (i + 1) * iv;
+    }
     if (pass && i === half - 1){   // pass the camera: wait for the other person, count down again, then shoot the rest
       flashOff(); counter.hidden = true;
       if (!(await passPause(run))) return quit($("cam").hidden ? "" : run.why || "Cancelled. Nothing was kept.");
@@ -182,7 +194,8 @@ async function shoot(){
       t0 = performance.now() + 10 - (i + 1) * iv;
     }
   }
-  flashOff(); wakeOff(); cam.run = null; shotUI(false);
+  flashOff(); wakeOff(); cam.run = null; shotUI(false); $("camHint").hidden = true;
+  await sndStop();
   if (AVCAM){ announce("Done. Now line up your profile picture."); await sleep(150); return avCamDone(frames); }   // profile-picture mode
   if (split && !take2){
     cam.take1 = frames; cam.busy = false; resetCamUI(); $("startBtn").disabled = false;
@@ -194,7 +207,7 @@ async function shoot(){
   await sleep(150);
   const t1 = take2 ? cam.take1 : null; cam.take1 = null; cam.busy = false; closeCam();
   if (t1) openReview(t1, { f2: frames, mode: "auto", interval: iv, pass: SH.pass });
-  else openReview(frames, { layout: SH.layout, mode: "auto", interval: iv, pass: SH.pass });
+  else openReview(frames, { layout: SH.layout, mode: "auto", interval: iv, pass: SH.pass, shot: shotActive() ? SHL.list : null });
 }
 
 /* Photos from the library (also used when the camera is off) */
@@ -236,10 +249,11 @@ const rv = { frames: null, timing: null, raf: 0, start: 0, last: -1, dirty: true
 /* frames: the photos as shot. o: { layout, f2 (take two of a split), mode, interval } */
 function openReview(frames, o){
   rv.start = performance.now(); rv.last = -1; rv.dirty = true; rv.bandY = .5; rv.mean = null; rv.faceJob = null;
+  if (!o || o.mode !== "auto") sndDiscard();   // sound comes only from shooting with the microphone on
   A.sheet = null; A.sheetKey = ""; A.clip = null; A.clipKey = ""; A.gen++;
   $("review").querySelector(".rv-panel").inert = false;
   if (o && o.sq && SQ){ P.fps = SQ.fps; P.bounce = SQ.bounce; }
-  edReset(frames, o); moreReset(); edBuild(); loadMyPresets(); fillWith(); remixUI(); promptReviewUI(); sqReviewUI();
+  edReset(frames, o); moreReset(); edBuild(); loadMyPresets(); fillWith(); remixUI(); promptReviewUI(); sqReviewUI(); shotReviewUI(); sndReviewUI(); premUI();
   $("review").hidden = false; document.documentElement.classList.add("locked"); $("review").scrollTop = 0;
   $("rvErr").textContent = ""; status("");
   refreshChips(); fillPlayback(); faceHint();
@@ -321,7 +335,7 @@ async function makeAssets(){
   const frames = rv.frames, timing = rv.timing, gen = A.gen, ver = A.ver; if (!frames) throw new Error("stale");
   const n = frames.length;
   const alive = () => gen === A.gen && ver === A.ver;
-  const st = Object.assign({}, S), fps = P.fps, bounce = P.bounce, once = !!P.once, key = keyOf(st), ck = key + "|" + fps + "|" + bounce + "|" + once;
+  const st = Object.assign({}, S), fps = P.fps, bounce = P.bounce, once = !!P.once, key = keyOf(st), ck = key + "|" + fps + "|" + bounce + "|" + once + "|" + sndKey();
   await fontsReady; await loadLut(lutId(st));
   if (A.sheetKey !== key){
     // Heart Eyes waits for the faces; the other looks wait a few seconds at most (they use faces only for framing)
@@ -367,11 +381,16 @@ async function recordClip(sheet, fps, bounce, alive, n, timing, drawFn, once){
   let stream = recCanvas.captureStream(0), track = stream.getVideoTracks()[0];
   const manual = !!(track && track.requestFrame);
   if (!manual){ stream.getTracks().forEach(x => x.stop()); stream = recCanvas.captureStream(30); track = stream.getVideoTracks()[0]; }
-  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6000000 });
+  const au = !$("review").hidden ? sndForClip(order.length * hold, s.length * hold) : null;   // the sound, looping with the photos
+  if (au) stream.addTrack(au.track);
+  let rec;
+  try { rec = new MediaRecorder(stream, au ? { mimeType: mime.split(";")[0], videoBitsPerSecond: 6000000, audioBitsPerSecond: 96000 } : { mimeType: mime, videoBitsPerSecond: 6000000 }); }
+  catch (_){ if (!au) throw new Error("This browser can't make videos."); au.done(); stream.removeTrack(au.track); rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6000000 }); }
   const chunks = []; rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
   const stopped = new Promise(r => { rec.onstop = r; });
   rec.start();
   const t0 = performance.now() + 60;
+  if (au) au.go(t0);
   let cut = false;
   for (let k = 0; k < order.length && !cut; k++){
     for (let j = 0; j < per; j++){
@@ -381,7 +400,7 @@ async function recordClip(sheet, fps, bounce, alive, n, timing, drawFn, once){
     }
   }
   if (!cut){ await until(t0 + order.length * hold); draw(order[order.length - 1]); if (manual) track.requestFrame(); await sleep(60); }
-  rec.stop(); await stopped; stream.getTracks().forEach(x => x.stop());
+  rec.stop(); await stopped; stream.getTracks().forEach(x => x.stop()); if (au) au.done();
   if (cut) throw new Error("stale");
   const type = mime.split(";")[0];
   return { blob: new Blob(chunks, { type }), type, ext: type === "video/mp4" ? "mp4" : "webm" };
@@ -412,8 +431,9 @@ async function postLoop(){
   const b = $("rvPost"); if (b.disabled) return;
   $("rvErr").textContent = "";
   if (!(await needMe("Sign up to post."))) return;
-  busy(b, "Posting…");
-  const uploaded = [], panel = $("review").querySelector(".rv-panel"); let orig = null;
+  const pe = premCheck(); if (pe){ $("rvErr").textContent = pe; return; }
+  busy(b, premAt() ? "Scheduling…" : "Posting…");
+  const uploaded = [], panel = $("review").querySelector(".rv-panel"), bucket = premBucket(), prem = !!premAt(); let orig = null;
   panel.inert = true;   // nothing changes while it's being posted
   try {
     const a = await freshAssets();
@@ -423,10 +443,11 @@ async function postLoop(){
     const base = me.id + "/" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const files = [[base + "-sheet.jpg", sheetBlob, "image/jpeg"], [base + "-cover.jpg", coverBlob, "image/jpeg"], [base + "-clip." + a.clip.ext, a.clip.blob, a.clip.type]];
     for (const [path, blob, type] of files){
-      const { error } = await sb.storage.from("cam").upload(path, blob, { contentType: type, cacheControl: "31536000", upsert: false });
+      const { error } = await sb.storage.from(bucket).upload(path, blob, { contentType: type, cacheControl: "31536000", upsert: false });
       if (error) throw new Error(/size|large/i.test(error.message) ? "That post is too big to upload." : "Upload failed: " + error.message);
       uploaded.push(path);
     }
+    const sndCols = await sndUpload(base, prem ? "cam-premiere" : null), premCols = await premRow(base, cover);
     status("Saving the full-size copy…");
     orig = await makeOriginals(a.frames, a.st, base, (i, n) => status("Saving the full-size copy… " + i + " / " + n)).catch(() => null);
     status("");
@@ -435,7 +456,7 @@ async function postLoop(){
       user_id: me.id, kind: "loop", path: files[0][0], poster: files[1][0], clip: files[2][0], width: W, height: H,
       caption: $("rvCapIn").value.trim().slice(0, 220), look: a.st.look, grade: subOf(a.st),
       frames: a.n, fps: a.fps, bounce: a.bounce, timing: a.timing, adjust: adjClean(a.st.adj), preset_id: cp ? cp.id : null,
-      layout: ED.layout, mode: ED.mode, interval_ms: ED.mode === "auto" && ED.interval ? ED.interval : null, orig, remix_of: REMIX && !ED.sq ? REMIX.id : null, prompt_id: promptEntryId(),
+      layout: ED.layout, mode: ED.mode, interval_ms: ED.mode === "auto" && ED.interval ? ED.interval : null, orig, remix_of: REMIX && !ED.sq ? REMIX.id : null, prompt_id: promptEntryId(), shot_list_id: shotEntryId(), ...sndCols, ...premCols,
       ...(ED.sq && SQ ? { sq_of: SQ.p.id, sq_layout: SQ.layout, sq_pip: SQ.layout === "pip" ? SQ.pip : null } : { allow_sq: ED.allowSq !== false }),
       ...more
     }).select("id").single();
@@ -443,6 +464,7 @@ async function postLoop(){
     if (REMIX) hit("cam_remix", "posted");
     if (ED.sq && SQ){ hit("cam_sq_post", SQ.layout); sqStop(true); }
     if (promptEntryId()){ hit("cam_prompt_join", "entry"); PR.cur = undefined; }
+    if (shotEntryId()){ hit("cam_shotlist_post", String(ED.shot.id)); SHL.list = null; ED.shot = null; }
     if (made){ await tagAfterPost(made.id); await tagsAfterPost(made.id); }
     REMIX = null;
     hit("cam_post", a.st.look);
@@ -451,12 +473,13 @@ async function postLoop(){
     if (ED.layout !== "single") hit("cam_layout", ED.layout);
     const dest = rvDest(); let both = dest === "both";
     if (both) await dailyFromAssets(a).catch(e => { both = false; toast("Posted, but couldn't add it to your Dailies. " + (e.message || "")); });
-    busy(b); closeReview(); DAILY.cam = false; if (both) toast("Posted and added to your Dailies"); else if (dest !== "both") toast("Posted");
+    busy(b); closeReview(); DAILY.cam = false; if (prem) premPosted(); else if (both) toast("Posted and added to your Dailies"); else if (dest !== "both") toast("Posted");
     if (a.n >= 7 && typeof streakAfterPost === "function") streakAfterPost();
     go("feed");
   } catch (e){
     status(""); panel.inert = false;
-    if (uploaded.length) sb.storage.from("cam").remove(uploaded);
+    if (uploaded.length) sb.storage.from(bucket).remove(uploaded);
+    sndDrop(); premDrop();
     if (orig) sb.storage.from("cam-originals").remove([...Array(orig.pages).keys()].map(k => orig.base + "-orig-" + k + ".jpg"));
     if (e.message !== "stale") $("rvErr").textContent = e.message || "Couldn't post it.";
     busy(b);

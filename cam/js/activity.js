@@ -7,13 +7,14 @@
    never from blocked or banned accounts. This page reads them, groups them, and marks them read.
    Push notifications can plug in later: they would be sent for the same cam_notifications rows.
    =================================================================== */
-const ACT_COLS = "id, type, n, created_at, read_at, post_id, comment_id, daily_id, daily:cam_dailies!cam_notifications_daily_id_fkey(id, poster, expires_at), "
+const ACT_COLS = "id, type, n, created_at, read_at, post_id, comment_id, daily_id, set_id, set:cam_sets!cam_notifications_set_id_fkey(id, name), daily:cam_dailies!cam_notifications_daily_id_fkey(id, poster, expires_at), "
   + "actor:cam_profiles!cam_notifications_actor_id_fkey(id, username, avatar, member_no, name_style), "
   + "post:cam_posts!cam_notifications_post_id_fkey(id, poster, path, kind, user_id, look, grade, sq_of, sq:sq_of(id, poster, path)), "
   + "comment:cam_comments!cam_notifications_comment_id_fkey(id, body)";
-const ACT_GROUP = { like: 1, repost: 1, remix: 1, sq: 1, daily_like: 1 };    // these stack: "@a, @b and 12 others liked your post" (follows stay one a row, each with Follow back)
+const ACT_GROUP = { like: 1, repost: 1, remix: 1, sq: 1, daily_like: 1, set_added: 1 };    // these stack: "@a, @b and 12 others liked your post" (follows stay one a row, each with Follow back)
 const ACT_NEEDS_DAILY = { daily_like: 1 };
-const ACT_NEEDS_POST = { tag: 1, top_today: 1, sq: 1, like: 1, comment: 1, reply: 1, repost: 1, remix: 1, collab_invite: 1, collab_accepted: 1, picked: 1, prompt_winner: 1, print: 1 };
+const ACT_NEEDS_POST = { tag: 1, top_today: 1, sq: 1, like: 1, comment: 1, reply: 1, repost: 1, remix: 1, collab_invite: 1, collab_accepted: 1, picked: 1, prompt_winner: 1, print: 1, premiere: 1, shot_pick: 1 };
+const ACT_NEEDS_SET = { set_invite: 1, set_added: 1 };
 let actUnread = 0, actView = null, actTmr = 0;
 
 function actBadge(){
@@ -66,10 +67,13 @@ function actWhat(g){
     case "tag": return "tagged you in a post.";
     case "collab_invite": return "wants to add you as a collaborator.";
     case "collab_accepted": return "accepted your collab.";
+    case "set_invite": return "invited you to " + (g.set ? g.set.name : "a set") + ".";
+    case "set_added": return "added to " + (g.set ? g.set.name : "a set") + ".";
+    case "premiere": return "premiered a new post. It's out now.";
     default: return "";
   }
 }
-const ACT_SOLO = { top_today: "Your post was Top today on 21 Cam.", picked: "21 picked your post for this week's prompt.", prompt_winner: "Your post won this week's prompt.", print: "Your print is on its way.", streak: 1, streak_reminder: 1, first21: 1 };
+const ACT_SOLO = { top_today: "Your post was Top today on 21 Cam.", picked: "21 picked your post for this week's prompt.", prompt_winner: "Your post won this week's prompt.", print: "Your print is on its way.", shot_pick: "21 picked your shot list entry.", streak: 1, streak_reminder: 1, first21: 1 };
 /* notifications from 21 Cam itself; streaks carry their number in n */
 function actSolo(g){
   const n = g.n || 0;
@@ -83,6 +87,7 @@ function actTarget(g){
   if (g.type === "streak_reminder") return "camera";
   if (g.type === "first21") return "race";
   if (g.type === "follow") return "u/" + g.actors[0].username;
+  if (g.set_id && (g.type === "set_invite" || g.type === "set_added")) return "s/" + g.set_id;
   if (g.comment_id && g.post_id) return "p/" + g.post_id + "/c/" + g.comment_id;
   if (g.post_id) return "p/" + g.post_id;
   return g.actors[0] ? "u/" + g.actors[0].username : "activity";
@@ -94,12 +99,13 @@ function actGroups(rows){
   rows.forEach(r => {
     if (ACT_NEEDS_POST[r.type] && !r.post) return;                 // the post is gone or hidden from you
     if (ACT_NEEDS_DAILY[r.type] && !r.daily) return;               // the Daily was deleted
+    if (ACT_NEEDS_SET[r.type] && !r.set) return;                   // the set is gone
     if (!ACT_SOLO[r.type] && !r.actor) return;
     const s = !r.read_at ? secs[0][1] : new Date(r.created_at).getTime() > week ? secs[1][1] : secs[2][1];
     // 21²s group by your post (the one they were made with); the notification itself points at the 21²
-    const key = ACT_GROUP[r.type] ? r.type + ":" + (r.type === "sq" && r.post && r.post.sq_of ? "o" + r.post.sq_of : r.daily_id ? "d" + r.daily_id : r.post_id || "") : "id:" + r.id;
+    const key = ACT_GROUP[r.type] ? r.type + ":" + (r.type === "sq" && r.post && r.post.sq_of ? "o" + r.post.sq_of : r.type === "set_added" ? "s" + r.set_id : r.daily_id ? "d" + r.daily_id : r.post_id || "") : "id:" + r.id;
     let g = s.find(x => x.key === key);
-    if (!g){ g = { key, type: r.type, post_id: r.post_id, comment_id: r.comment_id, post: r.post, comment: r.comment, daily: r.daily, n: r.n, created_at: r.created_at, actors: [], ids: [] }; s.push(g); }
+    if (!g){ g = { key, type: r.type, set_id: r.set_id, set: r.set, post_id: r.post_id, comment_id: r.comment_id, post: r.post, comment: r.comment, daily: r.daily, n: r.n, created_at: r.created_at, actors: [], ids: [] }; s.push(g); }
     g.ids.push(r.id);
     if (r.actor && !g.actors.some(a => a.id === r.actor.id)) g.actors.push(r.actor);
   });
@@ -144,6 +150,17 @@ function actRow(g, fresh){
     const done = t => { r.replaceChildren(el("span", "act-said", t)); };
     r.append(btn("btn fbtn", "Decline", () => answerInvite(g.post_id, "declined", () => done("Declined")), "Decline " + who + "'s invite"),
              btn("btn fbtn solid", "Accept", () => answerInvite(g.post_id, "accepted", () => done("Accepted")), "Accept " + who + "'s invite: the post shows on your profile too"));
+    li.classList.add("has-yn"); li.appendChild(r);
+  }
+  if (g.type === "set_invite" && g.set && g.actors.length === 1){
+    const who = "@" + g.actors[0].username, r = el("div", "act-yn");
+    const answer = async yes => {
+      const { error } = await sb.rpc("cam_set_answer", { p_set: g.set_id, p_accept: yes });
+      if (error){ toast(setFriendly(error, "Couldn't do that. Try again.")); return; }
+      r.replaceChildren(el("span", "act-said", yes ? "Joined" : "Declined")); announce(yes ? "You joined " + g.set.name : "Declined");
+    };
+    r.append(btn("btn fbtn", "Decline", () => answer(false), "Decline " + who + "'s invite to " + g.set.name),
+             btn("btn fbtn solid", "Accept", () => answer(true), "Accept " + who + "'s invite to " + g.set.name));
     li.classList.add("has-yn"); li.appendChild(r);
   }
   if (g.type === "prompt_winner" && g.post_id && me && g.post && g.post.user_id === me.id){ const r = el("div", "act-yn"); li.classList.add("has-yn"); li.appendChild(r); claimButton(g.post_id, r); }

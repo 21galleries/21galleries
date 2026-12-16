@@ -190,7 +190,7 @@ function makeLoop(p, label, auto){
    Feed, posts, comments, profiles
    =================================================================== */
 const PAGE = 8;
-const COLS = "id, kind, path, poster, clip, width, height, caption, look, grade, frames, fps, bounce, timing, adjust, layout, mode, interval_ms, like_count, comment_count, repost_count, remix_of, remix_off, remix_count, prompt_id, created_at, user_id, sq_of, sq_layout, sq_pip, sq_count, sq_lost, allow_sq, cover_frame, playback, border, location, comments_off, hide_likes, alt_text, cam_profiles!cam_posts_user_id_fkey(username, avatar, member_no, name_style, avatar_frames, avatar_fps, avatar_bounce, avatar_sprite, avatar_sprite_sm, remix_off, sq_policy), tags:cam_post_tags!cam_post_tags_post_id_fkey(user_id, who:cam_profiles!cam_post_tags_user_id_fkey(username, avatar, member_no, name_style)), sq:sq_of(id, path, poster, frames, user_id, cam_profiles!cam_posts_user_id_fkey(username, name_style)), pick:cam_picks!cam_picks_post_id_fkey(created_at), prompt:cam_prompts!cam_posts_prompt_id_fkey(id, title, winner_post_id), src:remix_of(id, cam_profiles!cam_posts_user_id_fkey(username, name_style)), collabs:cam_collabs!cam_collabs_post_id_fkey(user_id, status, who:cam_profiles!cam_collabs_user_id_fkey(username, avatar, member_no, name_style)), preset:cam_presets!cam_posts_preset_id_fkey(id, name, user_id, look, grade, settings, owner:cam_profiles!cam_presets_user_id_fkey(username))";
+const COLS = "id, kind, path, poster, clip, width, height, caption, look, grade, frames, fps, bounce, timing, adjust, layout, mode, interval_ms, like_count, comment_count, repost_count, remix_of, remix_off, remix_count, prompt_id, created_at, user_id, sq_of, sq_layout, sq_pip, sq_count, sq_lost, allow_sq, cover_frame, playback, border, location, comments_off, hide_likes, alt_text, live, premiere_at, shot_list_id, sound, sound_ms, sound_start_ms, sound_vol, sq_sound, shot:cam_shot_lists!cam_posts_shot_list_id_fkey(id, title), cam_profiles!cam_posts_user_id_fkey(username, avatar, member_no, name_style, avatar_frames, avatar_fps, avatar_bounce, avatar_sprite, avatar_sprite_sm, remix_off, sq_policy), tags:cam_post_tags!cam_post_tags_post_id_fkey(user_id, who:cam_profiles!cam_post_tags_user_id_fkey(username, avatar, member_no, name_style)), sq:sq_of(id, path, poster, frames, user_id, sound, sound_ms, sound_start_ms, sound_vol, cam_profiles!cam_posts_user_id_fkey(username, name_style)), pick:cam_picks!cam_picks_post_id_fkey(created_at), prompt:cam_prompts!cam_posts_prompt_id_fkey(id, title, winner_post_id), src:remix_of(id, cam_profiles!cam_posts_user_id_fkey(username, name_style)), collabs:cam_collabs!cam_collabs_post_id_fkey(user_id, status, who:cam_profiles!cam_collabs_user_id_fkey(username, avatar, member_no, name_style)), preset:cam_presets!cam_posts_preset_id_fkey(id, name, user_id, look, grade, settings, owner:cam_profiles!cam_presets_user_id_fkey(username))";
 const liked = new Set();
 
 const reposted = new Set();
@@ -213,6 +213,7 @@ async function toggleRepost(p, b, cnt){
   }
 }
 function postCard(p, single){
+  if (p.live === false) return premCardFromPost(p);   // your own premiere that hasn't gone out
   const user = (p.cam_profiles && p.cam_profiles.username) || "someone";
   const art = el("article", "post"); art.dataset.id = p.id;
   const withNames = withOf(p).map(u => "@" + u.username);
@@ -237,7 +238,7 @@ function postCard(p, single){
   const label = (isSq(p) ? "21² by @" + user + (sqo ? " with @" + sqo + ", both halves playing in sync" : ", only their half: the original isn't available") : "Post by @" + user) + ", " + postLookName(p) + (p.layout && p.layout !== "single" ? ", " + layoutName(p.layout) + " layout" : "") + (p.mode === "stopmotion" ? ", stop-motion" : "") + (p.caption ? ": " + p.caption : "");
   const alt = p.alt_text ? (isSq(p) ? "21² by @" : "Post by @") + user + ": " + p.alt_text : label;
   let loopL = null;
-  if (p.kind === "loop"){ const L = loopL = makeLoop(p, alt, true); media.appendChild(L.cv); sqTags(media, p); }
+  if (p.kind === "loop"){ const L = loopL = makeLoop(p, alt, true); media.appendChild(L.cv); sqTags(media, p); sndCard(p, L, media); }
   else { const im = el("img"); im.src = MEDIA + (p.poster || p.path); im.alt = alt; im.loading = "lazy"; media.appendChild(im); }
   const burst = icon(IC.heart, true); burst.classList.add("burst"); media.appendChild(burst);
   const acts = el("div", "p-acts");
@@ -267,6 +268,7 @@ function postCard(p, single){
   acts.append(likeB, lcB, comB, rpB, shB, ...sqActs(p), lkB);
   const sub = postSub(p); art.append(head); if (sub) art.appendChild(sub);
   const pl = promptLine(p); if (pl) art.appendChild(pl);
+  const sl = shotLine(p); if (sl) art.appendChild(sl);
   if (p.location) art.appendChild(placeLine(p));
   const inv = inviteBar(p); if (inv) art.appendChild(inv);
   art.append(media, acts);
@@ -320,6 +322,7 @@ function postMenu(p, art){
     if (canRemix(p)) add("Remix", () => remixPost(p));
     if (mine) add(isPinned(p) ? "Unpin from profile" : "Pin to profile", () => setPin(p, !isPinned(p)));
     if (canCollect(p)) add("Add to collection", () => addToCollection(p));
+    if (mine && me) add("Add to a set", () => addToSet({ post_id: p.id }));
     if (canSq(p)) add("Make a 21²", () => sqStart(p));
     if (p.sq_of && p.sq && p.sq.id) add("Open the original", () => go("p/" + p.sq.id));
     if (mine) add("Edit post", () => editPost(p, art));
@@ -336,6 +339,7 @@ function postMenu(p, art){
       const { error } = await sb.from("cam_posts").delete().eq("id", p.id);
       if (error) return toast("Couldn't delete it.");
       sb.storage.from("cam").remove([p.path, p.poster, p.clip].filter(Boolean));
+      if (p.sound) sb.storage.from("cam-sound").remove([p.sound]);
       if (o && o.orig && o.orig.pages) sb.storage.from("cam-originals").remove([...Array(+o.orig.pages).keys()].map(k => o.orig.base + "-orig-" + k + ".jpg"));
       art.remove(); toast("Deleted");
     }));

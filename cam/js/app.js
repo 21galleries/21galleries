@@ -29,6 +29,8 @@ function route(){
   else if (h.startsWith("p/")){ const m = h.match(/^p\/(\d+)(?:\/c\/(\d+))?$/); job = renderPost(m ? +m[1] : 0, m && m[2] ? +m[2] : 0); }
   else if (h.startsWith("place/")) job = renderPlace(h.slice(6));
   else if (h === "race") job = renderRace();
+  else if (h === "shots" || /^shots\/\d+$/.test(h)) job = renderShotList(h === "shots" ? 0 : +h.slice(6));
+  else if (/^s\/\d+$/.test(h)) job = renderSet(+h.slice(2));
   else job = renderFeed(h);
   // back from a profile opened in the comments: reopen them where they were
   Promise.resolve(job).then(restoreComments, () => {});

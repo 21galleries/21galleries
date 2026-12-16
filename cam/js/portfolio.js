@@ -3,7 +3,7 @@
 "use strict";
 
 const PIN_MAX = 3;
-const TILE_COLS = "id, kind, path, poster, fps, bounce, frames, timing, look, grade, caption, like_count, created_at, user_id";
+const TILE_COLS = "id, kind, path, poster, fps, bounce, frames, timing, look, grade, caption, like_count, created_at, user_id, live";
 const COLL_COLS = "id, name, item_count, position, user_id, items:cam_collection_items(position, post:cam_posts!cam_collection_items_post_id_fkey(id, poster, path))";
 
 /* ---------- pins ---------- */
@@ -141,8 +141,8 @@ async function addToCollection(p){
 /* ---------- drag to reorder (with Move up / Move down for keyboards and screen readers) ---------- */
 function arrangeSheet(title, rows, opts, save){
   sheet(title, (card, close) => {
-    card.appendChild(el("p", "arr-hint", "Drag the handles, or use the arrows." + (opts.remove ? " Remove takes it out of this collection, not off your profile." : "")));
-    const ol = el("ol", "arr"); card.appendChild(ol);
+    card.appendChild(el("p", "arr-hint", opts.noMove ? "Remove takes it out of this set, not off your profile." : "Drag the handles, or use the arrows." + (opts.remove ? " Remove takes it out of this collection, not off your profile." : "")));
+    const ol = el("ol", "arr" + (opts.noMove ? " nomove" : "")); card.appendChild(ol);
     const removed = [];
     const label = li => li.dataset.label;
     const where = li => [...ol.children].indexOf(li) + 1;

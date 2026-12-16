@@ -728,12 +728,12 @@ async function followingPage(from){
 async function renderFeed(h){
   const main = clearMain(), tab = feedKind(h);
   main.appendChild(feedHead(tab));
-  if (tab === "following" && me) main.appendChild(dailyTray());
+  if (tab === "following" && me) main.append(dailyTray(), premStrip());
   if (tab === "explore" && !me){
     const sb_ = el("div", "join-bn"); sb_.append(el("p", "", "Sign up to see posts from people you follow."), btn("btn solid", "Sign up", async () => { if (await authSheet()) go("following"); }));
     main.appendChild(sb_);
   }
-  if (tab === "explore") main.append(el("p", "lede", "Press Start. 21 photos become one post."), promptBanner(), raceBanner());
+  if (tab === "explore") main.append(el("p", "lede", "Press Start. 21 photos become one post."), promptBanner(), shotBanner(), raceBanner());
   const list = el("div"); main.appendChild(list);
   const seen = new Set();   // posts already shown (picks at the top of Explore don't show again further down)
   const sentinel = el("div", "sentinel"); main.appendChild(sentinel);
@@ -801,7 +801,7 @@ async function renderProfile(username){
   const { data: prof } = await sb.from("cam_profiles").select(PROF_COLS).eq("username", username).maybeSingle();
   if (prof && me && prof.id === me.id) Object.assign(me, prof);
   if (!prof){ const e = el("div", "empty"); e.append(el("h2", "", "No one goes by @" + username + " here.")); main.appendChild(e); return; }
-  const TILE = "id, kind, path, poster, fps, bounce, frames, timing, look, grade, caption, like_count, created_at, user_id, sq_of, sq_layout, sq_pip, sq_lost, sq:sq_of(id, path, poster, frames, user_id, cam_profiles!cam_posts_user_id_fkey(username, name_style))";
+  const TILE = "id, kind, path, poster, fps, bounce, frames, timing, look, grade, caption, like_count, created_at, user_id, live, sq_of, sq_layout, sq_pip, sq_lost, sq:sq_of(id, path, poster, frames, user_id, cam_profiles!cam_posts_user_id_fkey(username, name_style))";
   const pins = (Array.isArray(prof.pins) ? prof.pins : []).slice(0, PIN_MAX);
   const [{ data: posts }, { data: cols }, colls, { data: pinned }] = await Promise.all([
     sb.from("cam_posts").select(TILE).eq("user_id", prof.id).eq("hidden", false).order("created_at", { ascending: false }).limit(90),
@@ -846,6 +846,7 @@ async function renderProfile(username){
   [["posts", "Posts"], ["reposts", "Reposts"], ["looks", "Looks"]].forEach(([k, label]) => { const b = btn("", "", () => show(k)); b.dataset.ptab = k; b.appendChild(el("span", "", label)); tabs.appendChild(b); });
   const mineP = !!(me && me.id === prof.id);
   if (colls && (colls.length || mineP) && !blocked) main.appendChild(collectionRow(prof, colls, mineP));
+  if (!blocked) main.append(setsRow(prof), premStrip(prof.id));
   main.append(tabs, body);
   let shown = 0;
   const show = async k => {
@@ -872,9 +873,10 @@ async function renderProfile(username){
 function postGrid(list){
   const grid = el("div", "grid"); grid.setAttribute("role", "list");
   list.forEach(p => {
+    if (p.live === false) return;   // a premiere waiting to go out shows in the Premieres strip instead
     const item = el("div"); item.setAttribute("role", "listitem"); item.style.display = "contents";
     const tile = btn("tile"); item.appendChild(tile);
-    tile.setAttribute("aria-label", (p.pinned ? "Pinned. " : "") + (isSq(p) ? "Open 21²" + (p.sq && p.sq.cam_profiles ? " with @" + p.sq.cam_profiles.username : "") : "Open post") + (p.by ? " by @" + p.by + ", a collab" : p.from ? " by @" + p.from : "") + ": " + lookName(p.look, p.grade) + (p.caption ? ", " + p.caption : ""));
+    tile.setAttribute("aria-label", (p.pinned ? "Pinned. " : "") + (p.daily ? "Daily, plays here" : isSq(p) ? "Open 21²" + (p.sq && p.sq.cam_profiles ? " with @" + p.sq.cam_profiles.username : "") : "Open post") + (p.by ? " by @" + p.by + ", a collab" : p.from ? " by @" + p.from : "") + ": " + lookName(p.look, p.grade) + (p.caption ? ", " + p.caption : ""));
     if (p.pinned){ const t = el("span", "tile-pin"); t.appendChild(icon(IC.pin)); t.setAttribute("aria-hidden", "true"); tile.appendChild(t); }
     if (p.by){ const t = el("span", "tile-with"); t.appendChild(icon(IC.people)); t.setAttribute("aria-hidden", "true"); tile.appendChild(t); }
     if (isSq(p)){ const t = el("span", "tile-sq"); t.appendChild(sqMark()); t.setAttribute("aria-hidden", "true"); tile.appendChild(t); }
@@ -892,6 +894,7 @@ function postGrid(list){
     tile.addEventListener("blur", stop);
     let pt = "mouse"; tile.addEventListener("pointerdown", e => { pt = e.pointerType; });
     tile.addEventListener("click", () => {
+      if (p.daily){ tile.classList.contains("playing") ? stop() : start(); return; }   // a Daily in a set plays where it is
       if (pt === "touch" && p.kind === "loop" && !tile.classList.contains("playing")){ grid.querySelectorAll(".tile.playing").forEach(t => t._stop && t._stop()); start(); pt = "mouse"; return; }
       go("p/" + p.id);
     });

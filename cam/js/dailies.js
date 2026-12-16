@@ -193,7 +193,7 @@ async function dvOpen(people, start, o){
     const u = person();
     const L = makeLoop(d, "Daily by @" + u.username + ", " + lookName(d.look, d.grade) + ", " + agoLong(d.created_at), false);
     L.start = performance.now(); st.L = L;
-    media.replaceChildren(L.cv); playL(L);
+    media.replaceChildren(L.cv); playL(L); sndCard(d, L, media);
     const loop = L.seq.length / L.fps * 1000;
     st.dur = L.once ? Math.max(4000, loop + 1500) : Math.max(4000, loop * 2);
     st.t = 0; st.prev = performance.now();
@@ -428,20 +428,21 @@ async function dailyFromAssets(a){
   const [sheetBlob, coverBlob] = await Promise.all([toBlob(a.sheet, "image/jpeg", .85), toBlob(cover, "image/jpeg", .88)]);
   const base = me.id + "/d-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const files = [[base + "-sheet.jpg", sheetBlob, "image/jpeg"], [base + "-cover.jpg", coverBlob, "image/jpeg"], [base + "-clip." + a.clip.ext, a.clip.blob, a.clip.type]];
-  const up = [];
+  const up = []; let snd = {};
   try {
     for (const [path, blob, type] of files){
       const { error } = await sb.storage.from("cam").upload(path, blob, { contentType: type, cacheControl: "31536000", upsert: false });
       if (error) throw new Error(/size|large/i.test(error.message) ? "That Daily is too big to upload." : "Upload failed: " + error.message);
       up.push(path);
     }
+    snd = await sndUpload(base); delete snd.sq_sound;
     const { error } = await sb.from("cam_dailies").insert({
       path: files[0][0], poster: files[1][0], clip: files[2][0], width: W, height: H, frames: a.n, fps: a.fps, bounce: a.bounce,
       playback: more.playback || "loop", timing: a.timing, look: a.st.look, grade: subOf(a.st), adjust: adjClean(a.st.adj),
-      layout: ED.layout, mode: ED.mode, border: more.border || "none"
+      layout: ED.layout, mode: ED.mode, border: more.border || "none", ...snd
     });
     if (error) throw new Error(error.message);   // "You can add up to 30 Dailies a day…"
-  } catch (e){ if (up.length) sb.storage.from("cam").remove(up); throw e; }
+  } catch (e){ if (up.length) sb.storage.from("cam").remove(up); if (snd.sound) sb.storage.from("cam-sound").remove([snd.sound]); throw e; }
   hit("cam_daily_post", a.st.look);
   drSet(me.id, true, false);
 }

@@ -149,7 +149,7 @@ dialog::backdrop{background:rgba(20,22,26,.85)}
   <p class="msg" id="msg" role="status" aria-live="polite"></p>
   <section id="cam" hidden><h2>21 Cam</h2>
     <p class="meta">Posts go live right away. One that 3 people report is hidden until you look at it. Banning someone hides all their posts and stops them posting.</p>
-    <div class="range" role="group" aria-label="Which posts"><button class="b" type="button" data-cam="reported" aria-pressed="true">Reported</button><button class="b" type="button" data-cam="recent">Newest</button><button class="b" type="button" data-cam="remixes">Remixes</button><button class="b" type="button" data-cam="sq" aria-label="21²">21<sup class="sq2" aria-hidden="true">2</sup>s</button><button class="b" type="button" data-cam="shared">Saved looks, collections, tags</button><button class="b" type="button" data-cam="people">People</button><button class="b" type="button" data-cam="comments">Comments</button><button class="b" type="button" data-cam="top">Top today</button><button class="b" type="button" data-cam="race">First to 21</button><a class="b" href="cam/" target="_blank" rel="noopener">Open 21 Cam</a></div>
+    <div class="range" role="group" aria-label="Which posts"><button class="b" type="button" data-cam="reported" aria-pressed="true">Reported</button><button class="b" type="button" data-cam="recent">Newest</button><button class="b" type="button" data-cam="remixes">Remixes</button><button class="b" type="button" data-cam="sq" aria-label="21²">21<sup class="sq2" aria-hidden="true">2</sup>s</button><button class="b" type="button" data-cam="shared">Saved looks, collections, tags</button><button class="b" type="button" data-cam="people">People</button><button class="b" type="button" data-cam="comments">Comments</button><button class="b" type="button" data-cam="top">Top today</button><button class="b" type="button" data-cam="race">First to 21</button><button class="b" type="button" data-cam="shots">Shot lists</button><button class="b" type="button" data-cam="sets">Sets</button><button class="b" type="button" data-cam="premieres">Premieres</button><a class="b" href="cam/" target="_blank" rel="noopener">Open 21 Cam</a></div>
     <div id="camBody"><p class="empty">Loading…</p></div>
   </section>
   <section id="wp" hidden><h2>Weekly prompt</h2>
@@ -406,6 +406,9 @@ async function loadCam(){
   if (camFilter === "comments") return camComments();
   if (camFilter === "top") return camTop();
   if (camFilter === "race") return camRace();
+  if (camFilter === "shots") return camShotLists();
+  if (camFilter === "sets") return camSets();
+  if (camFilter === "premieres") return camPremieres();
   if (camFilter === "shared"){ const s = await call({ action: "cam_shared" }); const box = $("camBody"); box.replaceChildren(); camShared(box, s); $("cam").hidden = false; return; }
   const d = await call({ action: "cam_list", filter: camFilter });
   const box = $("camBody"); box.replaceChildren();
@@ -768,6 +771,126 @@ async function camRace(){
     ul.appendChild(li);
   });
   box.appendChild(ul);
+  $("cam").hidden = false;
+}
+
+/* ---------- 21 Cam: shot lists (made here), sets, premieres ---------- */
+const slOpen = new Set(); let slEdit = 0;
+const slLocal = t => { const d = new Date(t); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+const slDay = t => new Date(t).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+function slBtn(label, cls, body, confirmText, after){
+  const b = el("button", "b " + (cls || ""), label); b.type = "button";
+  b.addEventListener("click", async () => {
+    if (confirmText && !confirm(confirmText)) return;
+    b.disabled = true;
+    try { await call(body); $("msg").textContent = "Done."; await (after || loadCam)(); } catch (e){ $("msg").textContent = e.message; b.disabled = false; }
+  });
+  return b;
+}
+async function camShotLists(){
+  const d = await call({ action: "cam_shotlists" }), box = $("camBody"); box.replaceChildren();
+  const lists = d.lists || [];
+  box.appendChild(el("p", "meta", "A shot list is a title and 3 to 7 shots. While it runs, Explore shows it and people press Shoot it: their 21 photos are shared equally between the shots, with a title card before each one and \u201cShot list by @21galleries\u201d at the end. It stays secret until it starts. Pick favourites from the entries; the person gets a notification."));
+  // the form: new or edit
+  const ed = slEdit ? lists.find(l => l.id === slEdit) : null;
+  const form = el("form", "wpform"); form.id = "slForm";
+  form.appendChild(el("h3", "", ed ? "Edit \u201c" + ed.title + "\u201d" : "New shot list"));
+  const g = el("div", "form");
+  const field = (label, inp, wide) => { const l = el("label", wide ? "wide" : "", label + " "); l.appendChild(inp); g.appendChild(l); return inp; };
+  const ti = el("input"); ti.id = "slTitle"; ti.maxLength = 60; ti.required = true; ti.placeholder = "e.g. Morning"; field("Title", ti);
+  let st = new Date(); st.setHours(0, 0, 0, 0); st.setDate(st.getDate() + 1);
+  const si = el("input"); si.type = "datetime-local"; si.id = "slStart"; si.required = true; si.value = slLocal(ed ? ed.starts_at : st); field("Starts", si);
+  const ei = el("input"); ei.type = "datetime-local"; ei.id = "slEnd"; ei.required = true; ei.value = slLocal(ed ? ed.ends_at : new Date(st.getTime() + 7 * 864e5)); field("Ends", ei);
+  const sh = el("textarea"); sh.id = "slShots"; sh.rows = 5; sh.placeholder = "One shot per line, 3 to 7.\nWindow\nCoffee\nShoes"; field("Shots (one per line)", sh, true);
+  if (ed){ ti.value = ed.title; sh.value = (ed.shots || []).join("\n"); }
+  const save = el("button", "b ok", ed ? "Save changes" : "Schedule it"); save.type = "submit"; g.appendChild(save);
+  if (ed){ const c = el("button", "b", "Cancel"); c.type = "button"; c.addEventListener("click", () => { slEdit = 0; camShotLists(); }); g.appendChild(c); }
+  const count = el("p", "meta"); count.setAttribute("aria-live", "polite"); g.appendChild(count);
+  const lines = () => sh.value.split("\n").map(x => x.trim()).filter(Boolean);
+  const say = () => { const n = lines().length; count.textContent = n + (n === 1 ? " shot" : " shots") + (n >= 3 && n <= 7 ? " \u00b7 " + Array.from({ length: n }, (_, j) => Math.floor(21 / n) + (j < 21 % n ? 1 : 0)).join(", ") + " photos" : " (needs 3 to 7)"); };
+  sh.addEventListener("input", say); say();
+  form.appendChild(g);
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const shots = lines();
+    if (shots.length < 3 || shots.length > 7){ $("msg").textContent = "A shot list needs 3 to 7 shots."; sh.focus(); return; }
+    save.disabled = true;
+    try { await call({ action: "cam_shotlist_save", id: slEdit || undefined, title: ti.value.trim(), shots, starts_at: new Date(si.value).toISOString(), ends_at: new Date(ei.value).toISOString() });
+      $("msg").textContent = ed ? "Saved." : "Scheduled."; slEdit = 0; await camShotLists(); } catch (er){ $("msg").textContent = er.message; save.disabled = false; }
+  });
+  box.appendChild(form);
+  camHead(box, "Shot lists");
+  if (!lists.length){ box.appendChild(el("p", "empty", "No shot lists yet.")); $("cam").hidden = false; return; }
+  const now = Date.now();
+  for (const l of lists){
+    const run = new Date(l.starts_at) <= now && new Date(l.ends_at) > now, soon = new Date(l.starts_at) > now;
+    const c = el("div", "lkrow"); c.appendChild(el("strong", "", l.title));
+    c.appendChild(el("p", "meta", (run ? "Running" : soon ? "Starts " + slDay(l.starts_at) + " (secret until then)" : "Ended") + " \u00b7 " + slDay(l.starts_at) + " \u2013 " + slDay(l.ends_at) + " \u00b7 " + l.entries + (l.entries === 1 ? " entry" : " entries") + " \u00b7 " + (l.picks || []).length + " picked"));
+    const ol = el("ol", ""); (l.shots || []).forEach(x => ol.appendChild(el("li", "", x))); ol.style.margin = ".2rem 0 .5rem"; c.appendChild(ol);
+    const row = el("div", "row");
+    const open = el("button", "b", slOpen.has(l.id) ? "Hide entries" : "Entries"); open.type = "button"; open.setAttribute("aria-expanded", String(slOpen.has(l.id)));
+    open.addEventListener("click", () => { slOpen.has(l.id) ? slOpen.delete(l.id) : slOpen.add(l.id); camShotLists(); });
+    const edit = el("button", "b", "Edit"); edit.type = "button"; edit.addEventListener("click", () => { slEdit = l.id; camShotLists().then(() => $("slTitle").focus()); });
+    const a = el("a", "b", "Open in 21 Cam"); a.href = "cam/#shots/" + l.id; a.target = "_blank"; a.rel = "noopener";
+    row.append(open, edit, a, slBtn("Delete", "no", { action: "cam_shotlist_delete", id: l.id }, "Delete the shot list \u201c" + l.title + "\u201d? Its entries stay up as ordinary posts.", camShotLists));
+    c.appendChild(row);
+    if (slOpen.has(l.id)){
+      const e = await call({ action: "cam_shotlist_entries", id: l.id }), posts = e.posts || [];
+      if (!posts.length) c.appendChild(el("p", "empty", "No entries yet."));
+      const grid = el("div", "campics");
+      posts.forEach(p => {
+        const u = p.cam_profiles || { username: "?" }, k = el("div", "card"), picked = (l.picks || []).includes(p.id);
+        k.appendChild(camLoop(p));
+        const au = el("a", "", "@" + u.username); au.href = "cam/#p/" + p.id; au.target = "_blank"; au.rel = "noopener";
+        const meta = el("p", "meta cwho"); meta.append(au, "\u00a0\u00b7 " + when(p.created_at) + (p.hidden ? " \u00b7 hidden" : "")); k.appendChild(meta);
+        if (picked) k.appendChild(el("p", "picked", "Picked by 21"));
+        const rr = el("div", "row");
+        rr.appendChild(picked ? slBtn("Unpick", "", { action: "cam_shot_pick", id: l.id, post_id: p.id, filter: "unpick" }, "Unpick this entry? Its notification goes away.", camShotLists)
+          : slBtn("Pick", "ok", { action: "cam_shot_pick", id: l.id, post_id: p.id }, "Pick this entry? @" + u.username + " gets a notification and it shows under \u201cPicked by 21\u201d on the shot list page.", camShotLists));
+        k.appendChild(rr); grid.appendChild(k);
+      });
+      c.appendChild(grid);
+    }
+    box.appendChild(c);
+  }
+  $("cam").hidden = false;
+}
+async function camSets(){
+  const d = await call({ action: "cam_sets" }), box = $("camBody"); box.replaceChildren();
+  box.appendChild(el("p", "meta", "Group sets: up to 21 people put their posts and Dailies in one grid. Removing a set never removes any posts. Members-only sets are listed here by name only; their posts stay private to the members."));
+  const sets = d.sets || [];
+  camHead(box, "Sets");
+  if (!sets.length){ box.appendChild(el("p", "empty", "No sets yet.")); $("cam").hidden = false; return; }
+  const g = el("div", "lkgrid");
+  sets.forEach(x => {
+    const rr = el("div", "lkrow"); rr.append(el("strong", "", x.name), camUser(x.cam_profiles));
+    rr.appendChild(el("p", "meta", (x.visibility === "members" ? "Members only" : "Public") + " \u00b7 " + x.item_count + (x.item_count === 1 ? " post" : " posts") + " \u00b7 " + x.member_count + (x.member_count === 1 ? " person" : " people") + " \u00b7 " + when(x.created_at)));
+    const row = el("div", "row");
+    if (x.visibility === "public"){ const a = el("a", "b", "Open"); a.href = "cam/#s/" + x.id; a.target = "_blank"; a.rel = "noopener"; row.appendChild(a); }
+    row.appendChild(slBtn("Remove", "no", { action: "cam_set_delete", id: x.id }, "Remove the set \u201c" + x.name + "\u201d? The posts and Dailies in it stay.", camSets));
+    rr.appendChild(row); g.appendChild(rr);
+  });
+  box.appendChild(g);
+  $("cam").hidden = false;
+}
+async function camPremieres(){
+  const d = await call({ action: "cam_premieres" }), box = $("camBody"); box.replaceChildren();
+  box.appendChild(el("p", "meta", "Posts waiting to premiere. Until the time, only a blurred picture is public; the post itself stays in a private folder. Cancel deletes the post and its files; the person can post it again."));
+  const list = d.premieres || [];
+  camHead(box, "Coming up");
+  if (!list.length){ box.appendChild(el("p", "empty", "No premieres waiting.")); $("cam").hidden = false; return; }
+  const grid = el("div", "campics");
+  list.forEach(p => {
+    const u = p.cam_profiles || { username: "?" }, c = el("div", "card");
+    if (p.cover_url){ const im = el("img"); im.src = p.cover_url; im.alt = "Cover of @" + u.username + "\u2019s premiere"; im.loading = "lazy"; im.style.cssText = "width:100%;aspect-ratio:4/5;object-fit:cover;display:block"; c.appendChild(im); }
+    const a = el("a", "", "@" + u.username); a.href = "cam/#u/" + u.username; a.target = "_blank"; a.rel = "noopener";
+    const meta = el("p", "meta cwho"); meta.append(a, "\u00a0\u00b7 goes out " + slDay(p.premiere_at)); c.appendChild(meta);
+    if (p.caption) c.appendChild(el("p", "", "\u201c" + p.caption + "\u201d"));
+    const row = el("div", "row");
+    row.appendChild(slBtn("Cancel premiere", "no", { action: "cam_premiere_cancel", post_id: p.id }, "Cancel @" + u.username + "\u2019s premiere? The post and its files are deleted.", camPremieres));
+    c.appendChild(row); grid.appendChild(c);
+  });
+  box.appendChild(grid);
   $("cam").hidden = false;
 }
 document.querySelectorAll("[data-cam]").forEach(b => b.addEventListener("click", () => {
