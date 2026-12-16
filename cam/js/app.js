@@ -66,5 +66,5 @@ sb.auth.onAuthStateChange(ev => { if (ev === "SIGNED_OUT"){ me = null; following
 $("dmBtn").addEventListener("click", async () => { if (!me && !(await authSheet("Sign up to send and receive messages."))) return; go("messages"); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && me){ refreshUnread(true); refreshActivity(true); } });
 try { localStorage.removeItem("cam-tab"); } catch (_){}   // the app no longer remembers the last feed tab: Following is home
-loadMe().catch(() => {}).finally(() => { route(); stkStart().catch(() => {}); });
+loadMe().catch(() => {}).finally(() => { route(); stkStart().catch(() => {}).finally(() => { if (typeof wnBoot === "function") wnBoot(); }); });
 window.__cam = { richText, following, get me(){ return me; }, S, P, cam, rv, A, ensureAssets, pickMime, render, fromLibrary, openReview, loadFaces, loadLut, lutId, ensureFaces, frameOpts, needFaces, findSpots, LUTS, get FL(){ return FL; }, get flNote(){ return flNote; }, GL, SH, SM, ED, edBuild, applyLook, makeOriginals, renderHi, seqOf, smShot, smDone, onStart, composeTo, get myPresets(){ return myPresets; }, get SQ(){ return SQ; }, sqClip, freshAssets, sqStart, sqRects, drawBorder, moreRow };

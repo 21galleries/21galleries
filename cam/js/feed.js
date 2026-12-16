@@ -47,9 +47,12 @@ function rulesSheet(){
     const ol = el("ol", "rules");
     ["Post things you shot yourself.", "No nudity or sexual content.", "No hate, harassment, threats or bullying.", "No violence, gore or anything dangerous.", "No spam, scams or ads.", "Be kind in the comments.", "In messages too: no harassment, spam or unwanted sexual messages.", "Remix to make something of your own. Don't remix someone's post to mock or bully them.",
       ["Make your half of a ", sqMark(), " your own. Don't use it to mock or harass the person whose post it's next to."],
-      "Only tag people as collaborators if they made the post with you.", "Weekly prompts: enter with something you shot yourself for the prompt."].forEach(t => { const li = el("li"); li.append(...[].concat(t)); ol.appendChild(li); });
+      "Only tag people as collaborators if they made the post with you.", "Weekly prompts and shot lists: enter with something you shot yourself for them.",
+      "Dailies follow the same rules as posts, even though they disappear after 24 hours.",
+      "Sound follows the same rules too. Don't record people who don't know they're being recorded.",
+      "Sets: only invite people who want to be in them, and only add your own posts. Anyone can leave a set, and the person who made it can remove posts from it."].forEach(t => { const li = el("li"); li.append(...[].concat(t)); ol.appendChild(li); });
     card.appendChild(ol);
-    card.appendChild(el("p", "", "A post reported by 3 people is hidden until Ben reviews it. You can block or report anyone, from their profile or from a conversation. Breaking the rules gets an account banned."));
+    card.appendChild(el("p", "", "A post or Daily reported by 3 people is hidden until Ben reviews it. You can block or report anyone, from their profile or from a conversation. Breaking the rules gets an account banned."));
     card.appendChild(el("p", "", "Don't want remixes? Turn them off for all your posts in Edit profile, or for one post from its ⋯ menu. Tagged in a post you didn't make? Decline it, and the tag goes away."));
     const sqp = el("p"); sqp.append("Don't want people making a ", sqMark(), " with your posts? In Edit profile, choose everyone, only people you follow, or no one. You can also turn it off for one post from its ⋯ menu."); card.appendChild(sqp);
     card.appendChild(btn("btn block", "Got it", close));
