@@ -470,6 +470,7 @@ function myMenu(){
   sheet("@" + me.username, (card, close) => {
     const m = el("div", "menu"); card.appendChild(m);
     const add = (label, fn) => m.appendChild(btn("", label, () => { close(); fn(); }));
+    add("Settings", () => go("settings"));
     add("Dailies archive", dailyArchive);
     add("Muted Dailies", mutedSheet);
     (window.MY_MENU_MORE || []).forEach(([label, fn]) => add(label, fn));

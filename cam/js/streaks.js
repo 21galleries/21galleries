@@ -34,7 +34,7 @@ async function myStreak(fresh){
 async function first21(fresh){
   if (!fresh && STK.f21 && Date.now() - STK.f21at < 120000) return STK.f21;
   const { data, error } = await sb.rpc("cam_first21_info");
-  if (!error){ STK.f21 = (data && data[0]) || {}; STK.f21at = Date.now(); f21Paint(); }
+  if (!error){ STK.f21 = (data && data[0]) || {}; STK.f21.retired = !!(STK.f21.winner_id && !STK.f21.winner_username); STK.f21at = Date.now(); f21Paint(); }
   return STK.f21 || {};
 }
 const raceOn = f => !!(f && f.starts_at && new Date(f.starts_at) <= new Date());
@@ -197,6 +197,7 @@ function raceAnnounce(onDone){
 }
 /* "@name is the first to 21!" for everyone else; the celebration for the winner */
 function winnerPop(f){
+  if (f.retired) return;   // the winner deleted their account: the badge is retired
   if (me && me.id === f.winner_id){ stkCelebrate(21, { win: true }); return; }
   sheet("@" + f.winner_username + " is the first to 21!", card => {
     const who = el("div", "race-win");
@@ -237,7 +238,8 @@ async function renderRace(){
   const [f, board, mine] = await Promise.all([first21(true), sb.rpc("cam_first21_board"), me ? myStreak(true) : Promise.resolve(null)]);
   if (current !== "race") return;
   ld.remove();
-  if (f.winner_id){
+  if (f.retired) head.appendChild(el("p", "lede", "The First to 21 badge was won and has been retired. Nobody else can get it, but your streak still counts."));
+  else if (f.winner_id){
     const w = el("div", "race-won");
     const u = { id: f.winner_id, username: f.winner_username, avatar: f.winner_avatar, member_no: f.winner_member_no, name_style: f.winner_name_style };
     const b = btn("race-won-b", "", () => go("u/" + u.username), "@" + u.username + " is the first to 21. Open their profile");
@@ -294,8 +296,8 @@ function raceBanner(){
   const box = el("div", "race-ban"); box.hidden = true;
   first21().then(f => {
     if (!raceOn(f) || !document.contains(box)) return;
-    const t = btn("race-ban-t", "", () => go("race"), f.winner_id ? "First to 21: @" + f.winner_username + " won. See the race" : "First to 21: the race to a 21-day streak. See the leaderboard");
-    t.append(filmIcon(), el("span", "race-ban-n", "First to 21"), el("span", "race-ban-e", f.winner_id ? "@" + f.winner_username + " won" : "See the leaderboard"));
+    const t = btn("race-ban-t", "", () => go("race"), f.retired ? "First to 21: the badge is retired. See the streaks" : f.winner_id ? "First to 21: @" + f.winner_username + " won. See the race" : "First to 21: the race to a 21-day streak. See the leaderboard");
+    t.append(filmIcon(), el("span", "race-ban-n", "First to 21"), el("span", "race-ban-e", f.retired ? "Badge retired" : f.winner_id ? "@" + f.winner_username + " won" : "See the leaderboard"));
     box.appendChild(t); box.hidden = false;
   });
   return box;

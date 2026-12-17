@@ -1,0 +1,36 @@
+/* 21 Cam: plain pages (Privacy policy, Terms of use). Uses tokens.css. */
+*{box-sizing:border-box}
+html{background:var(--c-bg);color:var(--c-fg);font-family:var(--f-text);-webkit-text-size-adjust:100%}
+body{margin:0;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(48px + env(safe-area-inset-bottom,0px));line-height:1.6;font-size:16px}
+a{color:var(--c-fg);text-underline-offset:4px;text-decoration-thickness:1px}
+a:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:4px}
+.doc{max-width:680px;margin:0 auto}
+.doc-top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;margin-bottom:24px}
+.doc-logo{display:inline-flex;align-items:center;min-height:44px;font-family:var(--f-dot);font-weight:900;font-size:22px;letter-spacing:.06em;text-decoration:none}
+.doc-logo i{font-style:normal;color:var(--c-red-ink);margin-left:2px}
+.doc-back{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid var(--c-line2);border-radius:999px;text-decoration:none;font-size:14px}
+h1{font-family:var(--f-dot);font-weight:900;font-size:28px;letter-spacing:.05em;text-transform:uppercase;line-height:1.1;margin:0 0 8px}
+.doc-date{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--c-fg2);margin:0 0 24px}
+.doc-lede{font-size:18px;margin:0 0 24px}
+section{border:1px solid var(--c-line);border-radius:22px;background:var(--c-s1);padding:20px;margin:0 0 12px}
+h2{font-family:var(--f-mono);font-weight:400;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--c-fg2);margin:0 0 8px}
+h3{font-size:16px;margin:16px 0 4px}
+p{margin:0 0 12px}
+section p:last-child,section ul:last-child{margin-bottom:0}
+ul{margin:0 0 12px;padding-left:20px}
+li{margin:4px 0}
+.doc-foot{margin-top:24px;color:var(--c-fg2);font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:8px 8px 8px 0;border-top:1px solid var(--c-line)}
+th{font-family:var(--f-mono);font-weight:400;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--c-fg2);border-top:0}
+/* phones: each row of the table becomes a small stacked card */
+@media (max-width:600px){
+  thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  tr{display:block;padding:12px 0;border-top:1px solid var(--c-line)}
+  tbody tr:first-child{border-top:0;padding-top:0}
+  td{display:block;border:0;padding:2px 0}
+  td:first-child{font-weight:600;padding-bottom:6px}
+  td:nth-child(n+2)::before{display:block;font-family:var(--f-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--c-fg2);margin-top:6px}
+  td:nth-child(2)::before{content:"Why"}
+  td:nth-child(3)::before{content:"Who can see it"}
+}

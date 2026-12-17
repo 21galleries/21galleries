@@ -211,16 +211,19 @@ async function renderInbox(){
   dmInboxView = { soon(){ clearTimeout(soonT); soonT = setTimeout(() => { if (main.contains(box)) load(true); }, 300); }, counts };
   counts(); show(folder); refreshUnread();
 }
+/* the avatar for an account that no longer exists */
+function goneAv(size){ const d = el("span", "av av-gone"); d.style.width = d.style.height = size + "px"; d.setAttribute("aria-hidden", "true"); return d; }
 function inboxRow(c){
   const li = el("li"), b = btn("dm-row" + (c.unread ? " unread" : ""), "", () => go("messages/" + c.conversation_id));
   const txt = el("span", "dm-txt"), line = el("small");
   const prev = (c.from_me ? "You: " : "") + (c.has_post ? "Sent a post" : c.body.replace(/\s+/g, " "));
   line.append(el("span", "dm-pv", prev), el("span", "dm-when", " · " + ago(c.last_at)));
-  txt.append(nameEl("span", { username: c.username, member_no: c.member_no, name_style: c.name_style }, { inBtn: true }), line);
-  b.append(avatarEl({ id: c.other_id, username: c.username, avatar: c.avatar }, 52), txt);
+  const gone = !c.other_id;
+  txt.append(gone ? el("span", "un-gone", "Deleted account") : nameEl("span", { username: c.username, member_no: c.member_no, name_style: c.name_style }, { inBtn: true }), line);
+  b.append(gone ? goneAv(52) : avatarEl({ id: c.other_id, username: c.username, avatar: c.avatar }, 52), txt);
   if (c.muted){ const mi = icon(IC.muted); mi.classList.add("dm-muted"); b.appendChild(mi); }
   if (c.unread) b.appendChild(el("span", "dm-dot"));
-  b.setAttribute("aria-label", "@" + c.username + (c.unread ? ", unread" : "") + (c.muted ? ", muted" : "") + ". " + prev + (/[.!?…]$/.test(prev) ? " " : ". ") + agoLong(c.last_at));
+  b.setAttribute("aria-label", (gone ? "Deleted account" : "@" + c.username) + (c.unread ? ", unread" : "") + (c.muted ? ", muted" : "") + ". " + prev + (/[.!?…]$/.test(prev) ? " " : ". ") + agoLong(c.last_at));
   li.appendChild(b); return li;
 }
 
@@ -259,6 +262,8 @@ async function renderChat(cid){
     e.appendChild(btn("btn", "Back to messages", () => go("messages"))); main.appendChild(e); return;
   }
   document.body.classList.add("in-chat");
+  // the other person deleted their account: their messages stay, shown as "Deleted account"
+  const gone = !info.other_id, oname = gone ? "Deleted account" : "@" + info.username;
   const other = { id: info.other_id, username: info.username, avatar: info.avatar, member_no: info.member_no, name_style: info.name_style,
     avatar_frames: info.avatar_frames, avatar_fps: info.avatar_fps, avatar_bounce: info.avatar_bounce, avatar_sprite: info.avatar_sprite, avatar_sprite_sm: info.avatar_sprite_sm };
   if (info.i_blocked) dmBlocked.add(other.id); else dmBlocked.delete(other.id);
@@ -268,18 +273,19 @@ async function renderChat(cid){
   /* header */
   const head = el("div", "chat-head");
   const back = btn("icon-btn", "", () => go("messages"), "Back to messages"); back.appendChild(icon(IC.back));
-  const who = btn("chat-who", "", () => go("u/" + other.username), "@" + other.username + ", open profile"); who.append(avatarEl(other, 32, { anim: true }), nameEl("span", other, { inBtn: true }));
+  const who = gone ? el("span", "chat-who gone") : btn("chat-who", "", () => go("u/" + other.username), oname + ", open profile");
+  if (gone) who.append(goneAv(32), el("span", "un-gone", "Deleted account")); else who.append(avatarEl(other, 32, { anim: true }), nameEl("span", other, { inBtn: true }));
   const more = btn("icon-btn", "", () => chatMenu(), "Conversation options"); more.appendChild(icon(IC.dots));
   head.append(back, who, more);
   const older = el("p", "loading chat-older", "Loading earlier messages…"); older.setAttribute("role", "status"); older.hidden = true;
-  const ol = el("ol", "msgs"); ol.setAttribute("aria-label", "Messages with @" + other.username);
+  const ol = el("ol", "msgs"); ol.setAttribute("aria-label", "Messages with " + oname);
   const typing = el("p", "typing"); typing.hidden = true; typing.setAttribute("aria-hidden", "true");
-  main.append(el("h1", "vh", "Conversation with @" + other.username), head, older, ol, typing);
+  main.append(el("h1", "vh", "Conversation with " + oname), head, older, ol, typing);
 
   /* footer: the composer, or the request buttons */
   const foot = el("div", "chat-foot"), fin = el("div", "chat-foot-in"), note = el("p", "chat-note"); note.setAttribute("aria-live", "polite");
   const form = el("form", "composer"), ta = el("textarea"), sendB = el("button", "icon-btn send");
-  ta.rows = 1; ta.maxLength = 1000; ta.placeholder = "Message…"; ta.id = "dmText"; ta.enterKeyHint = coarse ? "enter" : "send"; ta.setAttribute("aria-label", "Message @" + other.username);
+  ta.rows = 1; ta.maxLength = 1000; ta.placeholder = "Message…"; ta.id = "dmText"; ta.enterKeyHint = coarse ? "enter" : "send"; ta.setAttribute("aria-label", "Message " + oname);
   sendB.type = "submit"; sendB.setAttribute("aria-label", "Send"); sendB.appendChild(icon(IC.plane)); sendB.disabled = true;
   form.append(ta, sendB);
   const req = el("div", "req");
@@ -287,9 +293,10 @@ async function renderChat(cid){
   const setFoot = () => {
     const blocked = dmBlocked.has(other.id);
     req.replaceChildren(); req.hidden = true; form.hidden = false; note.replaceChildren(); note.hidden = true; let off = false;
+    if (gone){ form.hidden = true; form._off = true; note.hidden = false; note.textContent = "This account was deleted. You can still read your messages, but you can’t reply."; return; }
     if (info.my_status === "request"){
       form.hidden = true; req.hidden = false;
-      req.appendChild(el("p", "", "@" + other.username + " doesn't follow you and wants to send you messages. They won't know you've read this unless you accept."));
+      req.appendChild(el("p", "", oname + " doesn't follow you and wants to send you messages. They won't know you've read this unless you accept."));
       const row = el("div", "row3");
       row.append(btn("btn solid", "Accept", accept), btn("btn", "Delete", delReq), btn("btn", "Block", () => confirmBlock(other, () => go("messages"))));
       req.appendChild(row);
@@ -298,7 +305,7 @@ async function renderChat(cid){
     } else if (info.their_status === "request"){
       note.hidden = false;
       if (info.i_sent){ off = true; note.textContent = "Message sent as a request. You can send more once @" + other.username + " accepts."; }
-      else note.textContent = "@" + other.username + " doesn't follow you, so this goes to their message requests. You can send one message until they accept.";
+      else note.textContent = oname + " doesn't follow you, so this goes to their message requests. You can send one message until they accept.";
     }
     form._off = off; ta.disabled = off; sendB.disabled = off || !ta.value.trim();
     requestAnimationFrame(fit);
@@ -321,7 +328,7 @@ async function renderChat(cid){
     const mine = m.sender_id === me.id;
     n = el("li", "msg " + (mine ? "me" : "them")); n.dataset.id = m.id;
     const col = el("div", "m-col");
-    n.appendChild(el("span", "vh", (mine ? "You" : "@" + other.username) + ", " + timeOf(m.created_at) + ": "));
+    n.appendChild(el("span", "vh", (mine ? "You" : oname) + ", " + timeOf(m.created_at) + ": "));
     if (m.daily_id || m.daily) col.appendChild(dailyBubble(m, mine, other));
     else if (m.post_id || m.post || !m.body) col.appendChild(postBubble(m));
     if (m.body){ const bub = el("div", "bubble"); bub.appendChild(linkText(m.body)); col.appendChild(bub); }
@@ -434,7 +441,7 @@ async function renderChat(cid){
     if (chat !== self || msgs.has(m.id)) return;
     const stay = atBottom || m.sender_id === me.id;
     msgs.set(m.id, m); relayout(); if (stay) toBottom();
-    if (m.sender_id !== me.id){ hideTyping(); announce("@" + other.username + ": " + (m.body || "sent a post")); markRead(); }
+    if (m.sender_id !== me.id){ hideTyping(); announce(oname + ": " + (m.body || "sent a post")); markRead(); }
   };
   const event = (kind, row) => {
     if (kind === "insert"){ if (row.sender_id === me.id && pending) queue.push(row); else incoming(row); }
@@ -472,7 +479,7 @@ async function renderChat(cid){
   tch.on("broadcast", { event: "typing" }, ({ payload }) => { if (!payload || payload.u !== other.id) return; if (payload.on) showTyping(); else hideTyping(); }).subscribe();
   const ping = () => { const now = Date.now(); if (now - lastPing < 2500) return; lastPing = now; tch.send({ type: "broadcast", event: "typing", payload: { u: me.id, on: true } }).catch(() => {}); };
   const stopTyping = () => { if (!lastPing) return; lastPing = 0; tch.send({ type: "broadcast", event: "typing", payload: { u: me.id, on: false } }).catch(() => {}); };
-  const showTyping = () => { typing.textContent = "@" + other.username + " is typing…"; typing.hidden = false; clearTimeout(typingT); typingT = setTimeout(hideTyping, 4500); if (atBottom) toBottom(); };
+  const showTyping = () => { typing.textContent = oname + " is typing…"; typing.hidden = false; clearTimeout(typingT); typingT = setTimeout(hideTyping, 4500); if (atBottom) toBottom(); };
   const hideTyping = () => { clearTimeout(typingT); typing.hidden = true; };
 
   /* phones: keep the composer above the keyboard and the last message above the composer */
@@ -488,7 +495,7 @@ async function renderChat(cid){
   window.addEventListener("resize", fit);
 
   /* menus */
-  const chatMenu = () => sheet("@" + other.username, (card, close) => {
+  const chatMenu = () => sheet(oname, (card, close) => {
     const m = el("div", "menu"); card.appendChild(m);
     const add = (label, fn) => m.appendChild(btn("", label, () => { close(); fn(); }));
     if (info.my_status === "accepted") add(info.muted ? "Unmute" : "Mute", async () => {
@@ -496,10 +503,11 @@ async function renderChat(cid){
       if (error) return toast("Couldn't change that. Try again.");
       info.muted = v; toast(v ? "Muted. It won't count in your unread badge." : "Unmuted"); refreshUnread(true);
     });
-    if (dmBlocked.has(other.id)) add("Unblock @" + other.username, async () => { if (await setBlock(other, false)) setFoot(); });
+    if (gone){ /* nothing to block */ }
+    else if (dmBlocked.has(other.id)) add("Unblock @" + other.username, async () => { if (await setBlock(other, false)) setFoot(); });
     else add("Block @" + other.username, () => confirmBlock(other, () => go("messages")));
-    add("Report", reportPick);
-    add("Delete conversation", () => confirmSheet("Delete this conversation?", "It's removed from your inbox and cleared for you. @" + other.username + " keeps their copy.", "Delete", async () => {
+    if (!gone) add("Report", reportPick);
+    add("Delete conversation", () => confirmSheet("Delete this conversation?", "It's removed from your inbox and cleared for you." + (gone ? "" : " @" + other.username + " keeps their copy."), "Delete", async () => {
       const { error } = await sb.from("cam_conversation_members").update({ hidden: true }).eq("conversation_id", cid).eq("user_id", me.id);
       if (error) return toast("Couldn't delete it. Try again.");
       toast("Conversation deleted"); go("messages");
@@ -513,12 +521,12 @@ async function renderChat(cid){
       card.appendChild(el("p", "", "Which message? Ben sees the one you pick and a few around it. Nobody else reads your messages."));
       const m = el("div", "menu"); card.appendChild(m);
       theirs.forEach(x => { const t = x.body ? x.body.replace(/\s+/g, " ") : "A shared post"; m.appendChild(btn("", (t.length > 60 ? t.slice(0, 57) + "…" : t) + " · " + ago(x.created_at), () => { close(); report({ message_id: x.id }, "message"); })); });
-      m.appendChild(btn("", "@" + other.username + "'s profile instead", () => { close(); report({ profile_id: other.id }, "profile"); }));
+      m.appendChild(btn("", oname + "'s profile instead", () => { close(); report({ profile_id: other.id }, "profile"); }));
     });
   };
   const msgMenu = m => {
     const mine = m.sender_id === me.id, saved = typeof m.id === "number";
-    sheet(mine ? "Your message" : "Message from @" + other.username, (card, close) => {
+    sheet(mine ? "Your message" : "Message from " + oname, (card, close) => {
       card.appendChild(el("p", "", new Date(m.created_at).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })));
       const mm = el("div", "menu"); card.appendChild(mm);
       const add = (label, fn) => mm.appendChild(btn("", label, () => { close(); fn(); }));

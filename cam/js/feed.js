@@ -77,8 +77,10 @@ function authSheet(reason){
       const hP = el("span", "hint", "At least 8 characters."); hP.id = "auPh"; iP.setAttribute("aria-describedby", "auPh"); fP.appendChild(hP);
       const chk = el("div", "check"); const cb = el("input"); cb.type = "checkbox"; cb.id = "auAge";
       const ct = el("span"); const cl = el("label", "", "I'm 13 or older and agree to the "); cl.htmlFor = "auAge";
-      const rl = btn("link", "community rules", e => { e.preventDefault(); rulesSheet(); }); ct.append(cl, rl); chk.append(cb, ct);
-      cb.setAttribute("aria-label", "I'm 13 or older and agree to the community rules");
+      const rl = btn("link", "community rules", e => { e.preventDefault(); rulesSheet(); });
+      const lk = (href, t) => { const x = el("a", "link", t); x.href = href; x.target = "_blank"; x.rel = "noopener"; return x; };
+      ct.append(cl, lk("terms/", "Terms"), ", ", lk("privacy/", "Privacy policy"), " and ", rl); chk.append(cb, ct);
+      cb.setAttribute("aria-label", "I'm 13 or older and agree to the Terms, Privacy policy and community rules");
       const err = el("div", "err"); err.setAttribute("role", "alert");
       const go_ = el("button", "btn solid block"); go_.type = "submit";
       form.append(fU, fE, fP, chk, err, go_);
@@ -100,7 +102,7 @@ function authSheet(reason){
       let fresh = false;
       form.addEventListener("submit", async e => {
         e.preventDefault(); err.textContent = "";
-        if (mode === "up" && !cb.checked){ err.textContent = "Tick the box to agree to the rules."; cb.focus(); return; }
+        if (mode === "up" && !cb.checked){ err.textContent = "Tick the box to agree to the Terms, Privacy policy and rules."; cb.focus(); return; }
         go_.disabled = true;
         try {
           if (mode === "up"){

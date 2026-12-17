@@ -1,0 +1,49 @@
+/* 21 Cam: Settings, Delete account, goodbye, deleted accounts in messages. Uses tokens.css. */
+.pg-head{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;min-height:60px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;background:rgba(0,0,0,.92);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.pg-title{margin:0;font-family:var(--f-dot);font-weight:900;font-size:24px;letter-spacing:.05em;text-transform:uppercase;line-height:1}
+.pg-back{flex:none}
+.set-group{margin:12px}
+.set-h{margin:20px 4px 8px;font-family:var(--f-mono);font-weight:400;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--c-fg2)}
+.set-list{border:1px solid var(--c-line);border-radius:var(--r-module);background:var(--c-s1);overflow:hidden}
+.set-item+.set-item{border-top:1px solid var(--c-line)}
+.set-row{display:grid;grid-template-columns:1fr auto;grid-template-areas:"t go" "s go";align-items:center;column-gap:12px;width:100%;min-height:56px;padding:12px 16px;background:none;border:0;color:var(--c-fg);text-align:left;font:inherit;cursor:pointer}
+.set-row:hover{background:var(--c-s2)}
+.set-row:active{background:var(--c-s2)}
+.set-row:focus-visible{outline:2px solid #fff;outline-offset:-4px;border-radius:var(--r-module)}
+.set-t{grid-area:t;font-size:var(--t-16);font-weight:500;margin:0}
+.set-row .set-sub{grid-area:s}
+.set-sub{display:block;margin:2px 0 0;font-size:13px;line-height:1.4;color:var(--c-fg2)}
+.set-v{grid-area:go;font-family:var(--f-mono);font-size:12px;color:var(--c-fg2)}
+.set-go{grid-area:go;width:18px;height:18px;color:var(--c-off)}
+.set-row.danger .set-t{color:var(--c-red-ink)}
+.set-choice{padding:14px 16px}
+.set-choice .seg{margin:10px 0 6px}
+.set-choice .set-t{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.set-end{margin:24px 12px;display:grid;gap:10px}
+.btn.danger-out{color:var(--c-red-ink);border-color:rgba(224,44,38,.55)}
+.btn.danger-out:hover{border-color:var(--c-red);background:rgba(224,44,38,.08)}
+.set-foot{margin:10px 0 0;text-align:center;font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;color:var(--c-fg2)}
+.set-status{min-height:1.4em;color:var(--c-fg2);font-size:14px}
+/* Delete account */
+.del-box{margin:12px;padding:20px;border:1px solid var(--c-line);border-radius:var(--r-module);background:var(--c-s1)}
+.del-lede{margin:0 0 12px;font-size:var(--t-18,18px);font-weight:600;line-height:1.35}
+.del-list{margin:0 0 8px;padding:0;list-style:none}
+.del-list li{position:relative;padding:6px 0 6px 22px;font-size:15px;line-height:1.4}
+.del-list li::before{content:"";position:absolute;left:4px;top:13px;width:7px;height:7px;border-radius:50%;background:var(--c-red)}
+.del-list.keep li::before{background:var(--c-fg2)}
+.del-box .set-h{margin:18px 0 6px}
+.del-form{display:grid;gap:12px;margin-top:20px;padding-top:20px;border-top:1px solid var(--c-line)}
+.del-form .field{margin:0}
+.del-form .btn{width:100%}
+.del-form .btn.danger:disabled{background:var(--c-s2);border-color:var(--c-s2);color:var(--c-off)}
+/* goodbye */
+.bye{text-align:center}
+.bye h1{margin:8px 0 12px;font-family:var(--f-dot);font-weight:900;font-size:30px;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.bye-k{margin:0;font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--c-red-ink)}
+.bye p{color:var(--c-fg2)}
+.bye .btn{margin-top:16px}
+/* an account that was deleted */
+.av.av-gone{display:inline-block;flex:none;border-radius:50%;border:1px dashed var(--c-line2);background:var(--dots),var(--c-s2)}
+.un-gone{color:var(--c-fg2);font-weight:500}
+.chat-who.gone{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.del-form .err:empty{display:none}

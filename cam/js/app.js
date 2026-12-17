@@ -31,7 +31,7 @@ function route(){
   else if (h === "race") job = renderRace();
   else if (h === "shots" || /^shots\/\d+$/.test(h)) job = renderShotList(h === "shots" ? 0 : +h.slice(6));
   else if (/^s\/\d+$/.test(h)) job = renderSet(+h.slice(2));
-  else job = renderFeed(h);
+  else { const ext = (window.CAM_ROUTES || []).find(r => r.test(h)); job = ext ? ext.render(h) : renderFeed(h); }
   // back from a profile opened in the comments: reopen them where they were
   Promise.resolve(job).then(restoreComments, () => {});
 }
