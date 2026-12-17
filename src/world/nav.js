@@ -54,6 +54,7 @@ export function createNav(L){
   }
   function area(x, z){
     if (x > T.x0) return "theater";
+    if (L.nook && x > L.hall.x1 - 0.2 && x <= L.nook.x1 + 0.1 && z > L.nook.z0 - 0.05) return "hall";   // the jukebox nook is part of the hall
     if (x > L.hall.x1) return "foyer";
     if (x < L.hall.x0 && z < 0) return "collectors";
     if (x < L.hall.x0) return "visit";

@@ -87,6 +87,21 @@ export function createXR(W){
     showPanelAt(f.pos, f.normal, s === "menu" ? film.title || "" : "Theater", s === "menu" ? "Now showing · " + (th.pick + 1) + " / " + th.FILMS.length : "", bs, "theater");
   }
 
+  // the jukebox: point at it and pull the trigger
+  function jukeboxPanel(){
+    const mu = env.music; if (!mu || !W.jukebox) return;
+    const s = mu.state(), f = inFront(0.9), redo = fn => () => { fn(); W.jukebox.choose(); setTimeout(jukeboxPanel, 60); };
+    const bs = [
+      { label: s.playing ? "Pause" : "Play", main: true, run: redo(() => { if (!s.started) mu.play(s.track >= 0 ? s.track : 0); else mu.toggle(); }) },
+      { label: "Next", run: redo(() => mu.next()) },
+      { label: "Shuffle play", run: redo(() => { mu.shufflePlay(); env.track("jukebox_shuffle", "shuffle play vr", false); }) },
+      { label: "Close", run: hidePanel },
+    ];
+    showPanelAt(f.pos, f.normal, s.started ? s.title : "Jukebox", "Soundtrack by Valery Karbia" + (s.started ? (s.playing ? " · playing" : " · paused") : ""), bs, "jukebox");
+    env.track("jukebox_open", "vr", true);
+  }
+  api.jukeboxPanel = jukeboxPanel;
+
   /* ---------- pointing and pulling the trigger ---------- */
   const ray = new THREE.Raycaster(), m4 = new THREE.Matrix4();
   function aim(c){ m4.identity().extractRotation(c.matrixWorld); ray.ray.origin.setFromMatrixPosition(c.matrixWorld); ray.ray.direction.set(0, 0, -1).applyMatrix4(m4); ray.far = 30; return ray; }
@@ -101,6 +116,7 @@ export function createXR(W){
     if (!h){ if (W.cam.x > L.theater.x0 + 0.5) theaterPanel(); return; }
     if (h.type === "piece" || h.type === "text" || h.type === "btn") piecePanel(W.pieces[h.i !== undefined ? h.i : W.pieces.indexOf(h.p)]);
     else if (h.type === "floor") teleport(h.point.x, h.point.z);
+    else if (h.type === "jukebox") jukeboxPanel();
     else if (h.type === "album"){ showPanelAt(inFront(0.9).pos, inFront(0.9).normal, "While We're Here", "The scrapbook opens outside VR.", [{ label: "Open it", main: true, run: () => { const s = session; hidePanel(); const go = () => W.scrapbook.sit(h.bench); if (s) s.end().then(go); else go(); } }, { label: "Close", run: hidePanel }], "album"); }
   }
   function teleport(x, z){

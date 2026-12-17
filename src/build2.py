@@ -63,6 +63,9 @@ html = f'''<!doctype html>
 {(HERE / 'site.js').read_text()}
 </script>
 <script>
+{(HERE / 'music.js').read_text()}
+</script>
+<script>
 {(HERE / 'gallery.js').read_text()}
 </script>
 </body>

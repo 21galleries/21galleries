@@ -3,8 +3,31 @@
   <canvas id="g3dCanvas" tabindex="0"></canvas>
   <div class="g3d-load" id="g3dLoad"><div class="g3d-load-in"><p>Hanging the work…</p><div class="g3d-prog" role="progressbar" aria-label="Loading the gallery" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="g3dBar"></i></div><span id="g3dPct" aria-hidden="true">0%</span></div></div>
   <div class="g3d-flat" id="g3dFlat" hidden></div>
+  <div class="g3d-hello" id="g3dHello" role="dialog" aria-modal="true" aria-labelledby="helloTitle" hidden>
+    <div class="hello-in">
+      <h2 id="helloTitle">Welcome to 21 Galleries</h2>
+      <div class="hello-full">
+        <p class="hello-lead">A gallery you can walk through. Inside:</p>
+        <ul class="hello-list">
+          <li><b>Photos and films</b> on the walls. Tap one for prints.</li>
+          <li><b>The duck fountain</b> in the middle of the hall.</li>
+          <li><b>The theater</b>, through the foyer. Take a seat and pick a film.</li>
+          <li><b>While We’re Here</b>, the scrapbook on the benches.</li>
+          <li><b>Visitor rooms</b> and the <b>Collectors</b> wall.</li>
+          <li><b>The jukebox</b>, in its nook on the way to the theater.</li>
+        </ul>
+      </div>
+      <div class="hello-credit">
+        <img src="media/gallery/cover_256.webp" srcset="media/gallery/cover_256.webp 1x, media/gallery/cover_512.webp 2x" width="64" height="64" alt="" loading="lazy">
+        <p><span class="hello-kick">Soundtrack by</span> <a href="https://www.instagram.com/valerykarbia/" target="_blank" rel="noopener">Valery Karbia</a><a class="hello-handle" href="https://www.instagram.com/valerykarbia/" target="_blank" rel="noopener" aria-label="Valery Karbia on Instagram, @valerykarbia">@valerykarbia</a></p>
+      </div>
+      <p class="hello-phones"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M4 14v-2a8 8 0 0 1 16 0v2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="3" y="13.5" width="4.2" height="7" rx="1.6" fill="currentColor"/><rect x="16.8" y="13.5" width="4.2" height="7" rx="1.6" fill="currentColor"/></svg><span>Best with headphones</span></p>
+      <p class="hello-move" id="helloMove"></p>
+      <div class="hello-btns"><button type="button" class="th-btn th-main" id="helloSound">Enter with sound</button><button type="button" class="th-btn" id="helloQuiet">Enter quietly</button></div>
+    </div>
+  </div>
   <p class="sr-only" id="g3dSay" aria-live="polite"></p><p class="sr-only" id="g3dHere" aria-live="polite"></p>
-  <div class="g3d-top"><span class="g3d-name">21 Galleries</span><span class="g3d-acts"><button type="button" class="g3d-alert g3d-vr" id="g3dVR" hidden>Enter VR</button><button type="button" class="g3d-alert" id="g3dMap" aria-label="Map">Map</button><button type="button" class="g3d-alert" id="g3dSound" aria-pressed="true">Sound on</button><button type="button" class="g3d-alert g3d-fov" id="g3dFov" title="How wide you see, and quality" aria-haspopup="true">View: Normal</button><a class="g3d-alert g3d-out" href="#drops">Drop alerts</a><a class="g3d-exit" href="#top">Step outside</a></span></div>
+  <div class="g3d-top"><span class="g3d-name">21 Galleries</span><span class="g3d-acts"><button type="button" class="g3d-alert g3d-vr" id="g3dVR" hidden>Enter VR</button><button type="button" class="g3d-alert" id="g3dMap" aria-label="Map">Map</button><span class="g3d-snd"><button type="button" class="g3d-alert" id="g3dSound" aria-pressed="true">Sound on</button><input type="range" class="g3d-vol" id="g3dVol" min="0" max="100" step="1" value="80" aria-label="Volume"></span><button type="button" class="g3d-alert g3d-fov" id="g3dFov" title="How wide you see, and quality" aria-haspopup="true">View: Normal</button><a class="g3d-alert g3d-out" href="#drops">Drop alerts</a><a class="g3d-exit" href="#top">Step outside</a></span></div>
   <div class="g3d-view" id="g3dView" hidden role="group" aria-label="View settings"></div>
   <div class="g3d-hint" id="g3dHint">Push the stick to walk. Drag to look around. Tap a piece to walk up to it.</div>
   <div class="g3d-stick" id="g3dStick" aria-hidden="true"><div class="g3d-knob" id="g3dKnob"></div></div>

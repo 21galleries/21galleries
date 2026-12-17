@@ -12,7 +12,10 @@ export function createMap(W){
   const svg = document.createElementNS(NS, "svg"); svg.setAttribute("class", "map-svg"); svg.setAttribute("role", "img");
   const list = document.createElement("div"); list.className = "map-places"; list.setAttribute("role", "group"); list.setAttribute("aria-label", "Walk to");
   const credits = document.createElement("p"); credits.className = "map-credits";
-  credits.textContent = "3D models: Wooden Ducks from Croatia by Schuetze2000 (Polycam), CC BY 4.0, smoothed and re-textured. Your legs: the MakeHuman base mesh (CC0). Textures from Poly Haven (CC0). Handwriting font: Caveat (OFL).";
+  {
+    const sb = document.createElement("a"); sb.href = "https://www.instagram.com/valerykarbia/"; sb.target = "_blank"; sb.rel = "noopener"; sb.textContent = "Valery Karbia";
+    credits.append("Soundtrack by ", sb, ". 3D models: Wooden Ducks from Croatia by Schuetze2000 (Polycam), CC BY 4.0, smoothed and re-textured. Your legs: the MakeHuman base mesh (CC0). Textures from Poly Haven (CC0). Handwriting font: Caveat (OFL).");
+  }
   box.append(head, svg, list, credits); env.root.appendChild(box);
   let you = null, visitEnd = V.x0 - 18, G = svg, turned = false;
   function rect(x0, z0, x1, z1, cls){ const r = document.createElementNS(NS, "rect"); r.setAttribute("x", x0); r.setAttribute("y", z0); r.setAttribute("width", x1 - x0); r.setAttribute("height", z1 - z0); r.setAttribute("class", cls); G.appendChild(r); return r; }
@@ -28,15 +31,17 @@ export function createMap(W){
     else svg.setAttribute("viewBox", `${x0} ${minZ} ${maxX - x0} ${maxZ - minZ}`);
     rect(H.x0, H.z0, H.x1, H.z1, "map-room"); rect(F.x0, F.z0, F.x1, F.z1, "map-room"); rect(T.x0, T.z0, T.x1, T.z1, "map-room map-dark");
     rect(C.x0, C.z0, C.x1, C.z1, "map-room"); rect(visitEnd, V.z0, V.x0, V.z1, "map-room");
+    if (L.nook) rect(L.nook.x0 - 0.05, L.nook.z0, L.nook.x1, L.nook.z1, "map-room map-nook");
     for (const b of L.blockers){
       if (b.type === "hex"){
         const p = []; for (let k = 0; k < 6; k++){ const a = (b.offset_deg + 30) * Math.PI / 180 + k * Math.PI / 3, r = b.apothem / Math.cos(Math.PI / 6); p.push((b.x + r * Math.cos(a)).toFixed(2) + "," + (b.z + r * Math.sin(a)).toFixed(2)); }
         const pg = document.createElementNS(NS, "polygon"); pg.setAttribute("points", p.join(" ")); pg.setAttribute("class", "map-fountain"); G.appendChild(pg);
-      } else rect(b.x0, b.z0, b.x1, b.z1, b.seats ? "map-seats" : "map-bench");
+      } else rect(b.x0, b.z0, b.x1, b.z1, b.seats ? "map-seats" : b.jukebox ? "map-jukebox" : "map-bench");
     }
     rect(T.screen.x - 0.1, -T.screen.w / 2, T.screen.x + 0.15, T.screen.w / 2, "map-screen");
     if (!turned) label(0, -H.z1 * 0.55, "Gallery"); label(0, 2.9, "Fountain"); label((T.x0 + T.x1) / 2, T.z0 + 1.6, "Theater", true); label((F.x0 + F.x1) / 2, 0.5, "Foyer");
     label((C.x0 + C.x1) / 2, turned ? (C.z0 + C.z1) / 2 : C.z0 + 1.2, "Collectors"); label((visitEnd + V.x0) / 2, V.z1 - 0.9, "Visitor wall");
+    if (L.nook) label(turned ? L.nook.x0 - 1.2 : L.nook.x0 - 1.6, turned ? (L.nook.z0 + L.nook.z1) / 2 : L.nook.z1 + 0.05, "Jukebox");
     label(0, -H.z1 + 1.3, "Films"); label(turned ? 2.4 : 0, turned ? H.z1 - 1.2 : H.z1 + 0.45, "Entrance");
     you = document.createElementNS(NS, "g"); you.setAttribute("class", "map-you");
     const c = document.createElementNS(NS, "circle"); c.setAttribute("r", "0.6"); const a = document.createElementNS(NS, "path"); a.setAttribute("d", "M0,-1.9 L0.75,-0.45 L-0.75,-0.45 Z");

@@ -57,8 +57,8 @@ async function models(){
   mk(path.join(OUT, "models"));
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.encoder": MeshoptEncoder, "meshopt.decoder": MeshoptDecoder });
   await MeshoptEncoder.ready;
-  for (const name of ["hall", "fountain", "theater", "visit", "legs"]){
-    const src = name === "legs" ? path.join(WORK, "legs", "legs.glb") : path.join(WORK, "world", name + ".glb"); if (!fs.existsSync(src)){ console.log("missing", src); continue; }
+  for (const name of ["hall", "fountain", "theater", "visit", "legs", "jukebox"]){
+    const src = name === "legs" || name === "jukebox" ? path.join(WORK, name, name + ".glb") : path.join(WORK, "world", name + ".glb"); if (!fs.existsSync(src)){ console.log("missing", src); continue; }
     const doc = await io.read(src);
     await doc.transform(dedup(), prune({ keepAttributes: true, keepLeaves: true }), weld(), meshopt({ encoder: MeshoptEncoder, level: "medium", quantizeTexcoord: 14, quantizeNormal: 10 }));
     const out = path.join(OUT, "models", name + ".glb"); await io.write(out, doc);
@@ -106,6 +106,9 @@ const TEX = [
   ["legs_col", "tex/legs_color_1024.png", "col", [1024, 512]],         // your legs (build_legs.py)
   ["legs_nor", "tex/legs_normal_1024.png", "nor", [1024, 512]],
   ["legs_rough", "tex/legs_rough_1024.png", "rough", [512]],
+  ["jukebox_col", "tex/jukebox_color_2048.png", "col", [2048, 1024]],   // the jukebox (build_jukebox.py)
+  ["jukebox_nor", "tex/jukebox_normal_2048.png", "nor", [2048, 1024]],
+  ["jukebox_mask", "tex/jukebox_mask_2048.png", "rough", [1024]],      // R red tube glass, G metal trim, B screen glass
 ];
 async function textures(){
   mk(path.join(OUT, "tex")); const tmp = path.join(WORK, "_tex_tmp.png");

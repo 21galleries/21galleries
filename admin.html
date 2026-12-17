@@ -1197,6 +1197,7 @@ let statDays = 30;
 const EVENT_NAMES = { view: "Visits to the site", gallery: "Walked into the 3D gallery", theater: "Went into the theater", film: "Films played",
   piece: "Stopped at a piece", buy: "Opened a print / went to checkout", signup: "Drop sign-ups", inquiry: "Project inquiries",
   room_made: "Rooms made", wall: "Opened “see it on your wall”", wall_ar: "Put a print on their wall (camera)", room_open: "Visitor rooms opened", share: "Room links copied", tab: "Tabs opened",
+  gallery_enter_sound: "Entered with sound", gallery_enter_quiet: "Entered quietly", jukebox_open: "Jukebox opened", jukebox_shuffle: "Shuffles", track_play: "Songs played",
   cam_view: "Opened 21 Cam", cam_open: "Opened the 21 Cam camera", cam_signup: "21 Cam sign-ups", cam_post: "21 Cam posts", cam_prompt_join: "Weekly prompt: joins, entries and claims" };
 const nice = n => typeof n === "string" ? n : Number(n || 0).toLocaleString();
 function tile(n, label){ const t = el("div", "tile"); t.append(el("b", "", nice(n)), el("span", "", label)); return t; }
@@ -1243,6 +1244,7 @@ async function loadStats(){
     list("What people did", Object.keys(EVENT_NAMES).filter(k => ev[k]).map(k => [EVENT_NAMES[k], ev[k]])),
     list("Pieces people stopped at", top("piece").slice(0, 10)),
     list("Films played", top("film").slice(0, 10)),
+    list("Songs played (soundtrack)", ["Gallery", "Magic", "Path", "Home"].map(t => [t, (top("track_play").find(x => x[0] === t) || [t, 0])[1]])),
     list("Prints opened and checked out", (s.top || []).filter(t => t.event === "buy").map(t => [t.detail.replace(/^opened: /, "Opened · ").replace(/^checkout: /, "Checkout · "), t.n]).slice(0, 12)),
     list("Phone or computer", Object.entries(s.devices || {}).sort((a, b) => b[1] - a[1])));
   body.appendChild(cols);

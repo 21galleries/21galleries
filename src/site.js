@@ -10,6 +10,7 @@ const asWork = p => ({ type: "photo", visitor: true, title: p.title || "Untitled
 const STAT_SEEN = new Set();
 window.g21track = function(e, d, once){
   try {
+    if (/[?&]nostats/.test(location.search)) return;      // tests and previews count nothing
     if (once){ const k = e + "|" + (d || ""); if (STAT_SEEN.has(k)) return; STAT_SEEN.add(k); }
     const q = new URLSearchParams(location.search);
     const body = JSON.stringify({ e, d: d || "", r: e === "view" ? document.referrer : "", u: e === "view" ? (q.get("utm_source") || q.get("ref") || "") : "" });

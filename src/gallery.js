@@ -187,7 +187,7 @@ async function init(){
     world = await mod.start({
       base: BASE, v: WORLD_V, REDUCED, root, canvas, hint: hintEl, stick, knob, chip, toast, vrBtn: $("g3dVR"),
       WORKS, STILLS: window.STILLS || [], ROOM, VISIT: (extra[1] || []).slice(0, 60), COLLECTORS: extra[2] || [],
-      track, openPurchase, openWork: w => window.openWork(w), openLink, toastText, progress, say, pieceLabel,
+      track, openPurchase, openWork: w => window.openWork(w), openLink, toastText, progress, say, pieceLabel, music: MUSIC,
       leave: to => { leave(to); if (to && window.showSection) window.showSection(to); },
       onFov: name => { const b = $("g3dFov"); if (b) b.textContent = "View: " + name; },
     });
@@ -198,12 +198,37 @@ async function init(){
   setTimeout(() => hintEl.classList.add("gone"), 9000);
   const fb = $("g3dFov"); if (fb) fb.textContent = "View: " + world.W.player.FOV_NAMES[world.W.player.fovMode];
   soundLabel();
-  if (isOpen) world.run();
+  if (MUSIC && MUSIC.ctx) world.W.audio.wake();      // the tap on the welcome already allowed sound
+  if (isOpen && !helloOpen) world.run();
 }
 
 /* ---------- the buttons along the top ---------- */
-function soundLabel(){ const b = $("g3dSound"); if (!b) return; const on = !world || world.W.audio.on; b.textContent = on ? "Sound on" : "Sound off"; b.setAttribute("aria-pressed", String(on)); }
-$("g3dSound").addEventListener("click", e => { e.stopPropagation(); if (!world) return; world.W.audio.wake(); world.W.audio.set(!world.W.audio.on); soundLabel(); });
+const MUSIC = window.G21Music || null;
+function soundOn(){ return MUSIC ? MUSIC.audible : (!world || world.W.audio.on); }
+// one switch for all the gallery's sound; turning it on starts the soundtrack if it hasn't started this visit
+function soundSet(v){
+  if (MUSIC){ MUSIC.wake(); MUSIC.setOn(v); if (v && !MUSIC.started) MUSIC.start(); if (world) world.W.audio.wake(); }
+  else if (world){ world.W.audio.wake(); world.W.audio.set(v); }
+  soundLabel();
+}
+function soundLabel(){
+  const b = $("g3dSound"); if (!b) return; const on = soundOn(); b.textContent = on ? "Sound on" : "Sound off"; b.setAttribute("aria-pressed", String(on));
+  const v = $("g3dVol"); if (v && MUSIC && document.activeElement !== v) v.value = String(Math.round(MUSIC.state().vol * 100));
+}
+$("g3dSound").addEventListener("click", e => { e.stopPropagation(); soundSet(!soundOn()); });
+const volEl = $("g3dVol");
+if (volEl){
+  if (!MUSIC) volEl.hidden = true;
+  else {
+    volEl.value = String(Math.round(MUSIC.state().vol * 100));
+    volEl.addEventListener("input", () => { MUSIC.setVolume(volEl.value / 100); if (!soundOn()) soundSet(true); });
+    volEl.addEventListener("click", e => e.stopPropagation());
+  }
+}
+if (MUSIC){
+  MUSIC.hooks({ track });
+  let lastOn = null; MUSIC.on(() => { const o = soundOn(); if (o !== lastOn){ lastOn = o; soundLabel(); } });
+}
 $("g3dMap").addEventListener("click", e => { e.stopPropagation(); if (world) world.W.map.toggle(); });
 const viewMenu = $("g3dView");
 $("g3dFov").addEventListener("click", e => {
@@ -228,8 +253,13 @@ function drawView(){
     if (r.reload){ const b = document.createElement("button"); b.type = "button"; b.className = "v-apply"; b.textContent = "Reload to use " + r.tier + " textures"; b.addEventListener("click", () => { location.hash = "gallery"; location.reload(); }); viewMenu.appendChild(b); }
   } })));
   // sound is here too, since a phone has no room for its own button
-  const au = world && world.W.audio;
-  group("Sound", ["On", "Off"].map((n, i) => ({ label: n, on: au ? (au.on === (i === 0)) : false, run: () => { if (!au) return; au.wake(); au.set(i === 0); soundLabel(); drawView(); } })));
+  group("Sound", ["On", "Off"].map((n, i) => ({ label: n, on: soundOn() === (i === 0), run: () => { soundSet(i === 0); drawView(); } })));
+  if (MUSIC){
+    const lab = document.createElement("label"); lab.className = "v-vol"; lab.append("Volume");
+    const r = document.createElement("input"); r.type = "range"; r.min = "0"; r.max = "100"; r.step = "1"; r.value = String(Math.round(MUSIC.state().vol * 100)); r.setAttribute("aria-label", "Volume");
+    r.addEventListener("input", () => { MUSIC.setVolume(r.value / 100); if (!soundOn()) soundSet(true); soundLabel(); });
+    lab.appendChild(r); viewMenu.appendChild(lab);
+  }
   const note = document.createElement("p"); note.className = "v-note"; note.textContent = world ? "Now: " + world.tier().tier + (world.tier().auto ? " (picked for this device)" : "") : ""; viewMenu.appendChild(note);
 }
 document.addEventListener("click", e => { if (!viewMenu.hidden && !viewMenu.contains(e.target) && e.target !== $("g3dFov")) viewMenu.hidden = true; });
@@ -276,18 +306,65 @@ function enter(){
   if (isOpen) return; isOpen = true;
   root.hidden = false; document.documentElement.style.overflow = "hidden";
   track(ROOM_MODE ? "room_open" : "gallery", ROOM_MODE ? new URLSearchParams(location.search).get("room") : "", true);
-  if (!starting) starting = init(); else if (world) world.run();
+  showHello();
+  if (!starting) starting = init();
+}
+/* ---------- the welcome, every time someone walks in: what's inside, how to move, and sound or quiet ----------
+   It is also the tap browsers want before any sound can play. After two full ones it is shorter. */
+const hello = $("g3dHello");
+let helloOpen = false, helloBack = null;
+function moveHelp(){
+  const vr = /OculusBrowser|Quest|Pico|Wolvic|VisionOS/i.test(navigator.userAgent);
+  const m = $("helloMove"); if (!m) return;
+  if (vr) m.innerHTML = "<b>In VR:</b> press Enter VR. Walk with the left stick, turn with the right, push it forward to jump somewhere. Point and pull the trigger to choose.";
+  else if (COARSE) m.innerHTML = "<b>To move:</b> push the stick at the bottom to walk. Drag to look around. Tap anything to walk up to it.";
+  else m.innerHTML = "<b>To move:</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys walk. Drag to look around. Click a piece or the floor to walk there. <kbd>M</kbd> opens the map.";
+}
+function showHello(){
+  if (!hello){ return; }
+  let seen = 0; try { seen = parseInt(localStorage.getItem("21g-hello") || "0", 10) || 0; localStorage.setItem("21g-hello", String(seen + 1)); } catch (_){}
+  hello.classList.toggle("short", seen >= 2);
+  $("helloTitle").textContent = seen >= 2 ? "Welcome back to 21 Galleries" : "Welcome to 21 Galleries";
+  moveHelp();
+  helloBack = document.activeElement; helloOpen = true; hello.hidden = false; root.classList.add("hello-on");
+  hintEl.classList.add("held");
+  setTimeout(() => { const b = $("helloSound"); if (b && helloOpen) b.focus(); }, 30);
+}
+function closeHello(withSound){
+  if (!helloOpen) return; helloOpen = false;
+  if (MUSIC){
+    if (withSound){ MUSIC.setOn(true); MUSIC.start(); }   // inside the tap: allowed to start the sound
+    else { MUSIC.setQuiet(true); if (MUSIC.playing) MUSIC.stop(); }
+  }
+  track(withSound ? "gallery_enter_sound" : "gallery_enter_quiet", "", false);
+  hello.hidden = true; root.classList.remove("hello-on"); hintEl.classList.remove("held");
+  if (world){ if (withSound) world.W.audio.wake(); world.run(); }
+  soundLabel();
   try { canvas.focus({ preventScroll: true }); } catch (_){}
+}
+if (hello){
+  $("helloSound").addEventListener("click", e => { e.stopPropagation(); closeHello(true); });
+  $("helloQuiet").addEventListener("click", e => { e.stopPropagation(); closeHello(false); });
+  hello.addEventListener("keydown", e => {
+    if (e.key === "Escape"){ e.preventDefault(); e.stopPropagation(); closeHello(false); return; }
+    if (e.key !== "Tab") return;
+    const f = [...hello.querySelectorAll("a, button")].filter(x => x.offsetParent !== null);
+    if (e.shiftKey && document.activeElement === f[0]){ e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && document.activeElement === f[f.length - 1]){ e.preventDefault(); f[0].focus(); }
+  });
 }
 function leave(to){
   if (ROOM_MODE){ location.href = location.pathname + (to ? "#" + to : ""); return; }   // a fresh page, back to the gallery's own
   if (!isOpen) return; isOpen = false;
   if (world){ world.reset(); world.pause(); }
+  if (MUSIC) MUSIC.stop();
+  if (helloOpen){ helloOpen = false; hello.hidden = true; root.classList.remove("hello-on"); }
   root.hidden = true; document.documentElement.style.overflow = ""; toast.hidden = true; viewMenu.hidden = true;
   if (location.hash === "#gallery"){ try { history.replaceState(null, "", location.pathname + location.search); } catch (_){ try { location.hash = ""; } catch (_){} } }
 }
 window.addEventListener("keydown", e => {
   if (!isOpen || document.querySelector("dialog[open]")) return;
+  if (helloOpen){ if (e.code === "Escape"){ e.preventDefault(); closeHello(false); } return; }
   if (!viewMenu.hidden && e.code === "Escape"){ viewMenu.hidden = true; $("g3dFov").focus(); return; }
   const t = e.target;
   if (t && t.closest && t.closest("button, a, input") && (e.code === "Enter" || e.code === "Space")) return;   // the focused button does its own thing
@@ -337,6 +414,9 @@ window.gallery21 = {
   book: () => W() && W().scrapbook,
   map: () => W() && W().map,
   audio(){ const w = W(); return w ? Object.assign(w.audio.state(), { level: w.audio.fountainLevel(w.cam.x, w.cam.z) }) : null; },
+  music: () => MUSIC,
+  hello(){ return { open: helloOpen, short: !!hello && hello.classList.contains("short"), move: ($("helloMove") || {}).textContent || "" }; },
+  jukebox: () => W() && W().jukebox,
   xr: () => W() && W().xrc,
   world: () => W(),
 };

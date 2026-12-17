@@ -25,6 +25,11 @@ ENTRANCE = dict(x0=-2.2, x1=2.2, h=3.0)                   # glass doors, south w
 THEATER_GAP = dict(z0=-3.0, z1=3.0, h=3.6)                # east wall, into the foyer
 COLL_DOOR = dict(z0=-7.4, z1=-5.0, h=3.0)                 # west wall, into the Collectors room
 VISIT_DOOR = dict(z0=4.6, z1=7.4, h=3.0)                  # west wall, into the visitor hall
+# the jukebox nook: an alcove in the east wall, between the way to the theater and the south-east photo
+NOOK = dict(x0=16.0, x1=17.5, z0=3.3, z1=6.2, h=3.2)
+JUKEBOX = dict(x=17.21, z=5.28, yaw=-math.pi/2, w=0.918, d=0.552, h=1.5)   # its back to the alcove's back wall, facing the hall
+COVER_PRINT = dict(x=17.5, z=4.02, y=1.5, nx=-1, nz=0, size=0.62)          # the soundtrack's cover, framed, on the back wall
+LEAN_RAIL = dict(z=3.3, x0=16.25, x1=17.3, y=1.02)                          # a brass lean rail along the alcove's north side
 
 SKYLIGHT = dict(x0=-3.0, x1=3.0, z0=-3.0, z1=3.0, depth=0.9)
 
@@ -114,12 +119,15 @@ def walk_rects():
         dict(name="coll_door", x0=COLL["x1"] - 0.1, z0=COLL_DOOR["z0"] + r, x1=H["x0"] + 0.1, z1=COLL_DOOR["z1"] - r),
         dict(name="collectors", x0=COLL["x0"], z0=COLL["z0"], x1=COLL["x1"], z1=COLL["z1"]),
         dict(name="visit_door", x0=VISIT["x0"] - 0.1, z0=VISIT_DOOR["z0"] + r, x1=H["x0"] + 0.1, z1=VISIT_DOOR["z1"] - r),
+        dict(name="nook", x0=H["x1"] - 0.1, z0=NOOK["z0"], x1=NOOK["x1"], z1=NOOK["z1"]),
         # the visitor hall itself is added by the site, as long as its photos need
     ]
 
 def blockers():
     """Things in the way, beyond the walls: the fountain, benches, seat rows."""
     out = [dict(type="hex", x=0.0, z=0.0, apothem=FOUNTAIN["apothem"] + 0.08, offset_deg=FOUNTAIN["hex_offset_deg"])]
+    J = JUKEBOX
+    out.append(dict(type="box", x0=J["x"] - J["d"]/2 - 0.04, z0=J["z"] - J["w"]/2 - 0.04, x1=NOOK["x1"], z1=J["z"] + J["w"]/2 + 0.04, jukebox=True))
     for b in BENCHES:
         along = abs(math.cos(b["yaw"])) > 0.5   # bench runs east-west when you face north or south
         hx, hz = (BENCH["len"]/2, BENCH["depth"]/2) if along else (BENCH["depth"]/2, BENCH["len"]/2)
@@ -144,6 +152,9 @@ def track_spots():
     out.append(dict(pos=[-13.6, TRACK_Y - 0.12, -6.2], aim=[-16.0, 2.0, -6.2], cone=50, kind="wash"))
     out.append(dict(pos=[-13.6, TRACK_Y - 0.12, 6.0], aim=[-16.0, 2.0, 6.0], cone=50, kind="wash"))
     out.append(dict(pos=[13.6, TRACK_Y - 0.12, 0.0], aim=[16.0, 4.1, 0.0], cone=40, kind="wash"))
+    # the jukebox nook: a downlight over the jukebox, a smaller one on the cover print
+    out.append(dict(pos=[16.62, NOOK["h"] - 0.02, JUKEBOX["z"]], aim=[JUKEBOX["x"], 0.85, JUKEBOX["z"]], cone=52, kind="nook", recessed=True))
+    out.append(dict(pos=[16.55, NOOK["h"] - 0.02, COVER_PRINT["z"]], aim=[COVER_PRINT["x"], COVER_PRINT["y"], COVER_PRINT["z"]], cone=34, kind="print", recessed=True))
     # the circle round the skylight lights the benches and the fountain
     for b in BENCHES:
         a = math.atan2(b["z"], b["x"]); R = 4.4
@@ -179,12 +190,14 @@ def place_names():
         dict(name="Entrance", x=0.0, z=9.4), dict(name="Fountain", x=0.0, z=3.0, look=[0, 0]),
         dict(name="Films", x=0.0, z=-7.2), dict(name="Theater", x=31.0, z=0.0),
         dict(name="Collectors", x=-20.0, z=-6.2), dict(name="Visitor wall", x=-20.0, z=6.0),
+        dict(name="Jukebox", x=15.2, z=4.75, look=[17.2, 5.0]),
     ]
 
 def as_json():
     return dict(
         version=1, hall=HALL, wallT=WALL_T, eye=EYE, artY=ART_Y,
         entrance=ENTRANCE, theaterGap=THEATER_GAP, collDoor=COLL_DOOR, visitDoor=VISIT_DOOR, skylight=SKYLIGHT,
+        nook=NOOK, jukebox=JUKEBOX, coverPrint=COVER_PRINT,
         photoSlots=PHOTO_SLOTS, filmSlots=FILM_SLOTS, nameSign=NAME_SIGN,
         bench=BENCH, benches=BENCHES, fountain=FOUNTAIN,
         foyer=FOYER, theater=dict(TH, door=TH_DOOR, crossAisle=CROSS_AISLE, rowD=ROW_D, rowRise=ROW_RISE, rows=ROWS,

@@ -306,6 +306,8 @@ export function createPlayer(W){
       }
       if (o.userData.piece) return { type: "piece", i: pieces.indexOf(o.userData.piece), d: h.distance };
       if (o.userData.album !== undefined) return { type: "album", bench: o.userData.album, d: h.distance };
+      if (o.userData.jukebox) return { type: "jukebox", d: h.distance };
+      if (o.userData.href) return { type: "link", href: o.userData.href, label: o.userData.hrefLabel || "Open the link", d: h.distance };
       if (W.floors.includes(o) && h.point.y < 0.2 + nav.floorY(h.point.x, h.point.z)) return { type: "floor", point: h.point, d: h.distance };
       return null;    // a wall or something else in the way
     }
@@ -323,6 +325,12 @@ export function createPlayer(W){
     else if (h.type === "text") readText(h.i);
     else if (h.type === "piece") walkTo(h.i);
     else if (h.type === "album") W.scrapbook.sit(h.bench);
+    else if (h.type === "jukebox"){
+      // from across the room: walk up first, then the panel opens
+      if (h.d > 3.2){ const J = W.L.jukebox; routeTo(J.x - 1.35, J.z - 0.2, Math.atan2(J.x - (J.x - 1.35), -(J.z - (J.z - 0.2))), () => W.jukebox.openPanel()); }
+      else W.jukebox.openPanel();
+    }
+    else if (h.type === "link") env.openLink(h.href, h.label);
     else if (h.type === "floor") walkToPoint(h.point);
     env.hint.classList.add("gone");
   }
@@ -373,17 +381,19 @@ export function createPlayer(W){
   function keydown(e){
     W.audio.wake();
     if (e.code === "Escape"){
+      if (W.jukebox && W.jukebox.open){ W.jukebox.close(); return true; }
       if (W.map.open){ W.map.close(); return true; }
       if (W.scrapbook.seated){ W.scrapbook.close(); return true; }
       if (W.theater.state !== "none"){ W.theater.escape(); return true; }
       return false;      // the page steps outside
     }
     if (W.scrapbook.seated) return W.scrapbook.key(e);
-    if (W.map.open) return false;
+    if (W.map.open || (W.jukebox && W.jukebox.open)) return false;
     if ((e.code === "Enter" || e.code === "Space") && act !== -1 && lay && btnAlpha > 0.5 && lay.btns.length && W.theater.state === "none"){ e.preventDefault(); runAction(lay.btns[0].a, pieces[act]); return true; }
     if (W.theater.key(e)) return true;
     if (e.code === "KeyM" && !e.ctrlKey && !e.metaKey){ W.map.show(); return true; }
     if (e.code === "Enter" && W.scrapbook.near() !== -1){ W.scrapbook.sit(W.scrapbook.near()); return true; }
+    if (e.code === "Enter" && W.jukebox && W.jukebox.near() && W.theater.state === "none"){ W.jukebox.openPanel(); return true; }
     if (/^(Key[WASDQE]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code)){ keys[e.code] = true; e.preventDefault(); return true; }
     return false;
   }

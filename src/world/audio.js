@@ -1,7 +1,8 @@
 // Sound, made on the fly (nothing to download): the fountain, placed in the room so it grows louder
 // as you walk up and moves between your ears as you turn; a quiet room tone for each area;
 // a page-turn swish for the scrapbook. Nothing plays until the visitor has touched or pressed something.
-export function createAudio(){
+// It shares the soundtrack's sound graph (src/music.js), so one volume and one on/off cover everything.
+export function createAudio(music){
   let ctx = null, master = null, on = (() => { try { return localStorage.getItem("21g-sound") !== "off"; } catch (_){ return true; } })();
   let fountainPanner = null, rooms = {}, ready = false;
 
@@ -20,7 +21,7 @@ export function createAudio(){
   function loop(buf){ const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.start(ctx.currentTime + Math.random() * 0.1, Math.random() * buf.duration); return s; }
 
   function build(){
-    master = ctx.createGain(); master.gain.value = on ? 1 : 0; master.connect(ctx.destination);
+    master = ctx.createGain(); master.gain.value = music ? 1 : (on ? 1 : 0); master.connect(music ? music.ambIn : ctx.destination);
     const white = noiseBuffer(4, "white"), brown = noiseBuffer(6, "brown");
     // the fountain: two bands of rushing water plus a babble that rises and falls
     fountainPanner = ctx.createPanner();
@@ -58,6 +59,7 @@ export function createAudio(){
   }
   // called on the first touch, click or key: browsers only allow sound after one
   function wake(){
+    if (music){ const c = music.wake(); if (c && !ctx){ ctx = c; try { build(); } catch (e){ console.warn(e); } } return; }
     if (ctx){ if (ctx.state === "suspended") ctx.resume().catch(() => {}); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try { ctx = new AC(); build(); } catch (e){ ctx = null; }
@@ -76,7 +78,7 @@ export function createAudio(){
     }
   }
   function pageTurn(){
-    if (!ready || !on) return;
+    if (!ready || !(music ? music.audible : on)) return;
     const t = ctx.currentTime, n = Math.floor(ctx.sampleRate * 0.45), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     const s = ctx.createBufferSource(); s.buffer = b;
@@ -85,12 +87,16 @@ export function createAudio(){
     s.connect(f); f.connect(g); g.connect(master); s.start(t);
   }
   function set(v){
+    if (music){ music.wake(); music.setOn(v); if (v && !music.started) music.start(); return; }
     on = v; try { localStorage.setItem("21g-sound", v ? "on" : "off"); } catch (_){}
     if (master) master.gain.setTargetAtTime(v ? 1 : 0, ctx.currentTime, 0.1);
   }
-  function suspend(){ if (ctx && ctx.state === "running") ctx.suspend().catch(() => {}); }
-  function state(){ return { on, running: !!ctx && ctx.state === "running", ready, fountainGain: fountainPanner ? 1 : 0 }; }
+  function suspend(){
+    if (music) music.stop();
+    setTimeout(() => { if (ctx && ctx.state === "running" && !(music && music.playing)) ctx.suspend().catch(() => {}); }, 900);
+  }
+  function state(){ return { on: music ? music.audible : on, running: !!ctx && ctx.state === "running", ready, fountainGain: fountainPanner ? 1 : 0 }; }
   // how loud the fountain is where you stand (for tests): the panner's own distance curve
   function fountainLevel(x, z){ const d = Math.max(1.6, Math.hypot(x, z)); return 1.6 / (1.6 + 1.35 * (d - 1.6)); }
-  return { wake, update, pageTurn, set, get on(){ return on; }, suspend, state, fountainLevel, get ctx(){ return ctx; } };
+  return { wake, update, pageTurn, set, get on(){ return music ? music.audible : on; }, suspend, state, fountainLevel, get ctx(){ return ctx; } };
 }

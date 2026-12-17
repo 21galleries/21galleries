@@ -317,12 +317,23 @@ def build_hall():
         box(mb, u - 0.03, u + 0.03, h + sd - 0.1, h + sd - 0.005, sz0, sz1, "BlackMetal")
         box(mb, sx0, sx1, h + sd - 0.1, h + sd - 0.005, u - 0.03, u + 0.03, "BlackMetal")
     E, TG, CD, VD = L.ENTRANCE, L.THEATER_GAP, L.COLL_DOOR, L.VISIT_DOOR
-    holes = {"S": [(E["x0"], E["x1"], E["h"])], "E": [(TG["z0"], TG["z1"], TG["h"])],
+    NK = L.NOOK
+    holes = {"S": [(E["x0"], E["x1"], E["h"])], "E": [(TG["z0"], TG["z1"], TG["h"]), (NK["z0"], NK["z1"], NK["h"])],
              "W": [(CD["z0"], CD["z1"], CD["h"]), (VD["z0"], VD["z1"], VD["h"])]}
     room_walls(mb, x0, x1, z0, z1, h, "Plaster", holes)
     reveal(mb, "x", z1, z1 + T, E["x0"], E["x1"], E["h"], casing=False)
     reveal(mb, "z", x0 - T, x0, CD["z0"], CD["z1"], CD["h"])
     reveal(mb, "z", x0 - T, x0, VD["z0"], VD["z1"], VD["h"])
+    # the jukebox nook: plaster walls with their skirting, a lower ceiling, the oak floor running in
+    face(mb, [(NK["x0"], 0, NK["z0"]), (NK["x1"], 0, NK["z0"]), (NK["x1"], 0, NK["z1"]), (NK["x0"], 0, NK["z1"])], (0, 1, 0), "OakFloor", 1.7, "rot")
+    face(mb, [(NK["x0"], NK["h"], NK["z1"]), (NK["x1"], NK["h"], NK["z1"]), (NK["x1"], NK["h"], NK["z0"]), (NK["x0"], NK["h"], NK["z0"])], (0, -1, 0), "Ceiling")
+    gallery_wall(mb, "z", NK["x1"], NK["z0"], NK["z1"], (-1, 0, 0), [], NK["h"])
+    gallery_wall(mb, "x", NK["z0"], NK["x0"], NK["x1"], (0, 0, 1), [], NK["h"])
+    gallery_wall(mb, "x", NK["z1"], NK["x0"], NK["x1"], (0, 0, -1), [], NK["h"])
+    LR = L.LEAN_RAIL   # a brass lean rail on two brackets along the north side
+    cylinder(mb, (LR["x0"], LR["y"], LR["z"] + 0.075), (LR["x1"], LR["y"], LR["z"] + 0.075), 0.019, "Brass", 14)
+    for xx in (LR["x0"] + 0.12, LR["x1"] - 0.12):
+        cylinder(mb, (xx, LR["y"], LR["z"]), (xx, LR["y"], LR["z"] + 0.075), 0.009, "Brass", 8)
     # linear air slots in the ceiling, near the long walls
     for z in (z0 + 1.2, z1 - 1.2):
         for xa in (-11.0, -3.0, 5.0):
@@ -337,9 +348,31 @@ def build_hall():
         cylinder(mb, p, (p[0], h, p[2]), 0.005, "BlackMetal", 6, cap=False)
     for s in L.track_spots():
         p, a = Vector(s["pos"]), Vector(s["aim"]); d = (a - p).normalized()
+        if s.get("recessed"):   # a small round downlight let into the nook's ceiling
+            cylinder(mb, (p.x, p.y - 0.006, p.z), (p.x, p.y + 0.02, p.z), 0.055, "BlackMetal", 20)
+            cylinder(mb, (p.x, p.y - 0.008, p.z), (p.x, p.y - 0.006, p.z), 0.034, "Emit_Downlight", 16)
+            light('SPOT', (p.x, p.y - 0.03, p.z), s["aim"], energy={"nook": 70, "print": 34}[s["kind"]],
+                  cone=s["cone"], blend=0.6, size=0.03, name="Spot_" + s["kind"])
+            continue
         track_head(mb, p, d)
         light('SPOT', tuple(p + d * 0.125), s["aim"], energy={"art": 190, "wash": 150, "bench": 120, "fountain": 90}[s["kind"]],
               cone=s["cone"], blend=0.45, size=0.04, name="Spot_" + s["kind"])
+    # a soft wash from the nook's ceiling, so its walls aren't lit by bounce alone
+    NKL = L.NOOK
+    light('AREA', ((NKL["x0"] + NKL["x1"]) / 2 + 0.1, NKL["h"] - 0.03, (NKL["z0"] + NKL["z1"]) / 2), ((NKL["x0"] + NKL["x1"]) / 2 + 0.1, 0, (NKL["z0"] + NKL["z1"]) / 2),
+          energy=55, color=WARM, sx=NKL["x1"] - NKL["x0"] - 0.3, sy=NKL["z1"] - NKL["z0"] - 0.4, name="NookWash")
+    # the jukebox itself is only a shadow-caster in the bake (the site draws the real one)
+    jb = os.path.join(WORK, "jukebox", "jukebox.glb")
+    if os.path.exists(jb):
+        before = set(SC.objects)
+        bpy.ops.import_scene.gltf(filepath=jb)
+        J = L.JUKEBOX
+        for o in set(SC.objects) - before:
+            if o.type != 'MESH': continue
+            o.parent = None; o.data.materials.clear(); o.data.materials.append(MATS["Baseboard"])
+            o.location = V(J["x"], 0, J["z"]); o.rotation_mode = "XYZ"; o.rotation_euler = (0, 0, J["yaw"]); o["group"] = "shadow"
+    else:
+        log("no work/jukebox/jukebox.glb: run build_jukebox.py first (the nook bakes without its shadow)")
     # the theater sign, lit from inside, over the way to the theater
     box(mb, x1 - 0.12, x1, 3.85, 4.5, -1.7, 1.7, "BlackMetal", front=("-x", "SignTheater"))
     light('AREA', (x1 - 0.3, 4.17, 0), (x1 - 3, 3.0, 0), energy=60, color=WARM, sx=3.4, sy=0.6, name="SignGlow")
@@ -612,6 +645,10 @@ VIEWS = {   # name: (x, eye y, z, look at x, y, z, lens mm)
     "theater_rows": (38.0, -0.6, 6.4, 25.0, 0.2, -2.0, 20),
     "collectors": (-17.5, 1.62, -5.0, -23.4, 1.7, -6.4, 24),
     "visit": (-17.0, 1.62, 6.0, -40.0, 1.6, 6.0, 24),
+    "nook": (12.2, 1.62, 2.2, 17.4, 1.0, 4.9, 28),
+    "nook_far": (2.6, 1.62, -0.8, 17.0, 1.2, 4.8, 30),
+    "nook_top": (16.3, 3.05, 4.75, 16.31, 0.0, 4.751, 12),
+    "nook_front": (14.0, 1.5, 4.75, 17.5, 1.0, 4.75, 30),
 }
 def camera(name):
     v = VIEWS[name]

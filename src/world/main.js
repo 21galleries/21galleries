@@ -25,6 +25,7 @@ import { createPlayer } from "./player.js";
 import { createScrapbook } from "./scrapbook.js";
 import { createMap } from "./map.js";
 import { createXR } from "./xr.js";
+import { createJukebox } from "./jukebox.js";
 
 const TIERS = ["high", "medium", "low"];
 export function detectTier(renderer){
@@ -64,7 +65,7 @@ export async function start(env){
   const want = [];
   const add = (p, kind) => { want.push({ p, kind, size: files[p] || 300000 }); return p; };
   // the theater (its model and light) comes after the first view, so the hall opens sooner; see loadTheater below
-  ["hall", "fountain", "visit", "legs"].forEach(n => add("models/" + n + ".glb", "glb"));
+  ["hall", "fountain", "visit", "legs", "jukebox"].forEach(n => add("models/" + n + ".glb", "glb"));
   const lmMan = await fetch(base + "lm/lightmaps.json?v=" + env.v).then(r => r.json());
   const pickSize = (sizes, n) => sizes.reduce((b, s) => Math.abs(s - n) < Math.abs(b - n) ? s : b, sizes[0]);
   // phones take the theater's light at 1024 (it is a dark room; this saves about 3 MB of download)
@@ -76,6 +77,7 @@ export async function start(env){
     leather_col: 1024, leather_nor: 512, linen_col: 512, linen_nor: 512, wool_col: 512, wool_nor: 512,
     fountain_col: Q.scan, fountain_nor: Q.scan, ducks_col: Q.scan, ducks_nor: Q.scan, fountain_rough: 1024, ducks_rough: 1024,
     legs_col: tier === "low" ? 512 : 1024, legs_nor: tier === "low" ? 512 : 1024, legs_rough: 512,
+    jukebox_col: Q.scan, jukebox_nor: Q.scan, jukebox_mask: 1024,      // phones take 1024 (Q.scan is 1024 there)
   };
   const texPath = {}; for (const [n, s] of Object.entries(TEXN)) texPath[n] = add(`tex/${n}_${s}.ktx2`, "ktx");
   const IMG_W = 250000;   // what a picture counts for in the progress bar
@@ -83,7 +85,7 @@ export async function start(env){
   const imgSrcs = env.WORKS.map(w => w.type === "video" ? w.poster : w.src);
   const roomSrcs = env.ROOM ? env.ROOM.works.map(w => w.src) : [];
   const visitSrcs = env.VISIT.map(w => w.src);
-  const total = want.reduce((a, f) => a + f.size, 0) + (imgSrcs.length + roomSrcs.length + visitSrcs.length) * IMG_W;
+  const total = want.reduce((a, f) => a + f.size, 0) + (imgSrcs.length + roomSrcs.length + visitSrcs.length + 1) * IMG_W;
   let got = 0;
   const bump = n => { got += n; env.progress(Math.min(0.99, got / total)); };
   async function fetchBuf(f){
@@ -107,8 +109,8 @@ export async function start(env){
   const fonts = document.fonts ? Promise.race([
     Promise.all(["italic 400 90px", "700 38px", "400 48px"].map(f => document.fonts.load(f + ' "Bodoni Moda"'))),
     new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : Promise.resolve();
-  const [imgs, roomImgs, visitImgs] = await Promise.all([
-    Promise.all(imgSrcs.map(loadImg)), Promise.all(roomSrcs.map(loadImg)), Promise.all(visitSrcs.map(loadImg)),
+  const [imgs, roomImgs, visitImgs, coverImg] = await Promise.all([
+    Promise.all(imgSrcs.map(loadImg)), Promise.all(roomSrcs.map(loadImg)), Promise.all(visitSrcs.map(loadImg)), loadImg(base + "cover_512.jpg"),
     Promise.all([worker(), worker(), worker()]), fonts,
   ]);
   env.images = imgs;
@@ -122,7 +124,7 @@ export async function start(env){
     t.channel = 1; lms[n] = { tex: t, intensity: Math.PI * lmMan[n].max, man: lmMan[n] };
   }
   const glbs = {};
-  for (const n of ["hall", "fountain", "visit", "legs"]) glbs[n] = await parseGLB("models/" + n + ".glb");
+  for (const n of ["hall", "fountain", "visit", "legs", "jukebox"]) glbs[n] = await parseGLB("models/" + n + ".glb");
 
   /* ---------- the scene ---------- */
   const scene = new THREE.Scene();
@@ -233,13 +235,15 @@ export async function start(env){
     x.font = "700 40px " + SERIF; x.fillText("3D models", 56, 92);
     x.font = "400 30px " + SERIF;
     ["Wooden Ducks from Croatia by Schuetze2000, CC BY 4.0", "(captured with Polycam; smoothed and re-textured)", "Your legs: MakeHuman base mesh, CC0",
-     "Textures: Poly Haven, CC0.", "Handwriting: Caveat, SIL Open Font License."].forEach((t, i) => x.fillText(t, 56, 168 + i * 56));
+     "Textures: Poly Haven, CC0.", "Handwriting: Caveat, SIL Open Font License."].forEach((t, i) => x.fillText(t, 56, 158 + i * 50));
+    x.font = "700 30px " + SERIF; x.fillText("Soundtrack by Valery Karbia", 56, 438);
+    x.font = "400 26px " + SERIF; x.fillStyle = "#444"; x.fillText("@valerykarbia on Instagram (tap to visit)", 56, 476);
     x.fillStyle = "#666"; x.font = "italic 400 28px " + SERIF; x.fillText("Modelled, lit and hung for 21 Galleries.", 56, 540);
   });
   const cred = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.39), new THREE.MeshStandardMaterial({ map: credits, roughness: 0.9 }));
   cred.position.set(-3.4, 1.45, L.hall.z1 - 0.012); cred.rotation.y = Math.PI; scene.add(cred);
   spotLit(cred.material, spotAt([-3.4, 4.83, 8.6], [-3.4, 1.4, 11], 40, 120, 1.1));
-  cred.userData.credits = true; pickables.push(cred);
+  cred.userData.credits = true; cred.userData.href = "https://www.instagram.com/valerykarbia/"; cred.userData.hrefLabel = "Valery Karbia on Instagram"; pickables.push(cred);
 
   // glowing signs: their faces get words
   // signs light themselves: the face shows only its own light (mirror: the box's UVs run right to left on that face)
@@ -277,7 +281,7 @@ export async function start(env){
       if (!m.isMeshStandardMaterial) continue;
       const g = [...M.cache.entries()].find(([, v]) => v === m); const grp = g ? g[0].split("|")[1] : "hall";
       if (grp === "theater" || grp === "visit") continue;
-      m.envMap = envTex; m.envMapIntensity = m.name === "OakFloor" ? 0.55 : m.name === "Glass" ? 1 : m.name === "ArtGlass" ? 0.05 : 0.8;
+      m.envMap = envTex; m.envMapIntensity = m.name === "OakFloor" ? 0.55 : m.name === "Glass" ? 1 : m.name === "ArtGlass" ? 0.05 : m.name === "Jukebox" ? 0.09 : 0.8;
       boxProject(m, box); m.needsUpdate = true;
     }
   }
@@ -285,7 +289,7 @@ export async function start(env){
   /* ---------- the fountain's water and sound ---------- */
   const water = createWater(scene, Object.assign({ inner: L.fountain.inner }, L.fountain), Q.water, { time: M.U.time, envMats: M.envMats });
   renderer.transmissionResolutionScale = 0.5;      // the view through the water (High) is drawn at half size: it is blurred by the ripples anyway
-  const audio = createAudio();
+  const audio = createAudio(env.music);
   if (REDUCED) M.U.caus.value = 0.5;
 
   /* ---------- everyone else ---------- */
@@ -293,7 +297,7 @@ export async function start(env){
     L, env, scene, camera, rig, renderer, nav, M, REDUCED, pieces, pickables, floors, audio, tier: () => tier,
     cam: { x: L.spawn.x, z: L.spawn.z, yaw: L.spawn.yaw, pitch: -0.02 }, fovRad: 1.08, asp: 1.6,
     fov: () => W.fovRad, aspect: () => W.asp, xr: () => renderer.xr.isPresenting,
-    busy: () => !!document.querySelector("dialog[open]") || (W.scrapbook && W.scrapbook.open) || (W.map && W.map.open),
+    busy: () => !!document.querySelector("dialog[open]") || (W.scrapbook && W.scrapbook.open) || (W.map && W.map.open) || (W.jukebox && W.jukebox.open),
     onFilmPick: drawLightbox, visitEnd, announce: msg => { if (typeof msg === "string" && msg.length > 3) env.say(msg); },
   };
   W.THREE = THREE; W.reflections = reflections;      // for tests
@@ -304,6 +308,11 @@ export async function start(env){
   W.scrapbook = await createScrapbook(W);
   W.map = createMap(W);
   W.xrc = createXR(W);
+  {
+    const coverTex = coverImg ? new THREE.Texture(coverImg) : null;
+    if (coverTex){ coverTex.colorSpace = THREE.SRGBColorSpace; coverTex.anisotropy = 4; coverTex.needsUpdate = true; }
+    W.jukebox = createJukebox(W, { glb: glbs.jukebox, col: tex.jukebox_col, nor: tex.jukebox_nor, mask: tex.jukebox_mask, cover: coverImg, coverTex, spotAt, env: !!Q.env });
+  }
   reflections();
 
   /* ---------- drawing ---------- */
@@ -398,6 +407,7 @@ export async function start(env){
     W.player.step(dt);
     W.theater.step(dt, M);
     W.scrapbook.step(dt);
+    W.jukebox.step(dt);
     W.xrc.step(dt);
     const c = W.cam, area = nav.area(c.x, c.z);
     audio.update(c.x, W.player.eye, c.z, Math.sin(c.yaw), -Math.cos(c.yaw), area, W.theater.state === "playing");
@@ -463,7 +473,7 @@ export async function start(env){
 
   const api = {
     W, run, pause,
-    reset(){ W.theater.reset(); W.scrapbook.close(true); W.map.close(); W.player.reset(); audio.suspend(); },
+    reset(){ W.theater.reset(); W.scrapbook.close(true); W.map.close(); W.jukebox.close(); W.player.reset(); audio.suspend(); },
     setTier(t){
       try { if (t === "auto") localStorage.removeItem("21g-quality"); else localStorage.setItem("21g-quality", t); } catch (_){}
       // changing the light-map and texture sizes needs a fresh load; bloom, water and sharpness change now
