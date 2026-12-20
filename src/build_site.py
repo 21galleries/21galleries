@@ -19,7 +19,9 @@ else:
 subprocess.run([sys.executable, str(HERE / 'build2.py')], check=True)
 html = (HERE / 'dist2' / 'index.html').read_text(encoding='utf-8')
 world = REPO / 'media' / 'gallery' / 'js' / 'world.js'
-v = hashlib.sha1(world.read_bytes()).hexdigest()[:10] if world.exists() else '0'
+# the version keys files.json?v=..., so it covers the asset list too: a new model or texture alone gets a fresh URL
+files = REPO / 'media' / 'gallery' / 'files.json'
+v = hashlib.sha1(b''.join(f.read_bytes() for f in (world, files) if f.exists())).hexdigest()[:10] if world.exists() else '0'
 html = html.replace('__WORLD_V__', v)
 (REPO / 'index.html').write_text(html, encoding='utf-8')
 print('index.html rebuilt (world', v + ')')
