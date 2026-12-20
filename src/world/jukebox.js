@@ -5,9 +5,9 @@ import * as THREE from "three";
 import { canvasTex, SERIF } from "./art.js";
 import { spotLit, patch } from "./mats.js";
 
-// measured on the cleaned model (src/models/build_jukebox.py writes them to work/jukebox/jukebox.json)
+// measured on the cleaned model (src/models/clean_jukebox.py prints them)
 const SCREEN = { c: [-0.0063, 0.9247, 0.1658], n: [0.023, 0.422, 0.906], w: 0.27, h: 0.098 };
-const TUBES = [[-0.253, 0.985, 0.118], [0.256, 1.0, 0.118]];
+const TUBES = [[-0.337, 0.646, 0.153], [0.333, 0.646, 0.129]];      // the two side pillars, 0.39 to 0.92 m up
 const KEYS = ["A1", "A2", "A3", "A4"];
 const mmss = s => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
 
@@ -33,19 +33,21 @@ export function createJukebox(W, A){
   metalnessFactor = mix(metalnessFactor, ${metalMax.toFixed(2)}, jm.g);
   roughnessFactor = mix(roughnessFactor, 0.2, jm.g);
   roughnessFactor = mix(roughnessFactor, 0.05, jm.b);
-  float jl = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));
-  vec3 jc = diffuseColor.rgb; float jr = (jc.r - max(jc.g, jc.b)) / max(jc.r, 0.02);
-  float jt = max(jm.r, smoothstep(0.3, 0.46, jr) * smoothstep(0.12, 0.3, jc.r));       // red glass: the mask, or anything salmon-red
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.012, 0.009) * (0.25 + 1.2 * jl), jt);   // the scan caught the tubes already lit: deep red glass instead`)
+  float jt = jm.r;                                  // the lit tubes (the mask is drawn from the cleaned colour)
+  float jcore = smoothstep(0.85, 1.0, diffuseColor.r) * smoothstep(0.05, 0.25, diffuseColor.g);   // the hot centre lines the scan caught
+  vec3 jglow = mix(vec3(0.9, 0.035, 0.02), vec3(1.0, 0.28, 0.14), jcore);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.09, 0.004, 0.003), jt);   // red glass reflects little; the light comes from inside`)
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
   float jband = exp(-pow((vJy - uFlash) * 7.0, 2.0));
-  vec3 jred = vec3(0.6, 0.03, 0.018) * (0.3 + jl);
-  totalEmissiveRadiance += jred * jt * (uTube + jband * 1.6) * 0.9;`);
+  float jface = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);   // a lit tube is brightest down its middle
+  totalEmissiveRadiance += jglow * jt * (0.05 + 0.3 * jface * jface * jface) * (0.6 + uTube * 0.6 + jband * 1.6);`);
   });
-  const nookSpot = A.spotAt([16.62, L.nook.h - 0.02, J.z], [J.x, 0.85, J.z], 52, 70 * 2.2, 0.55);
+  const nookSpot = A.spotAt([16.62, L.nook.h - 0.02, J.z], [J.x, 0.6, J.z], 58, 70 * 2.2, 0.55);
   spotLit(mat, nookSpot);
-  // the white room's soft light would wash the red glass out to pink: keep its reflections, take little of its diffuse light
-  patch(mat, sh => { sh.fragmentShader = sh.fragmentShader.replace("#include <lights_fragment_maps>", "#include <lights_fragment_maps>\n  iblIrradiance *= 0.3; radiance *= mix(1.0, 9.0, jm.g);\n  #ifdef USE_CLEARCOAT\n  clearcoatRadiance *= 0.45;\n  #endif"); });
+  // the tubes are glass lit from inside: little of the room's gloss on them, or they wash out to coral
+  patch(mat, sh => { sh.fragmentShader = sh.fragmentShader.replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\n  material.clearcoat *= 1.0 - 0.5 * jt;\n  material.specularF90 *= 1.0 - 0.7 * jt;").replace("#include <lights_fragment_end>", "irradiance *= mix(1.0, 0.3, jt);   // the nook spot too\n#include <lights_fragment_end>"); });
+  // the white room's soft light would wash the red glass out to pink: the tubes take little of it; the cream cabinet takes it all
+  patch(mat, sh => { sh.fragmentShader = sh.fragmentShader.replace("#include <lights_fragment_maps>", "#include <lights_fragment_maps>\n  iblIrradiance *= mix(1.0, 0.3, jt); radiance *= mix(1.0, 9.0, jm.g);\n  #ifdef USE_CLEARCOAT\n  clearcoatRadiance *= 0.45;\n  #endif"); });
   M.envMats.push(mat);
   A.glb.scene.traverse(o => { if (o.isMesh){ o.material = mat; o.userData.jukebox = true; } });
   root.add(A.glb.scene);
@@ -63,7 +65,7 @@ export function createJukebox(W, A){
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glowMat(0)); m.position.set(...pos); if (rot) m.rotation.set(...rot);
     m.userData.noPick = true; m.renderOrder = 6; (parent || root).add(m); glows.push({ m, base }); return m;
   };
-  for (const t of TUBES) card(0.2, 0.9, [t[0], t[1] - 0.05, t[2] + 0.07], null, 0.06);
+  for (const t of TUBES) card(0.22, 0.75, [t[0], t[1], t[2] + 0.07], null, 0.06);
   card(1.9, 1.3, [0, 0.004, 0.62], [-Math.PI / 2, 0, 0], 0.42);              // the floor in front
   card(2.0, 2.2, [0, 1.0, -0.285], null, 0.32);                               // the wall behind (a halo round the machine)
   { const side = card(1.5, 1.7, [0, 0, 0], null, 0.2, scene); side.position.set(J.x - 0.25, 0.95, L.nook.z1 - 0.006); side.rotation.y = Math.PI; }   // the near side wall
@@ -266,7 +268,7 @@ export function createJukebox(W, A){
     }
     scrT -= dt; if (scrT <= 0){ scrT = 0.5; drawScreen(); }
     const show = !api.open && near() && W.theater.state === "none" && !W.busy() && !W.xr() && !W.player.routing && !W.scrapbook.seated;
-    if (prompt.hidden === show) prompt.hidden = !show;
+    if (prompt.hidden === show){ prompt.hidden = !show; if (show) env.hint.classList.add("gone"); }   // never on top of the walking hint
   };
   music.on(() => drawScreen());
   Object.assign(api, {

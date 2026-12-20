@@ -297,7 +297,7 @@ dialog#buy{width:min(92vw,760px);background:var(--ink);box-shadow:inset 0 0 0 1p
 .jb-who{flex:1;min-width:0}
 .jb-kick{margin:0;font-size:.74rem;letter-spacing:.22em;text-transform:uppercase;color:#e79b84}
 .jb-who h2{margin:.2rem 0 .1rem;font-family:var(--serif);font-weight:400;font-size:1.15rem;line-height:1.2}
-.jb-who h2 a{color:var(--paper);font-style:italic;text-underline-offset:3px}
+.jb-who h2 a{color:var(--paper);font-style:italic;text-underline-offset:3px;white-space:nowrap}
 .jb-handle{font-size:.85rem;color:#bdbdba;text-decoration:none}
 .jb-handle:hover{text-decoration:underline}
 .jb-close{padding:.4rem .7rem;font-size:.9rem}
@@ -1843,7 +1843,7 @@ const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const COARSE = window.matchMedia("(pointer: coarse)").matches;
 const BASE = location.pathname.replace(/[^/]*$/, "");
 const ROOM_MODE = !!new URLSearchParams(location.search).get("room");
-const WORLD_V = /[?&]dev\b/.test(location.search) ? String(Date.now()) : "4d393da7c3";   // ?dev always loads the newest code
+const WORLD_V = /[?&]dev\b/.test(location.search) ? String(Date.now()) : "3f8e2d5536";   // ?dev always loads the newest code
 let world = null, starting = null, isOpen = false, failed = false;
 const say = t => { const s = $("g3dSay"); if (s){ s.textContent = ""; setTimeout(() => { s.textContent = t; }, 30); } };
 let toastTimer = 0;
