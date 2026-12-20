@@ -3,7 +3,7 @@
 # decimates to ~70k triangles, and bakes colour + normal (2048, dilated 24 px) from the full scan.
 # Also writes a material mask (R = red tube glass, G = metal trim, B = screen glass) and the
 # screen / tube positions for the site.
-# Run: blender -b -P src/models/build_jukebox.py
+# Run: blender -b -P src/models/build_jukebox.py, then python3 src/models/clean_jukebox.py (a new UV layout and clean paint)
 import bpy, bmesh, math, json, os, time
 import numpy as np
 from mathutils import Vector, Matrix
