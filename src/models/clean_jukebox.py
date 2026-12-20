@@ -10,7 +10,7 @@
 #   2. carries the colour and normal maps over (normals through object space, so the new frame is exact)
 #   3. Taubin-smooths the scan's lumps out of the surface (keeps the volume; open edges stay put)
 #   4. cleans the paint by material: an edge-aware denoise, then
-#        red tubes   one clean red; the lit cores stay (the shader makes them glow)
+#        red tubes   one even red; only broad hot lines stay as cores (the shader makes them glow)
 #        cabinet     even cream; smudges go (the plinth too: the scan's shadow there read as grey metal)
 #        chrome      neutral and bright (the crown's cap: the scan saw it brown)
 #        gold        richer, without the dark specks;  dark: deep and even;  the screen and small lights as scanned
@@ -213,8 +213,9 @@ def main():
     Cb = bilateral(bilateral(dilate(C0, ok), ok), ok, 2, 0.07)
     c = Cb[ok]; h, s, val = hsv(c); lum = c @ [0.2126, 0.7152, 0.0722]; out = c.copy()
     def mix(w, target): nonlocal out; out = out * (1 - w[:, None]) + target * w[:, None]
-    vt = np.maximum(val, 0.62); core = soft(vt, 0.8, 1.0) ** 1.5
-    mix(in_tube, (np.array([0.78, 0.035, 0.03]) * (1 - core)[:, None] + np.array([1.0, 0.42, 0.32]) * core[:, None]) * (0.75 + 0.25 * soft(vt, 0.6, 0.9))[:, None])
+    Vs = np.zeros(ok.shape); Vs[ok] = val; Vs = ndi.gaussian_filter(dilate(Vs, ok), 3.0)[ok]      # only broad, real hot lines count as cores
+    core = soft(Vs, 0.9, 1.0) ** 2 * 0.8
+    mix(in_tube, np.array([0.74, 0.035, 0.03]) * (1 - core)[:, None] + np.array([1.0, 0.42, 0.32]) * core[:, None])
     mix(np.maximum(soft(cream, 0.3, 0.6) * 0.85, in_cream * 0.9), np.array([0.86, 0.82, 0.74]) * (0.9 + 0.1 * soft(lum, 0.3, 0.8))[:, None])
     g = np.clip(out @ [0.3, 0.55, 0.15], 0, 1)[:, None]
     mix(in_chrome, (0.62 + 0.3 * g) * np.array([0.97, 0.98, 1.0]))

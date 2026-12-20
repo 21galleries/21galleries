@@ -100,7 +100,7 @@ export function createJukebox(W, A){
 
   /* ---------- the framed cover and its wall label ---------- */
   const printSpot = A.spotAt([16.55, L.nook.h - 0.02, CP.z], [CP.x, CP.y, CP.z], 34, 34 * 4.0, 0.7);
-  const print = new THREE.Group(); print.position.set(CP.x - 0.012, CP.y, CP.z); print.rotation.y = -Math.PI / 2; scene.add(print);
+  const print = new THREE.Group(); print.position.set(CP.x - 0.002, CP.y, CP.z); print.rotation.y = -Math.PI / 2; scene.add(print);   // the frame's back sits on the wall (17.501)
   const S = CP.size;
   const frameM = spotLit(new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.45, metalness: 0.2 }), printSpot);
   const frame = new THREE.Mesh(new THREE.BoxGeometry(S + 0.07, S + 0.07, 0.03), frameM); frame.position.z = 0.015; print.add(frame);
@@ -120,7 +120,7 @@ export function createJukebox(W, A){
   const lz = CP.z + S / 2 + 0.2, ly = CP.y - 0.2;
   const labelSpot = A.spotAt([16.55, L.nook.h - 0.02, lz], [CP.x, ly, lz], 30, 60, 1.1);
   const label = new THREE.Mesh(new THREE.PlaneGeometry(0.256, 0.12), spotLit(new THREE.MeshStandardMaterial({ map: labelTex, roughness: 0.9 }), labelSpot));
-  label.position.set(CP.x - 0.008, ly, lz); label.rotation.y = -Math.PI / 2;
+  label.position.set(CP.x - 0.002, ly, lz); label.rotation.y = -Math.PI / 2;
   label.userData.href = music.LINK; label.userData.hrefLabel = "Valery Karbia on Instagram"; scene.add(label);
   scene.updateMatrixWorld(true);
   if (W.resetTargets) W.resetTargets();

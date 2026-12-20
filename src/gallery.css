@@ -262,6 +262,8 @@ dialog#buy{width:min(92vw,760px);background:var(--ink);box-shadow:inset 0 0 0 1p
 .hello-btns{display:flex;flex-wrap:wrap;gap:.5rem}
 .hello-btns .th-btn{flex:1 1 11rem;padding:.8rem 1rem;font-size:1.02rem}
 .hello-in a:focus-visible{outline:2px solid var(--paper);outline-offset:3px}
+/* phones: the whole welcome, both buttons included, fits on one screen */
+@media (max-width:560px), (max-height:760px){ .hello-in{padding:1.1rem 1.15rem} .hello-in h2{margin-bottom:.45rem} .hello-list{gap:.12rem;font-size:.9rem;line-height:1.35;margin-bottom:.7rem} .hello-credit{padding:.5rem 0;margin-bottom:.6rem} .hello-credit img{width:52px;height:52px} .hello-phones{margin-bottom:.4rem;font-size:.92rem} .hello-move{margin-bottom:.8rem;font-size:.88rem} .hello-btns .th-btn{flex:1 1 7rem;padding:.75rem .5rem;font-size:.98rem} }
 .g3d.hello-on .g3d-top,.g3d.hello-on .g3d-stick,.g3d-hint.held{visibility:hidden}
 
 /* ---------- sound: on and off, and how loud ---------- */
