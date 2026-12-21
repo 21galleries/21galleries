@@ -2,7 +2,7 @@
 // a little screen that shows the song playing, a warm red light on the floor and walls, the framed cover and its label.
 // Walk up to it to use it: the panel picks songs, shuffles, repeats. The music itself is src/music.js (env.music).
 import * as THREE from "three";
-import { canvasTex, SERIF } from "./art.js";
+import { canvasTex, SERIF, softShadow } from "./art.js";
 import { spotLit, patch } from "./mats.js";
 
 // measured on the cleaned model (src/models/clean_jukebox.py prints them)
@@ -109,6 +109,9 @@ export function createJukebox(W, A){
   const art = new THREE.Mesh(new THREE.PlaneGeometry(S * 0.78, S * 0.78), spotLit(new THREE.MeshStandardMaterial({ map: A.coverTex, roughness: 0.6 }), printSpot));
   art.position.z = 0.031; print.add(art);
   [frame, board, art].forEach(o => { o.userData.jukebox = true; });
+  // the same soft shadow on the wall as the hall's frames, so the print reads as hung on the wall, not floating before it
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry((S + 0.13) * 1.6, (S + 0.13) * 1.6), new THREE.MeshBasicMaterial({ map: softShadow(), transparent: true, depthWrite: false, opacity: 0.42 }));
+  sh.position.set(0.012, -0.035, 0.001); sh.renderOrder = 1; sh.userData.noPick = true; print.add(sh);
   const labelTex = canvasTex(640, 300, (x, w, h) => {
     x.fillStyle = "#f7f6f2"; x.fillRect(0, 0, w, h); x.fillStyle = "#111"; x.textBaseline = "alphabetic";
     x.font = "700 40px " + SERIF; x.fillText("Original soundtrack", 34, 70);

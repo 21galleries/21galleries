@@ -1845,7 +1845,7 @@ const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const COARSE = window.matchMedia("(pointer: coarse)").matches;
 const BASE = location.pathname.replace(/[^/]*$/, "");
 const ROOM_MODE = !!new URLSearchParams(location.search).get("room");
-const WORLD_V = /[?&]dev\b/.test(location.search) ? String(Date.now()) : "df5aac183d";   // ?dev always loads the newest code
+const WORLD_V = /[?&]dev\b/.test(location.search) ? String(Date.now()) : "b1ff5bdb0a";   // ?dev always loads the newest code
 let world = null, starting = null, isOpen = false, failed = false;
 const say = t => { const s = $("g3dSay"); if (s){ s.textContent = ""; setTimeout(() => { s.textContent = t; }, 30); } };
 let toastTimer = 0;

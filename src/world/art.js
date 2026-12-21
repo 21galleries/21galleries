@@ -29,7 +29,7 @@ function spotUniforms(pos, aim, cone, power, color, amb){
 // a soft dark shadow, drawn once
 let shadowTex = null;
 // a frame's shadow on the wall: a blurred rectangle (drawn as a canvas shadow, which every browser blurs the same way)
-function softShadow(){
+export function softShadow(){
   if (shadowTex) return shadowTex;
   const c = document.createElement("canvas"); c.width = c.height = 256; const x = c.getContext("2d");
   x.shadowColor = "rgba(0,0,0,1)"; x.shadowBlur = 26; x.shadowOffsetX = 1000; x.fillStyle = "#000";
