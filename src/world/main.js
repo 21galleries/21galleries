@@ -77,7 +77,7 @@ export async function start(env){
     leather_col: 1024, leather_nor: 512, linen_col: 512, linen_nor: 512, wool_col: 512, wool_nor: 512,
     fountain_col: Q.scan, fountain_nor: Q.scan, ducks_col: Q.scan, ducks_nor: Q.scan, fountain_rough: 1024, ducks_rough: 1024,
     legs_col: tier === "low" ? 512 : 1024, legs_nor: tier === "low" ? 512 : 1024, legs_rough: 512,
-    jukebox_col: Q.scan, jukebox_nor: Q.scan, jukebox_mask: 1024,      // phones take 1024 (Q.scan is 1024 there)
+    jukebox_col: tier === "low" ? 1024 : 2048, jukebox_nor: Q.scan, jukebox_mask: 1024,   // the colour stays 2048 on phones: up close the jukebox fills the screen
   };
   const texPath = {}; for (const [n, s] of Object.entries(TEXN)) texPath[n] = add(`tex/${n}_${s}.ktx2`, "ktx");
   const IMG_W = 250000;   // what a picture counts for in the progress bar

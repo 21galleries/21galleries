@@ -9,7 +9,7 @@ one texture set. Stone: Poly Haven "plaster_grey_04" (CC0), tinted to a warm lim
 stains are made here.
 
 The ducks keep the shape of the scan "Wooden Ducks from Croatia" by Schuetze2000 (CC BY 4.0, see CREDITS.md), smoothed, with
-the stray scan pieces dropped and the natural duck nudged closer, but they are painted here from scratch: turquoise paint over
+the stray scan pieces dropped and the two ducks set a little apart, but they are painted here from scratch: turquoise paint over
 carved wood with worn edges, a little wooden hat and brown boots on one; oiled carved wood with turquoise boots and red polka
 dots on the other. Which part is paint, boot or hat is read from the scan's own colours; the rest is procedural, baked from the
 smoothed scan onto a decimated copy with 16+ px of padding round every UV island.
@@ -477,8 +477,16 @@ def smooth_vals(v, it):
 turq = smooth_vals(((col[:, 1] + col[:, 2]) / 2 - col[:, 0]) / (col.max(1) + 1e-3), 4)
 x, z = co[:, 0], co[:, 2]
 nat = x > 0.03                                         # the natural-wood duck (the other one is painted turquoise)
-paint = ~nat & (turq > 0.10)
-boots = (~nat & ~paint & (z < 0.004)) | (nat & (turq > 0.10) & (z < 0.01))
+# in the scan the two ducks' boots sink into each other, so each boot's hidden inner side picked up the other boot's colour:
+# within 9.5 cm of the base and 5.5 cm of the other duck (where that happened), go by where a vertex is, not its colour
+k0 = DUCK_H / (z.max() - z.min()); low = (z - z.min()) * k0 < 0.095; near = np.zeros(nv, bool)
+for a, b in ((nat & low, ~nat & low), (~nat & low, nat & low)):
+    ia, pb = np.where(a)[0], co[b][::4]
+    for c in range(0, len(ia), 2048):
+        dd = ((co[ia[c:c + 2048], None, :] - pb[None]) ** 2).sum(2).min(1)
+        near[ia[c:c + 2048]] = dd * k0 * k0 < 0.055 ** 2
+paint = ~nat & (turq > 0.10) & ~(near & low)
+boots = (~nat & ~paint & (z < 0.004)) | (nat & ((turq > 0.10) | (near & low)) & (z < 0.01))
 hat = ~nat & ~paint & (z > 0.177)
 mask = np.zeros((nv, 4), np.float32)
 mask[:, 0] = smooth_vals(paint.astype(np.float32), 5); mask[:, 1] = smooth_vals(boots.astype(np.float32), 5)
@@ -491,6 +499,11 @@ bpy.data.images.remove(img)
 co[nat, 0] -= 0.062; co[nat, 1] += 0.035
 mn, mx = co.min(0), co.max(0); k = DUCK_H / (mx[2] - mn[2])
 co = (co - np.array([(mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, mn[2]])) * k
+# and stand them apart, so their boots no longer cut into each other (about 1 cm between them): the natural duck 8 cm further
+# back and 2 cm closer, the turquoise duck turned 10 degrees about its own centre and 8 cm forward
+co[nat, 0] -= 0.02; co[nat, 1] += 0.08
+c10, s10 = np.cos(np.radians(10)), np.sin(np.radians(10)); ct = co[~nat, :2].mean(0); r = co[~nat, :2] - ct
+co[~nat, 0] = ct[0] + c10 * r[:, 0] + s10 * r[:, 1] + 0.02; co[~nat, 1] = ct[1] - s10 * r[:, 0] + c10 * r[:, 1] - 0.08
 me.vertices.foreach_set("co", co.ravel()); me.update()
 sm = dh.modifiers.new("smooth", 'SMOOTH'); sm.factor = 0.5; sm.iterations = 3
 bpy.ops.object.select_all(action='DESELECT'); dh.select_set(True); bpy.context.view_layer.objects.active = dh
