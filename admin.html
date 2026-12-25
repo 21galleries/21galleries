@@ -613,7 +613,8 @@ function camShared(box, d){
 let camPeopleQ = "";
 function camPeople(box, d){
   const h = el("h3", "", "People"); h.style.cssText = "font-family:var(--ui);font-size:.8rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin:1.4rem 0 .6rem"; box.appendChild(h);
-  const people = d.people || [], f = el("form", "row"), qi = el("input"); qi.type = "search"; qi.placeholder = "Find a name, new or old"; qi.setAttribute("aria-label", "Find someone by a name they have or had"); qi.maxLength = 30; qi.value = camPeopleQ;
+  const has = u => [u.username].concat((u.names || []).map(x => x.username)).some(n => n.includes(camPeopleQ.toLowerCase().replace(/^@/, "")));
+  const people = (d.people || []).filter(has), f = el("form", "row"), qi = el("input"); qi.type = "search"; qi.placeholder = "Find a name, new or old"; qi.setAttribute("aria-label", "Find someone by a name they have or had"); qi.maxLength = 30; qi.value = camPeopleQ;
   const go = el("button", "b", "Search"); go.type = "submit"; f.append(qi, go); f.addEventListener("submit", e => { e.preventDefault(); camPeopleQ = qi.value.trim(); loadCam().catch(x => { $("msg").textContent = x.message; }); }); box.appendChild(f);
   if (!people.length){ box.appendChild(el("p", "empty", camPeopleQ ? "No one has or had that name." : "No accounts yet.")); return; }
   const ul = el("ul", "list people");
