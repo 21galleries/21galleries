@@ -43,7 +43,7 @@ const raceOn = f => !!(f && f.starts_at && new Date(f.starts_at) <= new Date());
 function isF21(u){ const f = STK.f21; return !!(u && f && f.winner_id && (u.id === f.winner_id || u.username === f.winner_username)); }
 function f21Badge(u, opts){
   if (!isF21(u) || (opts && opts.size === "lg")) return null;   // the big profile name has no room: there it sits on the streak row below
-  const say = "First to 21: first to a 21-day streak on 21 Cam";
+  const say = "First to 21: first to a 21-day streak";
   let b;
   if (opts && opts.inBtn){ b = el("span", "f21b", "First to 21"); b.setAttribute("role", "img"); b.setAttribute("aria-label", say); }
   else { b = el("button", "f21b", "First to 21"); b.type = "button"; b.setAttribute("aria-label", say); }
@@ -55,7 +55,7 @@ function f21Sheet(){
   const f = STK.f21 || {};
   sheet("First to 21", card => {
     const b = el("div", "f21-big"); b.append(el("span", "f21b lg", "First to 21")); card.appendChild(b);
-    card.appendChild(el("p", "", "First to a 21-day streak on 21 Cam" + (f.won_at ? " · won " + longDay(f.won_at) : "") + "."));
+    card.appendChild(el("p", "", "First to a 21-day streak" + (f.won_at ? " · won " + longDay(f.won_at) : "") + "."));
     card.appendChild(el("p", "f21-who", "@" + (f.winner_username || "")));
     card.appendChild(btn("btn", "See the race", () => { document.querySelectorAll("#sheetRoot .sheet").forEach(s => s.remove()); go("race"); }));
   });
@@ -127,7 +127,7 @@ function stkCelebrate(n, opts){
   for (let i = 0; i < 7; i++) strip.appendChild(el("span", "", ""));
   const h = el("h2", "", opts.win ? "You're the first to 21" : n + " days"); h.id = "stkCelH"; wrap.setAttribute("aria-labelledby", "stkCelH");
   box.append(strip, el("b", "stk-num", opts.win ? "21" : String(n)), h,
-    el("p", "", opts.win ? "First to a 21-day streak on 21 Cam. The gold badge is yours, forever." : n === 21 ? "21 days in a row. Keep it going." : "A " + n + "-day streak. Keep it going."));
+    el("p", "", opts.win ? "First to a 21-day streak. The gold badge is yours, forever." : n === 21 ? "21 days in a row. Keep it going." : "A " + n + "-day streak. Keep it going."));
   if (opts.win){ const b = el("div", "f21-big"); b.appendChild(el("span", "f21b lg", "First to 21")); box.appendChild(b); }
   const last = document.activeElement;
   const close = () => { wrap.remove(); document.removeEventListener("keydown", onKey, true); if (last && last.focus && document.contains(last)) last.focus(); };
@@ -204,7 +204,7 @@ function winnerPop(f){
     who.append(avatarEl({ id: f.winner_id, username: f.winner_username, avatar: f.winner_avatar, member_no: f.winner_member_no, name_style: f.winner_name_style }, 64),
       el("span", "f21b lg", "First to 21"));
     card.appendChild(who);
-    card.appendChild(el("p", "", "First to a 21-day streak on 21 Cam" + (f.won_at ? " · won " + longDay(f.won_at) : "") + ". Streaks keep counting for everyone."));
+    card.appendChild(el("p", "", "First to a 21-day streak" + (f.won_at ? " · won " + longDay(f.won_at) : "") + ". Streaks keep counting for everyone."));
     card.appendChild(btn("btn", "See @" + f.winner_username, () => { document.querySelectorAll("#sheetRoot .sheet").forEach(x => x.remove()); go("u/" + f.winner_username); }));
   });
 }
@@ -256,7 +256,7 @@ async function renderRace(){
     p.append(filmIcon(), el("span", "", you ? "You're on day " + you.days + " · #" + you.rank : mine && mine.posted_today ? "Your race days start counting from your next day in a row." : "Post a loop or a Daily today to start."));
     head.appendChild(p);
   } else if (!me && raceOn(f) && !f.winner_id){
-    head.appendChild(btn("btn solid", "Join 21 Cam to race", () => authSheet("Sign up to join the race to 21.")));
+    head.appendChild(btn("btn solid", "Join 21 to race", () => authSheet("Sign up to join the race to 21.")));
   }
 
   // top 10
@@ -286,7 +286,7 @@ async function renderRace(){
     "The first person to reach 21 days in a row wins a gold First to 21 badge, forever. It sits beside your early-member badge.",
     "If two people get there on the same day, the one who posted first wins.",
     "Posts taken down for breaking the community rules don't count.",
-    "@21galleries can't win."
+    "@21 can't win."
   ].forEach(t => ul.appendChild(el("li", "", t)));
   ru.appendChild(ul); main.appendChild(ru);
 }

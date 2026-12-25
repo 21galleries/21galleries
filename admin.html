@@ -147,7 +147,7 @@ dialog::backdrop{background:rgba(20,22,26,.85)}
     <button class="b ok" type="submit">Open</button>
   </form>
   <p class="msg" id="msg" role="status" aria-live="polite"></p>
-  <section id="cam" hidden><h2>21 Cam</h2>
+  <section id="cam" hidden><h2>21</h2>
     <p class="meta">Posts go live right away. One that 3 people report is hidden until you look at it. Banning someone hides all their posts and stops them posting.</p>
     <div class="range" role="group" aria-label="Which posts"><button class="b" type="button" data-cam="reported" aria-pressed="true">Reported</button><button class="b" type="button" data-cam="recent">Newest</button><button class="b" type="button" data-cam="remixes">Remixes</button><button class="b" type="button" data-cam="sq" aria-label="21²">21<sup class="sq2" aria-hidden="true">2</sup>s</button><button class="b" type="button" data-cam="shared">Saved looks, collections, tags</button><button class="b" type="button" data-cam="people">People</button><button class="b" type="button" data-cam="comments">Comments</button><button class="b" type="button" data-cam="top">Top today</button><button class="b" type="button" data-cam="race">First to 21</button><button class="b" type="button" data-cam="shots">Shot lists</button><button class="b" type="button" data-cam="sets">Sets</button><button class="b" type="button" data-cam="premieres">Premieres</button><a class="b" href="cam/" target="_blank" rel="noopener">Open 21 Cam</a></div>
     <div id="camBody"><p class="empty">Loading…</p></div>
@@ -166,7 +166,7 @@ dialog::backdrop{background:rgba(20,22,26,.85)}
     <div id="wpBody"><p class="empty">Loading…</p></div>
   </section>
   <section id="lk" hidden><h2>Looks</h2>
-    <p class="meta">Drops and early-member looks. Everything is free: nothing is sold in 21 Cam. The looks themselves are built into 21 Cam; here you choose when they're out and who can use them. A new look stays hidden until it has a setting here. Classic looks are free for everyone unless you add one.</p>
+    <p class="meta">Drops and early-member looks. Everything is free: nothing is sold in 21. The looks themselves are built into the app; here you choose when they're out and who can use them. A new look stays hidden until it has a setting here. Classic looks are free for everyone unless you add one.</p>
     <form class="wpform lkform" id="lkForm"><h3 id="lkFormH">Set a look</h3>
       <div class="form">
         <label>Look <select id="lkId" required></select></label>
@@ -256,7 +256,7 @@ async function load(){
     [btn("Take down", "no", { action: "remove", photo_id: p.id }, "Take this photo down?")])));
   if (!live.children.length) live.appendChild(el("p", "empty", "Nothing live yet."));
   $("pending").hidden = false; $("live").hidden = false;
-  loadCam().catch(e => { $("camBody").replaceChildren(el("p", "empty", "21 Cam didn't load: " + e.message)); $("cam").hidden = false; });
+  loadCam().catch(e => { $("camBody").replaceChildren(el("p", "empty", "21 didn't load: " + e.message)); $("cam").hidden = false; });
   loadPrompts().catch(e => { $("wpBody").replaceChildren(el("p", "empty", "Weekly prompt didn't load: " + e.message)); $("wp").hidden = false; });
   lkLoad().catch(e => { $("lkBody").replaceChildren(el("p", "empty", "Looks didn't load: " + e.message)); $("lk").hidden = false; });
   loadClub().catch(e => { $("clubBody").replaceChildren(el("p", "empty", "Print Club didn't load: " + e.message)); $("club").hidden = false; });
@@ -410,7 +410,7 @@ async function loadCam(){
   if (camFilter === "sets") return camSets();
   if (camFilter === "premieres") return camPremieres();
   if (camFilter === "shared"){ const s = await call({ action: "cam_shared" }); const box = $("camBody"); box.replaceChildren(); camShared(box, s); $("cam").hidden = false; return; }
-  const d = await call({ action: "cam_list", filter: camFilter });
+  const d = await call({ action: "cam_list", filter: camFilter, q: camFilter === "people" ? camPeopleQ : "" });
   const box = $("camBody"); box.replaceChildren();
   const tiles = el("div", "tiles"); tiles.append(tile(d.users || 0, "people with accounts"), tile(d.total || 0, "posts so far"), tile((d.banned || []).length, "banned"));
   box.appendChild(tiles); camBadges(box, d.badges);
@@ -610,15 +610,18 @@ function camShared(box, d){
     });
     box.appendChild(g); }
 }
+let camPeopleQ = "";
 function camPeople(box, d){
   const h = el("h3", "", "People"); h.style.cssText = "font-family:var(--ui);font-size:.8rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin:1.4rem 0 .6rem"; box.appendChild(h);
-  const people = d.people || [];
-  if (!people.length){ box.appendChild(el("p", "empty", "No accounts yet.")); return; }
+  const people = d.people || [], f = el("form", "row"), qi = el("input"); qi.type = "search"; qi.placeholder = "Find a name, new or old"; qi.setAttribute("aria-label", "Find someone by a name they have or had"); qi.maxLength = 30; qi.value = camPeopleQ;
+  const go = el("button", "b", "Search"); go.type = "submit"; f.append(qi, go); f.addEventListener("submit", e => { e.preventDefault(); camPeopleQ = qi.value.trim(); loadCam().catch(x => { $("msg").textContent = x.message; }); }); box.appendChild(f);
+  if (!people.length){ box.appendChild(el("p", "empty", camPeopleQ ? "No one has or had that name." : "No accounts yet.")); return; }
   const ul = el("ul", "list people");
   people.forEach(u => {
     const li = el("li"), mid = el("span"), a = el("a", "", "@" + u.username); a.href = "cam/#u/" + u.username; a.target = "_blank"; a.rel = "noopener";
     mid.append(...camWithNo(a, u), " · " + camFollowers(u.follower_count) + " · " + (u.following_count || 0) + " following · joined " + when(u.created_at) + (u.banned ? " · banned" : ""));
     if (u.bio) mid.appendChild(el("small", "", u.bio));
+    if (u.names && u.names.length) mid.appendChild(el("small", "", "Names: " + u.names.map(x => "@" + x.username + " until " + when(x.changed_at)).join(", ")));
     const r = el("span", "row"); r.append(...camProfileBtns(u, u.id));
     li.append(camAv(u), mid, r); ul.appendChild(li);
   });
@@ -734,7 +737,7 @@ async function camRace(){
   const info = d.info || {}, rows = d.rows || [];
   const day = t => new Date(t).toLocaleString([], { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
   const started = info.starts_at && new Date(info.starts_at) <= new Date(), far = info.starts_at && new Date(info.starts_at).getFullYear() >= 2099;
-  box.appendChild(el("p", "meta", "A streak day is a post or a Daily with 7+ frames, midnight to midnight in the person's own timezone. Only days from the start count. The first to 21 days in a row wins the gold First to 21 badge; a tie goes to whoever posted first that day. @21galleries can't win. Posts you take down stop counting."));
+  box.appendChild(el("p", "meta", "A streak day is a post or a Daily with 7+ frames, midnight to midnight in the person's own timezone. Only days from the start count. The first to 21 days in a row wins the gold First to 21 badge; a tie goes to whoever posted first that day. @21 can't win. Posts you take down stop counting."));
   camHead(box, "Start");
   if (far) box.appendChild(el("p", "", "Not started yet."));
   else box.appendChild(el("p", "", (started ? "Started " : "Starts ") + day(info.starts_at) + "."));
@@ -790,7 +793,7 @@ function slBtn(label, cls, body, confirmText, after){
 async function camShotLists(){
   const d = await call({ action: "cam_shotlists" }), box = $("camBody"); box.replaceChildren();
   const lists = d.lists || [];
-  box.appendChild(el("p", "meta", "A shot list is a title and 3 to 7 shots. While it runs, Explore shows it and people press Shoot it: their 21 photos are shared equally between the shots, with a title card before each one and \u201cShot list by @21galleries\u201d at the end. It stays secret until it starts. Pick favourites from the entries; the person gets a notification."));
+  box.appendChild(el("p", "meta", "A shot list is a title and 3 to 7 shots. While it runs, Explore shows it and people press Shoot it: their 21 photos are shared equally between the shots, with a title card before each one and \u201cShot list by @21\u201d at the end. It stays secret until it starts. Pick favourites from the entries; the person gets a notification."));
   // the form: new or edit
   const ed = slEdit ? lists.find(l => l.id === slEdit) : null;
   const form = el("form", "wpform"); form.id = "slForm";
@@ -831,7 +834,7 @@ async function camShotLists(){
     const open = el("button", "b", slOpen.has(l.id) ? "Hide entries" : "Entries"); open.type = "button"; open.setAttribute("aria-expanded", String(slOpen.has(l.id)));
     open.addEventListener("click", () => { slOpen.has(l.id) ? slOpen.delete(l.id) : slOpen.add(l.id); camShotLists(); });
     const edit = el("button", "b", "Edit"); edit.type = "button"; edit.addEventListener("click", () => { slEdit = l.id; camShotLists().then(() => $("slTitle").focus()); });
-    const a = el("a", "b", "Open in 21 Cam"); a.href = "cam/#shots/" + l.id; a.target = "_blank"; a.rel = "noopener";
+    const a = el("a", "b", "Open in 21"); a.href = "cam/#shots/" + l.id; a.target = "_blank"; a.rel = "noopener";
     row.append(open, edit, a, slBtn("Delete", "no", { action: "cam_shotlist_delete", id: l.id }, "Delete the shot list \u201c" + l.title + "\u201d? Its entries stay up as ordinary posts.", camShotLists));
     c.appendChild(row);
     if (slOpen.has(l.id)){
@@ -951,7 +954,7 @@ async function loadPrompts(){
       tg.setAttribute("aria-expanded", String(wpOpen.has(p.id)));
       tg.addEventListener("click", () => { if (wpOpen.has(p.id)) wpOpen.delete(p.id); else wpOpen.add(p.id); loadPrompts().catch(e => { $("msg").textContent = e.message; }); });
       row.appendChild(tg);
-      const a = el("a", "b", "Open in 21 Cam"); a.href = "cam/#prompt/" + p.id; a.target = "_blank"; a.rel = "noopener"; row.appendChild(a);
+      const a = el("a", "b", "Open in 21"); a.href = "cam/#prompt/" + p.id; a.target = "_blank"; a.rel = "noopener"; row.appendChild(a);
     }
     c.appendChild(row);
     if (wpOpen.has(p.id)) c.appendChild(await wpEntries(p));
@@ -1198,7 +1201,7 @@ const EVENT_NAMES = { view: "Visits to the site", gallery: "Walked into the 3D g
   piece: "Stopped at a piece", buy: "Opened a print / went to checkout", signup: "Drop sign-ups", inquiry: "Project inquiries",
   room_made: "Rooms made", wall: "Opened “see it on your wall”", wall_ar: "Put a print on their wall (camera)", room_open: "Visitor rooms opened", share: "Room links copied", tab: "Tabs opened",
   gallery_enter_sound: "Entered with sound", gallery_enter_quiet: "Entered quietly", jukebox_open: "Jukebox opened", jukebox_shuffle: "Shuffles", track_play: "Songs played",
-  cam_view: "Opened 21 Cam", cam_open: "Opened the 21 Cam camera", cam_signup: "21 Cam sign-ups", cam_post: "21 Cam posts", cam_prompt_join: "Weekly prompt: joins, entries and claims" };
+  cam_view: "Opened 21", cam_open: "Opened the camera in 21", cam_signup: "Sign-ups in 21", cam_post: "Posts in 21", cam_prompt_join: "Weekly prompt: joins, entries and claims" };
 const nice = n => typeof n === "string" ? n : Number(n || 0).toLocaleString();
 function tile(n, label){ const t = el("div", "tile"); t.append(el("b", "", nice(n)), el("span", "", label)); return t; }
 function list(title, rows){

@@ -25,7 +25,7 @@ async function sndMicOn(on){
   if (!on){ SND.mic = false; if (SND.stream){ SND.stream.getTracks().forEach(t => t.stop()); SND.stream = null; } sndMicUI(); return; }
   if (!sndMime() || !navigator.mediaDevices){ toast("This browser can't record sound."); return; }
   try { SND.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } }); }
-  catch (_){ toast("Couldn't use the microphone. Check that 21 Cam is allowed to use it."); return; }
+  catch (_){ toast("Couldn't use the microphone. Check that 21 is allowed to use it."); return; }
   sndCtx(); SND.mic = true; sndMicUI(); announce("Sound on. Up to 6 seconds is recorded while you shoot.");
 }
 // only for a plain 21-photo run: not with stop-motion, passing the camera, or a shot list (those pause partway)

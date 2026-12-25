@@ -6,6 +6,7 @@
    =================================================================== */
 const SB_URL = "https://pkdktfsqtlunuskpdnov.supabase.co";
 const SB_KEY = "sb_publishable_90vBwmQVAi1EyeSLVaafBg_zE7qmJwp";   // publishable key: safe in the page
+const HOUSE_ID = "0b401d08-368e-4bb7-b762-4afd324db125";   // 21's own account (@21): always found by id, never by name
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, storageKey: "21cam-auth" } });
 const MEDIA = SB_URL + "/storage/v1/object/public/cam/";
 const VISION = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0";

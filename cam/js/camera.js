@@ -68,12 +68,12 @@ function closeCam(){
 function stopStream(){ if (cam.stream){ cam.stream.getTracks().forEach(t => t.stop()); cam.stream = null; } video.srcObject = null; }
 async function startStream(){
   stopStream(); $("camMsg").hidden = true; $("startBtn").disabled = false;
-  const inApp = INAPP ? "Instagram and other apps' browsers often block the camera. Open 21 Cam in Safari or Chrome." : "";
+  const inApp = INAPP ? "Instagram and other apps' browsers often block the camera. Open 21 in Safari or Chrome." : "";
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return camProblem("This browser can't open the camera.", inApp);
   try {
     cam.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: cam.facing, width: { ideal: 1920 }, height: { ideal: 1920 } } });
   } catch (e){
-    if (e && (e.name === "NotAllowedError" || e.name === "SecurityError")) return camProblem("21 Cam isn't allowed to use your camera.", "To use it, allow camera access for this site in your browser's settings, then try again.");
+    if (e && (e.name === "NotAllowedError" || e.name === "SecurityError")) return camProblem("21 isn't allowed to use your camera.", "To use it, allow camera access for this site in your browser's settings, then try again.");
     return camProblem("No camera was found.", inApp);
   }
   if ($("cam").hidden){ stopStream(); return; }
@@ -413,7 +413,7 @@ async function save(){
   busy(b, A.clip && A.clipKey === keyOf(S) + "|" + P.fps + "|" + P.bounce + "|" + !!P.once ? "Saving…" : "Making…");
   try {
     const a = await freshAssets(), clip = ED.sq && SQ ? await sqClip(a) : a.clip;
-    const name = "21-cam-" + (ED.sq && SQ ? "21sq-" : "") + new Date().toISOString().slice(0, 19).replace(/[-:T]/g, "") + "." + clip.ext;
+    const name = "21-" + (ED.sq && SQ ? "sq-" : "") + new Date().toISOString().slice(0, 19).replace(/[-:T]/g, "") + "." + clip.ext;
     const file = new File([clip.blob], name, { type: clip.type });
     if (coarse && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })){
       try { await navigator.share({ files: [file] }); }

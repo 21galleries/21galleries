@@ -212,6 +212,6 @@ function topDay(d){ return new Date(d + "T12:00:00").toLocaleDateString("en-US",
 function topLine(p, single){
   const d = el("div", "p-top"), m = el("span", "top-mark", "Top today");
   d.appendChild(m); if (single) d.append(" · " + topDay(p.top_day));
-  d.setAttribute("aria-label", "Top today on 21 Cam" + (single ? ", " + topDay(p.top_day) : ""));
+  d.setAttribute("aria-label", "Top today on 21" + (single ? ", " + topDay(p.top_day) : ""));
   return d;
 }

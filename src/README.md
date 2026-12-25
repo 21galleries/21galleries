@@ -14,4 +14,4 @@
 | `index.orig.html` | The original site the build reads the works list and some images from |
 
 Media the page loads at run time (films, stills, wall models, puzzle previews) live in `media/` at the top of the repo.
-The 21 Cam app lives in `cam/` and is not part of this build.
+The 21 app lives in `cam/` and is not part of this build.

@@ -63,7 +63,7 @@ function whatsNewOpen(){
   let i = 0, timer = null;
   sheet("What's new", (card, close, onClose) => {
     card.classList.add("wn-card");
-    const view = el("div", "wn"); view.setAttribute("role", "region"); view.setAttribute("aria-roledescription", "carousel"); view.setAttribute("aria-label", "What's new on 21 Cam");
+    const view = el("div", "wn"); view.setAttribute("role", "region"); view.setAttribute("aria-roledescription", "carousel"); view.setAttribute("aria-label", "What's new on 21");
     const slides = WN_CARDS.map((c, k) => {
       const s = el("div", "wn-slide"); s.setAttribute("role", "group"); s.setAttribute("aria-roledescription", "slide"); s.setAttribute("aria-label", (k + 1) + " of " + n + ": " + c.title);
       s.appendChild(wnDemo(c.id));

@@ -73,7 +73,7 @@ function actWhat(g){
     default: return "";
   }
 }
-const ACT_SOLO = { top_today: "Your post was Top today on 21 Cam.", picked: "21 picked your post for this week's prompt.", prompt_winner: "Your post won this week's prompt.", print: "Your print is on its way.", shot_pick: "21 picked your shot list entry.", streak: 1, streak_reminder: 1, first21: 1 };
+const ACT_SOLO = { top_today: "Your post was Top today on 21.", picked: "21 picked your post for this week's prompt.", prompt_winner: "Your post won this week's prompt.", print: "Your print is on its way.", shot_pick: "21 picked your shot list entry.", streak: 1, streak_reminder: 1, first21: 1 };
 /* notifications from 21 Cam itself; streaks carry their number in n */
 function actSolo(g){
   const n = g.n || 0;

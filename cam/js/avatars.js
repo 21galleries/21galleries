@@ -236,7 +236,7 @@ function avatarSection(setup, close, reopen, start){
   });
   one.addEventListener("change", async () => { const f = one.files && one.files[0]; one.value = ""; const blob = await cropPhoto(f); if (blob) setPend({ kind: "one", blob, url: URL.createObjectURL(blob) }); });
   const bMany = btn("link", "Pick photos", () => many.click(), "Pick photos: choose 2 to 21 to make a moving picture");
-  const bShoot = btn("link", "Shoot with 21 Cam", async () => {
+  const bShoot = btn("link", "Shoot with the camera", async () => {
     close();   // the camera takes the whole screen; Edit profile comes back afterwards with the result
     const frames = await shootAvatar();
     const r = frames ? await loopEditor(frames) : null;

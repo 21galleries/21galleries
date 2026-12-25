@@ -438,3 +438,10 @@ main.enter{animation:screenIn var(--d-screen) var(--ease)}
 .mbadge:not(.lg):not(.xl),.f21b:not(.lg){letter-spacing:-.03em;word-spacing:-.55em;padding:0 5px}
 .seg button,.ftabs button{min-height:44px}
 .seg,.ftabs{padding:2px;gap:2px}
+
+/* usernames: the field in Edit profile, and "was @oldname" on a profile */
+.ep-un input[readonly]{color:var(--c-fg2)}
+.ep-un .link{align-self:flex-start;font-size:14px}
+.was-name{grid-column:2;align-self:start;margin:-12px 0 0;font-size:13px;color:var(--c-fg2)}
+.has-was > :first-child{grid-row:1/span 2}
+.has-was h1{align-self:end}

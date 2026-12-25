@@ -14,11 +14,11 @@ const badgeSay = n => "early member number " + n;
 function badgeSheet(n, u){
   sheet("Early member #" + badgeNo(n), (card) => {
     const box = el("div", "mb-sheet"), pill = el("span", "mbadge xl", "21 · #" + badgeNo(n)); pill.setAttribute("aria-hidden", "true");
-    const p = el("p", "", "Joined …, before 21 Cam launched."); box.append(pill, p); card.appendChild(box);
-    const say = d => { p.textContent = "Joined " + new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) + ", before 21 Cam launched."; };
+    const p = el("p", "", "Joined …, before 21 launched."); box.append(pill, p); card.appendChild(box);
+    const say = d => { p.textContent = "Joined " + new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) + ", before 21 launched."; };
     if (u && u.created_at) say(u.created_at);
     else sb.from("cam_profiles").select("username, created_at").eq("member_no", n).maybeSingle().then(({ data }) => {
-      if (data){ u = Object.assign({}, u, data); say(data.created_at); } else p.textContent = "Joined before 21 Cam launched."; });
+      if (data){ u = Object.assign({}, u, data); say(data.created_at); } else p.textContent = "Joined before 21 launched."; });
   });
 }
 /* the pill itself. Inside another button it's a labelled span that still opens the sheet when tapped. */
@@ -66,8 +66,8 @@ function avatarEl(u, size, opts){
 function refreshAvatars(u){ document.querySelectorAll('[data-avuid="' + u.id + '"]').forEach(n => n.replaceWith(avatarEl(u, +n.dataset.size, { anim: n.dataset.anim === "1" }))); }
 
 /* Bios: plain text, with @names and web links made into links. Never inserted as HTML. */
-const RICH = /(https?:\/\/[^\s<>"]+|www\.[^\s<>"]+)|(^|[^a-z0-9_.@\/])@([a-z0-9_.]{3,20})/gi;
-/* Links and @mentions, as elements (never HTML). mentionsOnly: captions and comments link @names but not web addresses. */
+const RICH = /(https?:\/\/[^\s<>"]+|www\.[^\s<>"]+)|(^|[^a-z0-9_.@\/])@([a-z0-9_.]{2,20})/gi;
+/* Links and @mentions, as elements (never HTML). @21 is the only name under 3 characters. mentionsOnly: captions and comments link @names but not web addresses. */
 function richText(str, mentionsOnly){
   const f = document.createDocumentFragment(); let i = 0, m; RICH.lastIndex = 0; str = String(str || "");
   while ((m = RICH.exec(str))){
@@ -82,7 +82,7 @@ function richText(str, mentionsOnly){
       i = m.index + url.length; RICH.lastIndex = Math.max(i, m.index + 1);
     } else {
       const at = m.index + m[2].length, name = m[3].toLowerCase().replace(/\.+$/, "");
-      if (name.length < 3){ RICH.lastIndex = at + 1; continue; }
+      if (name.length < 3 && name !== "21"){ RICH.lastIndex = at + 1; continue; }
       f.append(str.slice(i, at));
       const a = el("a", "mention", "@" + name); a.href = "#u/" + encodeURIComponent(name); f.append(a);
       i = at + 1 + name.length; RICH.lastIndex = i;
@@ -199,12 +199,12 @@ function peopleSheet(title, emptyText, fetchPage, opts){
     load();
   });
 }
-/* For an empty Following feed: people who posted lately that you don't follow yet, with @21galleries always offered. */
+/* For an empty Following feed: people who posted lately that you don't follow yet, with @21 always offered. */
 async function suggestions(max){
   const PF = "id, username, avatar, bio, follower_count, member_no, name_style";
   const [{ data: recent }, { data: house }, { data: top }] = await Promise.all([
     sb.from("cam_posts").select("user_id, cam_profiles!cam_posts_user_id_fkey(" + PF + ")").eq("hidden", false).order("created_at", { ascending: false }).limit(80),
-    sb.from("cam_profiles").select(PF).eq("username", "21galleries").maybeSingle(),
+    sb.from("cam_profiles").select(PF).eq("id", HOUSE_ID).maybeSingle(),
     sb.from("cam_profiles").select(PF).gt("follower_count", 0).order("follower_count", { ascending: false }).limit(20),
   ]);
   const act = (recent || []).map(r => r.cam_profiles), popular = top || [], mix = [];
@@ -339,7 +339,7 @@ function editProfile(setup, start){
       if (setup) card.appendChild(el("p", "", "Add a photo and a few words about you. You can change both any time."));
       // the camera needs the whole screen: Edit profile closes, then comes back with the new picture
       const AVS = avatarSection(setup, () => close(), r => editProfile(setup, r), start); card.appendChild(AVS.el);
-      const NS = setup ? null : nameStylePicker(me.name_style); if (NS) card.appendChild(NS.el);
+      const NS = setup ? null : nameStylePicker(me.name_style), UN = setup ? null : usernameField(v => NS.setName(v)); if (NS) card.append(UN.el, NS.el);
       let bp = null;   // a banner change waiting for Save: "remove", or { kind: "photo" | "video" | "post", ... }
       if (!setup){
         const bnBox = el("div", "ep-bn"), prev = el("div", "bn-prev"), bo = el("div", "opts");
@@ -403,6 +403,7 @@ function editProfile(setup, start){
         const bio = ta.value.replace(/\r/g, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, 150);
         const oldAv = AVS.oldFiles(), put = [];
         try {
+          if (UN) await UN.commit();   // first: if the name can't be used, nothing else has changed yet
           const row = { bio };
           if (!setup && dmFrom !== (me.dm_from || "everyone")) row.dm_from = dmFrom;
           if (!setup && rmOff !== !!me.remix_off) row.remix_off = rmOff;
@@ -756,7 +757,7 @@ async function renderFeed(h){
       if (!main.contains(list)) return;
       if (tops && tops[0]){ await Promise.all([markLiked([tops[0].id]), markFollowing([tops[0].user_id]), markReposted([tops[0].id])]); list.appendChild(postCard(tops[0])); }
       loading.remove();
-      if (sg.length){ const box = el("div", "sugg"); box.append(el("p", "sugg-h", "People posting on 21 Cam")); const ul = el("ul", "ulist"); sg.forEach(p => ul.appendChild(personRow(p))); box.appendChild(ul); e.appendChild(box); }
+      if (sg.length){ const box = el("div", "sugg"); box.append(el("p", "sugg-h", "People posting on 21")); const ul = el("ul", "ulist"); sg.forEach(p => ul.appendChild(personRow(p))); box.appendChild(ul); e.appendChild(box); }
       else e.appendChild(el("p", "", "Find people in Explore and follow them."));
       e.appendChild(btn("btn solid", "Go to Explore", () => go("explore"))); list.appendChild(e); return;
     }
@@ -800,15 +801,20 @@ async function renderProfile(username){
   }
   const { data: prof } = await sb.from("cam_profiles").select(PROF_COLS).eq("username", username).maybeSingle();
   if (prof && me && prof.id === me.id) Object.assign(me, prof);
+  if (!prof){   // an old name? open the name they go by now
+    const { data: now } = await sb.rpc("cam_find_username", { u: username });
+    if (now && now !== username) return location.replace("#u/" + encodeURIComponent(now));
+  }
   if (!prof){ const e = el("div", "empty"); e.append(el("h2", "", "No one goes by @" + username + " here.")); main.appendChild(e); return; }
   const TILE = "id, kind, path, poster, fps, bounce, frames, timing, look, grade, caption, like_count, created_at, user_id, live, sq_of, sq_layout, sq_pip, sq_lost, sq:sq_of(id, path, poster, frames, user_id, cam_profiles!cam_posts_user_id_fkey(username, name_style))";
   const pins = (Array.isArray(prof.pins) ? prof.pins : []).slice(0, PIN_MAX);
-  const [{ data: posts }, { data: cols }, colls, { data: pinned }] = await Promise.all([
+  const [{ data: posts }, { data: cols }, colls, { data: pinned }, { data: wasName }] = await Promise.all([
     sb.from("cam_posts").select(TILE).eq("user_id", prof.id).eq("hidden", false).order("created_at", { ascending: false }).limit(90),
     // posts they're a collaborator on (they accepted) show on their profile too
     sb.from("cam_collabs").select("post:cam_posts!cam_collabs_post_id_fkey(" + TILE + ", cam_profiles!cam_posts_user_id_fkey(username, name_style))").eq("user_id", prof.id).eq("status", "accepted").limit(90),
     loadCollections(prof.id),
-    pins.length ? sb.from("cam_posts").select(TILE).in("id", pins).eq("user_id", prof.id).eq("hidden", false) : Promise.resolve({ data: [] })
+    pins.length ? sb.from("cam_posts").select(TILE).in("id", pins).eq("user_id", prof.id).eq("hidden", false) : Promise.resolve({ data: [] }),
+    sb.rpc("cam_name_was", { p_user: prof.id })
   ]);
   // pinned posts go first, in the order they were pinned, with a pin mark
   const pinList = pins.map(id => (pinned || []).find(p => p.id === id)).filter(Boolean).map(p => Object.assign(p, { pinned: true }));
@@ -820,7 +826,7 @@ async function renderProfile(username){
   const np = el("span", "stat"); np.append(el("b", "", String(list.length)), document.createTextNode(list.length === 1 ? " post" : " posts"));
   stats.append(np, el("span", "", "·"), countBtn(prof.id, "followers", prof.follower_count, () => followList(prof, "followers")), el("span", "", "·"), countBtn(prof.id, "following", prof.following_count, () => followList(prof, "following")));
   if (!blocked) stats.appendChild(streakChip(prof));
-  who.append(nameEl("h1", prof, { size: "lg", motion: true }), stats);
+  who.append(nameEl("h1", prof, { size: "lg", motion: true })); if (wasName){ top.classList.add("has-was"); who.appendChild(el("p", "was-name", "was @" + wasName)); } who.appendChild(stats);
   const bn = bannerEl(prof); if (bn){ head.classList.add("has-bn"); head.append(bn, el("div", "bn-sp")); }
   let pav = avatarEl(prof, 88, { anim: true });
   if (isLoopAv(prof)){ const b = btn("prof-av", "", () => avViewer(prof), "Play @" + prof.username + "'s profile picture"); b.appendChild(pav); pav = b; }

@@ -61,7 +61,7 @@ function rulesSheet(){
 function authSheet(reason){
   return new Promise(resolve => {
     let done = false;
-    sheet("Join 21 Cam", (card, close, onClose) => {
+    sheet("Join 21", (card, close, onClose) => {
       onClose(() => { if (!done) resolve(null); });
       card.appendChild(el("p", "", reason || "Pick a username to post, like and comment."));
       const sw = el("div", "seg"); sw.setAttribute("role", "group"); sw.setAttribute("aria-label", "Sign up or log in");
@@ -95,9 +95,9 @@ function authSheet(reason){
         iU.value = iU.value.toLowerCase().replace(/[^a-z0-9_.]/g, ""); clearTimeout(tmr); hU.textContent = ""; const my = ++n;
         if (iU.value.length < 3){ if (iU.value) hU.textContent = "At least 3 characters: letters, numbers, _ and ."; return; }
         hU.textContent = "Checking…";
-        tmr = setTimeout(async () => { const { data, error } = await sb.rpc("cam_username_available", { u: iU.value }); if (my !== n) return;
+        tmr = setTimeout(async () => { const s = await nameStatus(iU.value); if (my !== n) return;
           // a failed check is not "taken": say so, and let sign-up try (the database still blocks duplicates)
-          hU.textContent = error ? "Couldn't check this name right now. You can still try." : data ? "@" + iU.value + " is free" : "@" + iU.value + " is taken"; }, 300);
+          hU.textContent = nameSay(iU.value, s); }, 300);
       });
       let fresh = false;
       form.addEventListener("submit", async e => {
@@ -107,8 +107,8 @@ function authSheet(reason){
         try {
           if (mode === "up"){
             if (iU.value.length < 3) throw new Error("Pick a username of at least 3 characters.");
-            const { data: free, error: chkErr } = await sb.rpc("cam_username_available", { u: iU.value });
-            if (!chkErr && !free) throw new Error("That username is taken. Try another.");
+            const s = await nameStatus(iU.value);
+            if (s && s !== "ok") throw new Error(nameSay(iU.value, s) + ". Try another.");
             const { data, error } = await sb.auth.signUp({ email: iE.value.trim(), password: iP.value, options: { data: { username: iU.value } } });
             if (error) throw error;
             if (!data.session) throw new Error("Check your email to confirm your account, then log in.");
@@ -128,9 +128,9 @@ function authSheet(reason){
           let m = (x && x.message) || "Something went wrong.";
           if (/Invalid login/i.test(m)) m = "Wrong email or password.";
           if (/already registered/i.test(m)) m = "That email already has an account. Log in instead.";
-          if (/Database error saving new user/i.test(m)) m = "That username is taken. Try another.";
+          if (/Database error saving new user/i.test(m)) m = "That name was just taken. Try another.";
           if (/Password should be/i.test(m)) m = "Use at least 8 characters for your password.";
-          if (/Failed to fetch|NetworkError|Load failed/i.test(m)) m = "Couldn't reach 21 Cam's server. Check your connection, or turn off any ad or tracker blocker for this page, then try again.";
+          if (/Failed to fetch|NetworkError|Load failed/i.test(m)) m = "Couldn't reach 21. Check your connection, or turn off any ad or tracker blocker for this page, then try again.";
           err.textContent = m; go_.disabled = false;
         }
       });
@@ -315,7 +315,7 @@ function share(p, user){
 async function shareLink(p, user){
   const url = location.origin + location.pathname + "#p/" + p.id;
   const sqo = isSq(p) && p.sq && p.sq.cam_profiles ? p.sq.cam_profiles.username : null;
-  if (navigator.share && coarse){ try { await navigator.share({ title: (sqo ? "@" + user + "'s 21² with @" + sqo : "@" + user) + " on 21 Cam", url }); return; } catch (e){ if (e.name === "AbortError") return; } }
+  if (navigator.share && coarse){ try { await navigator.share({ title: (sqo ? "@" + user + "'s 21² with @" + sqo : "@" + user) + " on 21", url }); return; } catch (e){ if (e.name === "AbortError") return; } }
   try { await navigator.clipboard.writeText(url); toast("Link copied"); } catch (_){ prompt("Copy this link:", url); }
 }
 function postMenu(p, art){

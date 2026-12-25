@@ -154,7 +154,7 @@ async function setAnswer(s, yes){
 }
 function setShare(s){
   const url = location.href.split("#")[0] + "#s/" + s.id;
-  if (navigator.share) navigator.share({ title: s.name + " on 21 Cam", url }).catch(() => {});
+  if (navigator.share) navigator.share({ title: s.name + " on 21", url }).catch(() => {});
   else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast("Link copied"), () => toast(url));
   else toast(url);
 }

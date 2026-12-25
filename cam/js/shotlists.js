@@ -2,7 +2,7 @@
    Shot lists: 21 writes a title and 3 to 7 shots ("Window", "Coffee", "Shoes"). Explore shows the running one.
    "Shoot it" opens the camera in shot list mode: the 21 photos are shared equally between the shots, and the
    camera waits before each new shot. The post gets a title card for each shot and ends with
-   "Shot list by @21galleries". Entries carry shot_list_id; 21 picks favourites from the dashboard.
+   "Shot list by @21". Entries carry shot_list_id; 21 picks favourites from the dashboard.
    Lists and picks are written only by the dashboard (through the moderate function). */
 "use strict";
 
@@ -64,7 +64,7 @@ function shotCards(i){   // the cards that go before photo i (and after the last
   const card = text => ({ title: true, text, c: null, faces: [], hearts: [], when: ED.items[0] ? ED.items[0].f.when : new Date(), hold: 3 });
   if (i === 0) out.push(card(l.title));
   if (j >= 0 && i < ED.items.length) out.push(card((j + 1) + ". " + s[j]));
-  if (i === ED.items.length) out.push(card("Shot list by @21galleries"));
+  if (i === ED.items.length) out.push(card("Shot list by @21"));
   return out;
 }
 function shotReviewUI(){
@@ -116,7 +116,7 @@ async function renderShotList(id){
   }
   const running = new Date(l.starts_at).getTime() <= Date.now() && new Date(l.ends_at).getTime() > Date.now();
   const head = el("section", "pr-head shot-head");
-  head.append(el("p", "pr-k", running ? "Shot list" : "Shot list · ended"), el("h1", "", l.title), el("p", "shot-by", "Shot list by @21galleries"));
+  head.append(el("p", "pr-k", running ? "Shot list" : "Shot list · ended"), el("h1", "", l.title), el("p", "shot-by", "Shot list by @21"));
   const ol = el("ol", "shot-list"); const sz = shotSizes(shotsOf(l).length);
   shotsOf(l).forEach((s, j) => { const li = el("li"); li.append(el("span", "", s), el("span", "shot-ph", sz[j] + " photos")); ol.appendChild(li); });
   head.append(ol, el("p", "pr-when", promptDates(l) + (running ? " · ends " + dayName(l.ends_at) : " · ended")));

@@ -148,7 +148,7 @@ function onStart(){
   if (SH.mode === "stopmotion") smShot(); else shoot();
 }
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && cam.run && !cam.run.cancel){ cam.run.cancel = true; cam.run.why = "Stopped: 21 Cam went into the background."; }
+  if (document.hidden && cam.run && !cam.run.cancel){ cam.run.cancel = true; cam.run.why = "Stopped: 21 went into the background."; }
 });
 
 /* Full-size copies: the same 4:5 crop at up to 1440 × 1800, kept as JPEGs (small enough to hold 21 in memory) */

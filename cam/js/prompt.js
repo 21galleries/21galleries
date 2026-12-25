@@ -180,7 +180,7 @@ function claimSheet(postId, then){
       e.preventDefault(); err.textContent = ""; send.disabled = true;
       const { error } = await sb.rpc("cam_claim_prize", { p_post: postId, p_name: iN.value, p_line1: i1.value, p_line2: i2.value, p_city: iC.value, p_state: iS.value, p_zip: iZ.value, p_country: sC.value });
       send.disabled = false;
-      if (error){ err.textContent = /Failed to fetch|NetworkError|Load failed/i.test(error.message || "") ? "Couldn't reach 21 Cam. Check your connection and try again." : error.message || "Couldn't save that. Try again."; return; }
+      if (error){ err.textContent = /Failed to fetch|NetworkError|Load failed/i.test(error.message || "") ? "Couldn't reach 21. Check your connection and try again." : error.message || "Couldn't save that. Try again."; return; }
       hit("cam_prompt_join", "claim"); close(); toast("Thanks. Your print is on the list."); if (then) then();
     });
   });

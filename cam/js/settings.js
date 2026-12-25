@@ -70,7 +70,7 @@ async function renderSettings(){
   hit("cam_settings");
   const extra = g => SETTINGS_EXTRA.filter(x => x.group === g).sort((a, b) => a.order - b.order);
   const acc = setGroup(main, "Account");
-  setRow(acc, "Edit profile", () => editProfile(false), { sub: "Picture, name style, banner and bio" });
+  setRow(acc, "Edit profile", () => editProfile(false), { sub: "Picture, username, name style, banner and bio" });
   extra("Account").forEach(x => setRow(acc, x.label, x.fn, { sub: typeof x.sub === "function" ? x.sub() : x.sub }));
 
   const priv = setGroup(main, "Privacy and safety");
@@ -98,7 +98,7 @@ async function renderSettings(){
 
   const end = el("section", "set-end");
   const lo = btn("btn block", "Log out", logOut); const del = btn("btn block danger-out", "Delete account", () => go("settings/delete"));
-  end.append(lo, del, el("p", "set-foot", "21 Cam · @" + me.username + (me.member_no ? " · #" + String(me.member_no).padStart(3, "0") : "")));
+  end.append(lo, del, el("p", "set-foot", "21 · @" + me.username + (me.member_no ? " · #" + String(me.member_no).padStart(3, "0") : "")));
   main.appendChild(end);
 }
 
@@ -119,7 +119,7 @@ async function downloadMyData(){
         }
         const blob = await r.blob();
         const cd = r.headers.get("content-disposition") || "", m = cd.match(/filename="([^"]+)"/);
-        const a = el("a"); a.href = URL.createObjectURL(blob); a.download = m ? m[1] : "21cam-data.zip"; document.body.appendChild(a); a.click(); a.remove();
+        const a = el("a"); a.href = URL.createObjectURL(blob); a.download = m ? m[1] : "21-data.zip"; document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(a.href), 60000);
         hit("cam_data_export");
         st.textContent = "Downloaded (" + (blob.size / 1048576).toFixed(1) + " MB)."; go_.textContent = "Done"; go_.disabled = false; go_.onclick = close;
@@ -174,8 +174,8 @@ async function renderDeleteAccount(){
 function renderGoodbye(){
   const main = clearMain();
   const e = el("div", "empty bye");
-  e.append(el("p", "bye-k", "Account deleted"), el("h1", "", "Goodbye from 21 Cam"),
+  e.append(el("p", "bye-k", "Account deleted"), el("h1", "", "Goodbye from 21"),
     el("p", "", "Your account and everything in it are gone. Thanks for shooting with us."),
-    btn("btn solid", "Back to 21 Cam", () => go("explore")));
+    btn("btn solid", "Back to 21", () => go("explore")));
   main.appendChild(e);
 }

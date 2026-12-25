@@ -1,6 +1,6 @@
 {
-  "name": "21 Cam",
-  "short_name": "21 Cam",
+  "name": "21",
+  "short_name": "21",
   "description": "Shoot it like 21 Galleries.",
   "start_url": "./#feed",
   "scope": "./",

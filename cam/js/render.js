@@ -652,7 +652,7 @@ function loadFaces(){
   flPromise = Promise.race([work, timeout]).then(fl => { FL = fl; faceHint(); rv.dirty = true; if (rv.frames && needFaces(S)) ensureFaces(rv.frames); return FL; })
     .catch(e => {
       flFailed = true; flPromise = null; console.warn("Face tracking didn't load:", e);
-      flNote = INAPP ? "Heart Eyes doesn't work in this app's browser. Open 21 Cam in Safari or Chrome." : "Heart Eyes couldn't load. Check your connection, then pick Heart Eyes again.";
+      flNote = INAPP ? "Heart Eyes doesn't work in this app's browser. Open 21 in Safari or Chrome." : "Heart Eyes couldn't load. Check your connection, then pick Heart Eyes again.";
       faceHint(); return null;
     });
   faceHint();
