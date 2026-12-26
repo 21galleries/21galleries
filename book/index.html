@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jan / Feb 2027 inquiries | 21 Galleries</title>
+<meta name="description" content="Now taking video inquiries for January and February 2027.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#8E95A3">
+<meta property="og:title" content="Jan / Feb 2027 inquiries">
+<meta property="og:description" content="Now taking video inquiries for January and February 2027. 21 Galleries, Los Angeles.">
+<meta property="og:image" content="https://21galleries.github.io/21galleries/book/card.jpg">
+<meta property="og:url" content="https://21galleries.github.io/21galleries/book/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎞️</text></svg>">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="sea.jpg" as="image">
+<style>
+@font-face{font-family:"Archivo";src:url(fonts/archivo.woff2) format("woff2");font-weight:300 500;font-stretch:100% 120%;font-display:swap}
+@font-face{font-family:"Instrument Serif";src:url(fonts/instrument-serif.woff2) format("woff2");font-display:swap}
+:root{
+  --bg:#D6D8DB;--fg:#25272A;--soft:#43464B;--dim:#53575D;--rule:rgba(30,32,36,.24);--field:rgba(255,255,255,.48);
+  --ui:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--film:"Instrument Serif",Georgia,serif;
+  --pad:clamp(1.25rem,5.5vw,2.25rem);
+  color-scheme:light;box-sizing:border-box;-webkit-text-size-adjust:100%;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 1rem/1.55 var(--ui);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
+h1,h2,p,fieldset{margin:0;padding:0;border:0}
+:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
+
+/* the sea: the shot the reel ends on */
+.sea{position:relative;height:clamp(250px,42svh,400px);overflow:hidden;background:#8E95A3 url(sea.jpg) 50% 40%/cover;color:#fff}
+.sea video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%}
+.sea::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(24,28,36,.56),rgba(24,28,36,.30) 55%,rgba(24,28,36,.20))}
+.home,.lock{position:absolute;z-index:1;left:0;right:0;text-align:center;text-transform:uppercase;white-space:nowrap}
+.home{top:calc(.4rem + env(safe-area-inset-top,0px));font-weight:300;font-stretch:118%;font-size:.74rem;letter-spacing:.34em}
+.home a{display:inline-flex;align-items:center;min-height:44px;padding:0 1rem;text-decoration:none;margin-right:-.34em}
+.home a:focus-visible{outline-color:#fff}
+.lock{bottom:clamp(1.9rem,6svh,3.4rem);font-stretch:118%;font-weight:300}
+.lock b,.lock i{display:block;font-style:normal}
+.lock b{font-weight:300;font-size:clamp(1.45rem,6.1vw,2.35rem);letter-spacing:.2em;margin-right:-.2em;line-height:1.2}
+.lock i{font-weight:400;font-size:clamp(.82rem,3.2vw,1.05rem);letter-spacing:.46em;margin-right:-.46em;margin-top:.55rem}
+
+/* the form */
+main{max-width:34rem;margin:0 auto;padding:1.9rem var(--pad) calc(2.6rem + env(safe-area-inset-bottom,0px))}
+.lead{font-family:var(--film);font-size:1.56rem;line-height:1.18;max-width:21ch;margin-bottom:1.7rem;text-wrap:balance}
+form{display:grid;gap:1.35rem}
+label.l,legend{display:block;padding:0;font-size:.95rem;font-weight:400;color:var(--soft);margin-bottom:.45rem}
+.in{display:block;width:100%;min-height:50px;padding:.78rem .95rem;font:400 1rem/1.4 var(--ui);color:var(--fg);background:var(--field);border:1px solid var(--rule);border-radius:2px;transition:border-color .15s,background .15s}
+.in::placeholder{color:#666B72;opacity:1}
+.in:hover{border-color:rgba(30,32,36,.42)}
+.in:focus{outline:none;border-color:var(--fg);background:rgba(255,255,255,.7);box-shadow:inset 0 0 0 1px var(--fg)}
+.in[aria-invalid=true]{border-color:#8E2B22}
+textarea.in{min-height:118px;resize:vertical}
+.pick{display:flex;flex-wrap:wrap;gap:.5rem}
+.pick label{position:relative;cursor:pointer}
+.pick input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.pick span{display:flex;align-items:center;min-height:46px;padding:.5rem .95rem;font-size:.97rem;border:1px solid var(--rule);border-radius:2px;background:rgba(255,255,255,.22);transition:background .15s,color .15s,border-color .15s}
+.pick label:hover span{border-color:rgba(30,32,36,.5)}
+.pick input:checked + span{background:var(--fg);border-color:var(--fg);color:#F1F2F3}
+.pick input:focus-visible + span{outline:2px solid var(--fg);outline-offset:3px}
+.err{margin-top:.4rem;font-size:.9rem;color:#7A2119}
+.err:empty{display:none}
+button{width:100%;min-height:54px;margin-top:.3rem;font:400 1.02rem/1 var(--ui);letter-spacing:.02em;color:#F4F5F6;background:var(--fg);border:0;border-radius:2px;cursor:pointer;transition:background .15s}
+button:hover{background:#000}
+button:disabled{opacity:.62;cursor:wait}
+.fine{font-size:.9rem;font-weight:300;color:var(--dim)}
+.trap{display:none}
+#done h2{font-family:var(--film);font-weight:400;font-size:2.3rem;line-height:1.05;overflow-wrap:anywhere}
+#done h2:focus{outline:none}
+#done p{margin-top:.8rem;color:var(--soft);font-size:1.05rem;max-width:32ch}
+#done .go{display:inline-flex;align-items:center;min-height:50px;margin-top:1.6rem;padding:0 1.4rem;border:1px solid var(--fg);border-radius:2px;text-decoration:none}
+#done .go:hover{background:var(--fg);color:#F4F5F6}
+[hidden]{display:none!important}
+
+@media (min-width:900px){
+  body{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(30rem,1fr);min-height:100svh}
+  .sea{position:sticky;top:0;height:100svh}
+  .lock{bottom:auto;top:50%;transform:translateY(-50%)}
+  .lock b{font-size:clamp(2rem,3.3vw,3.1rem)}
+  .lock i{font-size:1.1rem;margin-top:.8rem}
+  main{margin:auto;width:100%;padding-block:3rem}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}.sea video{display:none}}
+</style>
+</head>
+<body>
+
+<header class="sea">
+  <video id="sea" muted loop playsinline preload="none" poster="sea.jpg" aria-hidden="true" tabindex="-1"></video>
+  <p class="home"><a href="../">21 Galleries</a></p>
+  <h1 class="lock"><b>Jan / Feb 2027</b> <i>Inquiries</i></h1>
+</header>
+
+<main>
+  <div id="ask">
+    <p class="lead">Tell me what you’re making. I’ll get back to you with ideas and a price.</p>
+    <form id="f" method="POST" action="https://formspree.io/f/maeoovzq" novalidate>
+      <input type="hidden" name="_subject" value="Jan / Feb 2027 inquiry">
+      <input type="hidden" name="type" value="Jan / Feb 2027 inquiry">
+      <p class="trap" hidden><label>Leave this empty <input name="_gotcha" tabindex="-1" autocomplete="off"></label></p>
+
+      <div>
+        <label class="l" for="name">Name or artist name</label>
+        <input class="in" id="name" name="name" required maxlength="80" autocomplete="name" enterkeyhint="next" aria-describedby="e-name">
+        <p class="err" id="e-name"></p>
+      </div>
+
+      <div>
+        <label class="l" for="reach">Email or Instagram</label>
+        <input class="in" id="reach" name="reach" required maxlength="120" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="you@email.com or @you" aria-describedby="e-reach">
+        <p class="err" id="e-reach"></p>
+      </div>
+
+      <fieldset>
+        <legend>What do you need?</legend>
+        <div class="pick">
+          <label><input type="radio" name="project" value="Music video" checked><span>Music video</span></label>
+          <label><input type="radio" name="project" value="Commercial"><span>Commercial</span></label>
+          <label><input type="radio" name="project" value="Short film"><span>Short film</span></label>
+          <label><input type="radio" name="project" value="Something else"><span>Something else</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>When?</legend>
+        <div class="pick">
+          <label><input type="radio" name="month" value="January 2027"><span>January</span></label>
+          <label><input type="radio" name="month" value="February 2027"><span>February</span></label>
+          <label><input type="radio" name="month" value="Either month" checked><span>Either</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Budget</legend>
+        <div class="pick">
+          <label><input type="radio" name="budget" value="Not sure yet" checked><span>Not sure yet</span></label>
+          <label><input type="radio" name="budget" value="Under $500"><span>Under $500</span></label>
+          <label><input type="radio" name="budget" value="$500 to $1,500"><span>$500 to $1,500</span></label>
+          <label><input type="radio" name="budget" value="$1,500 to $5,000"><span>$1,500 to $5,000</span></label>
+          <label><input type="radio" name="budget" value="Over $5,000"><span>Over $5,000</span></label>
+        </div>
+      </fieldset>
+
+      <div>
+        <label class="l" for="idea">The idea</label>
+        <textarea class="in" id="idea" name="idea" rows="4" required maxlength="4000" placeholder="The song or project, links, references, anything that helps" aria-describedby="e-idea"></textarea>
+        <p class="err" id="e-idea"></p>
+      </div>
+
+      <div>
+        <button type="submit" id="send">Send inquiry</button>
+        <p class="err" id="e-send" role="alert"></p>
+      </div>
+      <p class="fine">Rather message? <a href="https://www.instagram.com/21galleries__/">@21galleries__</a></p>
+    </form>
+  </div>
+
+  <div id="done" hidden>
+    <h2 id="thanks" tabindex="-1">Got it.</h2>
+    <p id="back">I’ll get back to you soon.</p>
+    <a class="go" href="../#work">See more work</a>
+  </div>
+</main>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var f = $("f"), send = $("send"), quiet = /[?&]nostats/.test(location.search);
+
+  /* the same visitor counts as the main site: no cookies, nothing personal */
+  function track(e, d){
+    if (quiet) return;
+    try {
+      var q = new URLSearchParams(location.search);
+      fetch("https://pkdktfsqtlunuskpdnov.supabase.co/functions/v1/hit", { method: "POST", keepalive: true, headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify({ e: e, d: d, r: e === "view" ? document.referrer : "", u: e === "view" ? (q.get("utm_source") || q.get("ref") || "") : "" }) }).catch(function(){});
+    } catch (_){}
+  }
+  setTimeout(function(){ track("view", "jan feb inquiry form"); }, 400);
+
+  /* the sea moves once the page is up, unless someone asked for less motion or less data */
+  var still = matchMedia("(prefers-reduced-motion: reduce)").matches || (navigator.connection && navigator.connection.saveData);
+  if (!still) addEventListener("load", function(){ var v = $("sea"); v.src = "sea.mp4"; var p = v.play(); if (p && p.catch) p.catch(function(){}); });
+
+  var EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  function handle(v){                                  // "@you", "you" or a pasted profile link
+    v = v.trim().replace(/^https?:\/\//i, "").replace(/^(www\.)?instagram\.com\//i, "").replace(/[\/?#].*$/, "").replace(/^@+/, "");
+    return /^[A-Za-z0-9._]{1,30}$/.test(v) ? "@" + v : "";
+  }
+  function say(id, text){ $("e-" + id).textContent = text; if ($(id)) $(id).setAttribute("aria-invalid", text ? "true" : "false"); return !text; }
+  var CHECK = {
+    name:  function(v){ return v.trim() ? "" : "Add your name or artist name."; },
+    reach: function(v){ v = v.trim(); if (!v) return "Add an email or @ so I can reply."; return EMAIL.test(v) || handle(v) ? "" : "Check that email or @ for a typo."; },
+    idea:  function(v){ return v.trim() ? "" : "Tell me a little about it. One line is fine."; }
+  };
+  Object.keys(CHECK).forEach(function(id){ $(id).addEventListener("input", function(){ if ($("e-" + id).textContent) say(id, CHECK[id]($(id).value)); }); });
+
+  f.addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var bad = Object.keys(CHECK).filter(function(id){ return !say(id, CHECK[id]($(id).value)); });
+    if (bad.length){ $(bad[0]).focus(); return; }
+    var name = $("name").value.trim(), reach = $("reach").value.trim(), isMail = EMAIL.test(reach);
+    var d = new FormData(f), out = new FormData();
+    out.append("_subject", "Jan / Feb 2027 inquiry: " + name + ", " + d.get("project"));
+    out.append("type", "Jan / Feb 2027 inquiry");
+    out.append("name", name);
+    if (isMail) out.append("email", reach); else out.append("instagram", handle(reach));   // an email makes Reply work straight from the inbox
+    ["project", "month", "budget"].forEach(function(k){ out.append(k, d.get(k) || ""); });
+    out.append("idea", $("idea").value.trim());
+    out.append("_gotcha", d.get("_gotcha") || "");
+    send.disabled = true; send.textContent = "Sending…"; $("e-send").textContent = "";
+    fetch(f.action, { method: "POST", headers: { Accept: "application/json" }, body: out }).then(function(r){
+      if (!r.ok) throw new Error(r.status);
+      track("inquiry", "jan feb inquiry form");
+      $("thanks").textContent = "Got it, " + name + ".";
+      $("back").textContent = isMail ? "I’ll get back to you by email soon." : "I’ll message " + handle(reach) + " on Instagram soon.";
+      $("ask").hidden = true; $("done").hidden = false; $("thanks").focus({ preventScroll: true }); scrollTo(0, 0);
+    }).catch(function(){
+      $("e-send").textContent = "That didn’t go through. Try again, or message @21galleries__ on Instagram.";
+    }).then(function(){ send.disabled = false; send.textContent = "Send inquiry"; });
+  });
+})();
+</script>
+</body>
+</html>
