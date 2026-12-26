@@ -16,7 +16,7 @@ THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars
   "vec3 AgXToneMapping( vec3 color ) {", "vec3 AgXToneMapping( vec3 color ) {\n\tcolor *= vec3( 1.0, 1.0, 0.99 );");
 import L from "./layout.json";
 import { Materials, boxProject, spotLit } from "./mats.js";
-import { hangPiece, wallWords, canvasTex, drawCollectors, imageTexture, SERIF } from "./art.js";
+import { hangPiece, wallWords, canvasTex, drawCollectors, imageTexture, fitText, SERIF } from "./art.js";
 import { createNav } from "./nav.js";
 import { createWater } from "./water.js";
 import { createAudio } from "./audio.js";
@@ -198,7 +198,9 @@ export async function start(env){
   let si = 0;
   for (const e of photos){ if (!e.img || si >= L.photoSlots.length) continue; pieces.push(hangPiece(scene, renderer, e.w, e.img, L.photoSlots[si], slotLight(L.photoSlots[si]), { maxTex: coarse ? 1536 : 2048, envMats: M.envMats })); si++; }
   const films = env.WORKS.map((w, i) => ({ w, img: imgs[i] })).filter(e => e.w.type === "video");
-  films.slice(0, L.filmSlots.length).forEach((e, i) => pieces.push(hangPiece(scene, renderer, e.w, e.img, L.filmSlots[i], slotLight(L.filmSlots[i]), { maxTex: 1024 })));
+  // a film with a wallSlot hangs there; the rest fill the places left, in order, until the wall is full
+  const onWall = L.filmSlots.map((_, i) => films.find(e => e.w.wallSlot === i) || null), others = films.filter(e => !onWall.includes(e));
+  onWall.forEach((e, i) => { e = e || others.shift(); if (e) pieces.push(hangPiece(scene, renderer, e.w, e.img, L.filmSlots[i], slotLight(L.filmSlots[i]), { maxTex: 1024 })); });
   // the visitor wall: pairs face each other every 3.4 m, oldest first, so a new photo never moves an earlier one
   const vslots = [];
   for (let i = 0; i < pairs; i++){
@@ -262,9 +264,8 @@ export async function start(env){
     x.fillStyle = "#0c0c0c"; x.fillRect(0, 0, w, h);
     x.fillStyle = "#f2efe8"; x.textAlign = "center"; x.font = "700 40px " + SERIF; x.letterSpacing = "10px"; x.fillText("NOW SHOWING", w / 2, 86); x.letterSpacing = "0px";
     if (img){ const iw = w - 90, ih = iw * img.naturalHeight / img.naturalWidth, s = Math.min(1, 560 / ih); x.drawImage(img, (w - iw * s) / 2, 140, iw * s, ih * s); }
-    x.font = "italic 400 60px " + SERIF; let t = film.title; while (x.measureText(t).width > w - 80 && t.length > 4) t = t.slice(0, -2);
-    x.fillText(t === film.title ? t : t.trim() + "…", w / 2, 820);
-    x.font = "400 30px " + SERIF; x.fillStyle = "#bbb"; if (film.line) x.fillText(film.line.slice(0, 40), w / 2, 880);
+    x.fillText(fitText(x, film.title, "italic 400 {s}px " + SERIF, 60, 46, w - 80), w / 2, 820);
+    x.fillStyle = "#bbb"; if (film.line) x.fillText(fitText(x, film.line, "400 {s}px " + SERIF, 30, 22, w - 60), w / 2, 880);
     x.font = "700 30px " + SERIF; x.fillStyle = "#f2efe8"; x.fillText("In the theater, through the doors", w / 2, 980);
     nowShowing.needsUpdate = true;
   }

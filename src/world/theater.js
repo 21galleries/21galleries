@@ -8,6 +8,7 @@ export function createTheater(W){
   const $ = id => document.getElementById(id);
   const T = L.theater, S = T.screen;
   const FILMS = env.WORKS.filter(w => w.type === "video");
+  const hushed = () => !!(env.music && !env.music.audible);      // the gallery's Sound button covers the theater too
   const thPrompt = $("thPrompt"), thMenu = $("thMenu"), thCtrl = $("thCtrl"), thEnd = $("thEnd");
   let state = "none", dismissed = false, pick = 0, tVid = null, ctrlTimer = 0, seat = null, seatAspect = 0, filmReady = false, tWait = 0;
   // light levels: p is how far the fade has gone (0 dark .. 1 lit); it moves at a steady pace
@@ -47,19 +48,21 @@ export function createTheater(W){
     mx.fillStyle = "#050505"; mx.fillRect(0, 0, Wd, Hh);
     if (img){
       const s = Math.max(Wd / img.naturalWidth, Hh / img.naturalHeight), w = img.naturalWidth * s, h = img.naturalHeight * s;
-      mx.globalAlpha = 0.9; mx.drawImage(img, (Wd - w) / 2, (Hh - h) / 2, w, h); mx.globalAlpha = 1;
+      mx.globalAlpha = 0.9; mx.drawImage(img, (Wd - w) / 2, film.full ? 0 : (Hh - h) / 2, w, h); mx.globalAlpha = 1;      // full: no black bars to lose, so keep the top (and any hats)
     }
     const g = mx.createLinearGradient(0, Hh * 0.35, 0, Hh); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.88)");
-    mx.fillStyle = g; mx.fillRect(0, 0, Wd, Hh);
+    mx.fillStyle = g; if (!film.words) mx.fillRect(0, 0, Wd, Hh);
     mx.fillStyle = "rgba(0,0,0,.55)"; mx.fillRect(0, 0, Wd, 100);
     mx.fillStyle = "#F3F3F1"; mx.textBaseline = "alphabetic"; mx.textAlign = "left";
     mx.font = "700 38px " + SERIF; mx.fillText("NOW SHOWING", 90, 66);
     mx.textAlign = "right"; mx.font = "400 38px " + SERIF; mx.fillText((pick + 1) + " / " + FILMS.length, Wd - 90, 66);
-    mx.textAlign = "left"; mx.font = "italic 400 120px " + SERIF;
-    let title = film.title; while (mx.measureText(title).width > Wd - 200 && title.length > 4) title = title.slice(0, -2);
-    if (title !== film.title) title = title.trim() + "…";
-    mx.fillText(title, 90, Hh - 160);
-    mx.font = "700 44px " + SERIF; mx.fillStyle = "#D6D6D3"; if (film.line) mx.fillText(film.line, 94, Hh - 92);
+    if (!film.words){      // a poster with words of its own keeps them clear: the panel below has the title
+      mx.textAlign = "left"; mx.font = "italic 400 120px " + SERIF;
+      let title = film.title; while (mx.measureText(title).width > Wd - 200 && title.length > 4) title = title.slice(0, -2);
+      if (title !== film.title) title = title.trim() + "…";
+      mx.fillText(title, 90, Hh - 160);
+      mx.font = "700 44px " + SERIF; mx.fillStyle = "#D6D6D3"; if (film.line) mx.fillText(film.line, 94, Hh - 92);
+    }
     mx.font = "400 60px " + SERIF; mx.textAlign = "center"; mx.fillStyle = "#F3F3F1";
     mx.fillText("‹", 50, Hh / 2 + 20); mx.fillText("›", Wd - 50, Hh / 2 + 20);
     menuTex.needsUpdate = true; sampleGlow(menuCanvas, 0.35);
@@ -137,7 +140,7 @@ export function createTheater(W){
       tVid.addEventListener("loadedmetadata", () => { if (state === "playing" || state === "ended") showPic(true); });
     }
     env.track("film", film.title || "");
-    filmReady = false; tVid.muted = false; tVid.src = film.src;
+    filmReady = false; tVid.muted = hushed(); tVid.src = film.src;
     try { tVid.currentTime = 0; } catch (e){}
     const pr = tVid.play(); if (pr && pr.catch) pr.catch(() => { tVid.muted = true; tVid.play().catch(() => {}); });
     setState("playing"); pGoal = 0; pokeCtrl();
@@ -213,6 +216,7 @@ export function createTheater(W){
       seatAspect = W.aspect(); const was = seat; seat = chooseSeat(); const ps = seatPose(seat); W.jumpTo(ps); uiFor(state); if (was !== seat) seat = seat;
     }
   }
+  if (env.music){ let was = hushed(); env.music.on(() => { const h = hushed(); if (h !== was){ was = h; if (tVid) tVid.muted = h; } }); }
   $("thSit").addEventListener("click", sitDown);
   $("thNot").addEventListener("click", () => { dismissed = true; setState("none"); });
   $("thPrev").addEventListener("click", () => choose(-1));

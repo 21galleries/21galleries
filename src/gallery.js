@@ -187,7 +187,7 @@ async function init(){
     world = await mod.start({
       base: BASE, v: WORLD_V, REDUCED, root, canvas, hint: hintEl, stick, knob, chip, toast, vrBtn: $("g3dVR"),
       WORKS, STILLS: window.STILLS || [], ROOM, VISIT: (extra[1] || []).slice(0, 60), COLLECTORS: extra[2] || [],
-      track, openPurchase, openWork: w => window.openWork(w), openLink, toastText, progress, say, pieceLabel, music: MUSIC,
+      track, openPurchase, openWork: w => window.openWork(w, { muted: !soundOn() }), openLink, toastText, progress, say, pieceLabel, music: MUSIC,
       leave: to => { leave(to); if (to && window.showSection) window.showSection(to); },
       onFov: name => { const b = $("g3dFov"); if (b) b.textContent = "View: " + name; },
     });

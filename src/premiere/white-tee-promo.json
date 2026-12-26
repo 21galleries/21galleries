@@ -1,0 +1,19 @@
+{
+  "line": "JJ, White Tee. Out 12.26.26",
+  "links": [
+    { "text": "Watch the promo", "film": "white-tee-promo" }
+  ],
+  "films": [
+    {
+      "id": "white-tee-promo",
+      "title": "White Tee (Promo)",
+      "line": "For @listentojj, out 12.26.26",
+      "desc": "A house party preview for JJ, cut to Hella Good by No Doubt. The full video is out 12.26.26.",
+      "src": "media/white-tee-promo.mp4",
+      "poster": "media/white-tee-promo.jpg",
+      "full": true,
+      "wallSlot": 2,
+      "wallSound": true
+    }
+  ]
+}

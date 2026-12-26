@@ -42,7 +42,7 @@ h1,h2,h3{margin:0;font-weight:400}
 .walk-btn{flex:none}
 
 /* ---------- the reel: almost the whole first screen ---------- */
-.hero{position:relative;z-index:1;height:100svh;min-height:520px;margin-top:calc(-1 * var(--top-h));padding-top:var(--top-h);background:transparent;display:flex;align-items:flex-end}
+.hero{position:relative;z-index:1;height:100svh;min-height:520px;overflow-x:clip;margin-top:calc(-1 * var(--top-h));padding-top:var(--top-h);background:transparent;display:flex;align-items:flex-end}
 .reel{position:fixed;inset:0;z-index:0;transition:opacity .8s ease;width:100vw;height:100lvh;object-fit:cover;max-width:none;filter:saturate(.88) contrast(.97) brightness(1.03)}
 .hero::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
   background:linear-gradient(to top,rgba(218,220,223,.72) 0%,rgba(218,220,223,.42) 14%,rgba(218,220,223,.06) 36%,rgba(218,220,223,0) 60%,rgba(218,220,223,.14) 100%)}
@@ -52,6 +52,14 @@ h1,h2,h3{margin:0;font-weight:400}
 
 .hero-in{position:relative;z-index:2;width:100%;max-width:1440px;margin:0 auto;padding:0 var(--pad) clamp(1.2rem,3.5vh,2.2rem)}
 .hero h1{font-family:var(--ui);font-weight:350;font-size:clamp(1rem,1.45vw,1.2rem);line-height:1.4;color:var(--soft);max-width:42ch;margin-bottom:clamp(1rem,2.6vh,1.6rem)}
+/* the newest release: one line, in the links' own type */
+.hero-line{--lift:.32;--down:5.5rem;position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:0 1.2rem;margin:0 0 .35rem;font-weight:400;font-size:clamp(.95rem,1.25vw,1.08rem);line-height:1.35;color:var(--fg)}
+/* it sits higher than the links, where the fade over the reel runs out: carry the fade up behind it, so it reads over the dark shots.
+   --down is how far the links reach below it, --lift how much light it needs */
+.hero-line::before{content:"";position:absolute;z-index:-1;pointer-events:none;left:calc(50% - 50vw);width:100vw;top:-7rem;bottom:calc(-1 * var(--down));
+  background:linear-gradient(to top,rgba(218,220,223,0),rgba(218,220,223,calc(var(--lift) * .62)) calc(var(--down) * .5),rgba(218,220,223,var(--lift)) var(--down),rgba(218,220,223,calc(var(--lift) * .95)) calc(var(--down) + 2.75rem),rgba(218,220,223,calc(var(--lift) * .55)) calc(var(--down) + 5rem),rgba(218,220,223,calc(var(--lift) * .18)) calc(var(--down) + 7.5rem),rgba(218,220,223,0))}
+.hero-line a{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;transition:text-underline-offset .25s}
+.hero-line a:hover{text-underline-offset:6px}
 .hero-nav{display:grid;grid-template-columns:repeat(5,minmax(max-content,1fr)) minmax(max-content,.6fr);border-top:1px solid var(--rule2)}
 .hero-nav a{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:56px;padding:.9rem 1.1rem .9rem 0;text-decoration:none;font-weight:400;font-size:clamp(.95rem,1.25vw,1.08rem);color:var(--fg);transition:color .25s,padding .3s}
 .hero-nav a + a{padding-left:1.1rem;border-left:1px solid var(--rule)}
@@ -84,13 +92,18 @@ h1,h2,h3{margin:0;font-weight:400}
 .place{display:block}
 .place b{display:block;font-family:var(--film);font-weight:400;font-size:1.3rem;line-height:1.15}
 .place span{display:block;font-size:.85rem;font-weight:300;color:var(--dim);margin-top:.2rem}
-/* the newest film, wide like a cinema frame */
+/* the newest film, wide like a cinema frame: cut for films with black bars. Two new films share the row, each cut the same way */
 .wall .feature{grid-column:1 / -1}
-.wall .feature .pic{aspect-ratio:2.39/1}
-.wall .feature .pic img{position:absolute;left:0;top:-17.2%;width:100%;height:134.4%;object-fit:cover}
+.wall .feature .pic,.wall .pair .pic{aspect-ratio:2.39/1}
+.wall .feature .pic img,.wall .pair .pic img{position:absolute;left:0;top:-17.2%;width:100%;height:134.4%;object-fit:cover}
 .wall .feature .place{display:flex;align-items:baseline;gap:.4rem 1.2rem;flex-wrap:wrap}
 .wall .feature .place b{font-size:clamp(1.5rem,2.3vw,2rem)}
 .wall .feature .place span{margin:0}
+/* a film with no black bars fills a 16:9 frame, with nothing cut off */
+.wall .full .pic{aspect-ratio:16/9}
+.wall .full .pic img{position:static;height:100%}
+.wall .pair{grid-column:1 / -1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:inherit;align-items:start}
+.wall .pair .place b{font-size:clamp(1.3rem,1.9vw,1.7rem)}
 
 /* prints */
 .shop{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(1rem,2vw,1.6rem)}
@@ -249,6 +262,7 @@ dialog#buy{background:#E4E6E8;color:var(--fg);box-shadow:0 0 0 1px var(--rule),0
   .walk-btn{margin-left:auto}
   .hire-grid,.about-grid,.drops,.make-grid{grid-template-columns:1fr}
   .about-pic{order:-1}
+  .hero-line{--lift:.55;--down:14rem}
   .hero-nav{grid-template-columns:1fr 1fr}
   .hero-nav a:nth-child(odd){padding-left:0;border-left:0}
   .hero-nav a:nth-child(n+3){border-top:1px solid var(--rule)}
@@ -259,7 +273,8 @@ dialog#buy{background:#E4E6E8;color:var(--fg);box-shadow:0 0 0 1px var(--rule),0
   .hero-nav a{min-height:52px;padding-top:.75rem;padding-bottom:.75rem;font-size:.95rem}
   .hero-nav a:nth-child(even){padding-left:.9rem}
   .wall{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.6rem .9rem}
-  .wall .feature .pic{aspect-ratio:16/9}
+  .wall .feature .pic,.wall .pair .pic{aspect-ratio:16/9}
+  .wall .pair{grid-template-columns:minmax(0,1fr)}
   .place b{font-size:1.12rem}
   .shop{display:flex;gap:.9rem;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:var(--pad);margin:0 calc(-1 * var(--pad));padding:0 var(--pad) .6rem;scrollbar-width:none}
   .shop::-webkit-scrollbar{display:none}

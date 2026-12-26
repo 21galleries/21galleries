@@ -1,7 +1,7 @@
 """Build the redesigned site page.
 Takes the works list (photos, films, prints and their Stripe links) from the existing build,
 and puts it into the new layout with the reel, tabs, the 3D room and the theater."""
-import pathlib, re, subprocess, sys
+import html as H, json, pathlib, re, subprocess, sys
 
 HERE = pathlib.Path(__file__).parent
 ORIG = (pathlib.Path(__file__).parent / 'index.orig.html').read_text()
@@ -24,12 +24,32 @@ if 'While We’re Here' not in works:
     k = works.index('\n', works.index('const WORKS = [')) + 1
     works = works[:k] + wwh.replace('type: "video",', 'type: "video", feature: true,', 1) + works[k:]
 
+# The newest release: one file in src/premiere/ (see src/README.md). Its line goes on the first screen, above the links, and its
+# films go first: on the Work tab, in the theater, and in their own place on the 3D gallery's film wall. One film gets the big
+# frame at the top of the Work tab; two sit side by side there. With no file in the folder, none of this shows.
+releases = sorted((HERE / 'premiere').glob('*.json'))
+assert len(releases) <= 1, 'src/premiere holds one release at a time, found: ' + ', '.join(r.name for r in releases)
+first_line = ''
+if releases:
+    rel = json.loads(releases[0].read_text(encoding='utf-8'))
+    ids = [f['id'] for f in rel['films']]
+    assert all(k['film'] in ids for k in rel['links']), 'a link on the first screen points at a film that is not in the release'
+    file = {f['id']: f['src'] for f in rel['films']}      # a real link to the film, so a tap works before the page's code has arrived
+    links = ''.join(f'<a href="{H.escape(file[k["film"]])}" data-film="{H.escape(k["film"])}">{H.escape(k["text"])}</a>' for k in rel['links'])
+    first_line = f'<p class="hero-line"><span>{H.escape(rel["line"])}</span>{links}</p>'
+    place = {'feature': True} if len(ids) == 1 else {'pair': True}
+    entries = [json.dumps({'type': 'video', 'size': 'lg', **place, **f}, ensure_ascii=False).replace('</', '<\\/') for f in rel['films']]
+    k = works.index('\n', works.index('const WORKS = [')) + 1
+    works = works[:k] + ''.join(f'  {e},\n' for e in entries) + works[k:]
+
 # the chessboard picture for the About tab
 m = re.search(r'<img src="(data:image/[a-z]+;base64,[^"]+)" alt="A black and white chessboard', ORIG)
 chess = m.group(1)
 
 room, panel = (HERE / 'gallery.html').read_text().split('<!-- purchase panel -->')
 body = (HERE / 'site.html').read_text().replace('CHESS_SRC', chess)
+assert body.count('<!-- the newest release -->') == 1
+body = body.replace('<!-- the newest release -->', first_line)
 
 html = f'''<!doctype html>
 <html lang="en">

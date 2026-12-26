@@ -267,7 +267,8 @@ export function createJukebox(W, A){
       fx.set(Math.cos(c.yaw), Math.sin(c.yaw));
       const side = d > 0.01 ? (dx * fx.x + dz * fx.y) / d * k * 0.6 : 0;
       music.space((0.3 + 0.7 * k) * roomK, 4500 + 15500 * Math.pow(k, 0.7), side);
-      music.duck(W.theater.state === "playing");      // a film in the theater: the music steps aside
+      // the music steps aside for a film: in the theater, on the wall with its own sound, or open in the player
+      music.duck(W.theater.state === "playing" || W.player.filmHeard || !!document.querySelector("dialog[open] video"));
     }
     scrT -= dt; if (scrT <= 0){ scrT = 0.5; drawScreen(); }
     const show = !api.open && near() && W.theater.state === "none" && !W.busy() && !W.xr() && !W.player.routing && !W.scrapbook.seated;

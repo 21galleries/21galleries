@@ -67,7 +67,7 @@ const pc = document.createElement("canvas"); pc.width = pc.height = 1024;
 const pctx = pc.getContext("2d");
 function wrapText(text, font, maxW){
   pctx.font = font; const out = []; let cur = "";
-  for (const w of String(text).split(/\s+/)){
+  for (const w of String(text).split(/[^\S\u00a0]+/)){      // a non-breaking space keeps its words together
     const t = cur ? cur + " " + w : w;
     if (cur && pctx.measureText(t).width > maxW){ out.push(cur); cur = w; } else cur = t;
   }
@@ -119,14 +119,21 @@ export function drawText(lay, typed, btnAlpha){
   return pc;
 }
 
+// one line of text that has to fit: a little smaller first, and only cut short if that isn't enough. Sets the font; returns the text.
+export function fitText(x, text, font, size, min, maxW){
+  const at = s => { x.font = font.replace("{s}", String(s)); return x.measureText(text).width; };
+  for (let s = size; s >= min; s--) if (at(s) <= maxW) return text;
+  at(size); let t = text; while (x.measureText(t).width > maxW && t.length > 4) t = t.slice(0, -2);
+  return t.trim() + "…";
+}
+
 // the small permanent label: title and where
 function miniLabel(w){
   const c = document.createElement("canvas"); c.width = 512; c.height = 200; const x = c.getContext("2d");
   x.fillStyle = "#fbfaf7"; x.fillRect(0, 0, 512, 200);
   x.fillStyle = "#111"; x.textBaseline = "alphabetic";
-  let t = w.title || ""; x.font = "italic 400 46px " + SERIF; while (x.measureText(t).width > 470 && t.length > 4) t = t.slice(0, -2);
-  x.fillText(t === w.title ? t : t.trim() + "…", 22, 70);
-  x.fillStyle = "#555"; x.font = "400 26px " + SERIF; if (w.line){ let l = w.line; while (x.measureText(l).width > 470 && l.length > 4) l = l.slice(0, -2); x.fillText(l, 22, 118); }
+  x.fillText(fitText(x, w.title || "", "italic 400 {s}px " + SERIF, 46, 34, 470), 22, 70);
+  x.fillStyle = "#555"; if (w.line) x.fillText(fitText(x, w.line, "400 {s}px " + SERIF, 26, 19, 470), 22, 118);
   if (w.print){ x.fillStyle = "#111"; x.font = "700 24px " + SERIF; x.fillText("Prints available", 22, 168); }
   else if (w.type === "video"){ x.fillStyle = "#111"; x.font = "700 24px " + SERIF; x.fillText("Film · plays in the theater", 22, 168); }
   const t2 = new THREE.CanvasTexture(c); t2.colorSpace = THREE.SRGBColorSpace; t2.anisotropy = 4; return t2;

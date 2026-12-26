@@ -26,6 +26,7 @@ window.G21Music = (function(){
   let bag = [], hist = [], playing = false, started = false, advancing = false, film = false;
   let ctx = null, master = null, ambIn = null, bus = null, duckG = null, lp = null, pan = null, an = null, decks = null, deck = 0;
   let lvl = 0, abuf = null, hooks = {};
+  let wEl = null, wG = null, wSrc = "", wUse = false, wOpen = false, wHeld = false;      // a film on the wall with its own sound (see "wall film")
   const subs = new Set();
   const emit = () => { subs.forEach(f => { try { f(); } catch (_){} }); };
   const keep = () => ss("21g-jb", JSON.stringify({ s: shuffle, r: repeat, t: cur }));
@@ -57,6 +58,7 @@ window.G21Music = (function(){
       el.addEventListener("timeupdate", () => { if (decks[deck].el === el) emit(); });
       return { el, g, i: -1 };
     });
+    makeWallFilm();
     return ctx;
   }
   // a tap also has to let each player start later on its own (Safari asks for that per player)
@@ -64,7 +66,46 @@ window.G21Music = (function(){
     if (!decks) return;
     const n = (Math.max(0, cur) + 1) % TRACKS.length;
     for (const d of decks){ if (d.el.src) continue; d.el.src = url(n); d.i = n; const p = d.el.play(); if (p && p.then) p.then(() => { if (!playing || decks[deck] !== d) d.el.pause(); }).catch(() => {}); else d.el.pause(); }
+    unlockWallFilm();
   }
+
+  /* ---------- wall film: a film in the 3D gallery that plays its own sound as you walk up to it ----------
+     Its player is made here, with the soundtrack's, because the tap that enters the gallery has to let it through: iPhones pause a
+     video that turns on its own sound later. They also ignore a video's own volume, so its sound runs through a level here, into the
+     same master as everything else: the Sound button and the slider cover it. src/world/player.js says which film, and how loud. */
+  const HUSH = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";      // a blink of silence
+  function makeWallFilm(){
+    try {
+      const el = document.createElement("video"); el.playsInline = true; el.setAttribute("playsinline", ""); el.preload = "none"; el.crossOrigin = "anonymous";
+      wG = ctx.createGain(); wG.gain.value = 0; ctx.createMediaElementSource(el).connect(wG); wG.connect(master); wEl = el;
+      // if a browser still held the sound back, the next tap or key lets it through
+      ["touchend", "click", "keydown"].forEach(e => document.addEventListener(e, () => { if (wHeld && wUse && audible()) letThrough(); }, { passive: true, capture: true }));
+    } catch (e){ wEl = null; }      // no sound graph for it: the wall plays it silently, like the others
+  }
+  function unlockWallFilm(){
+    if (!wEl || wOpen) return; wOpen = true;
+    if (wUse){ hushWallFilm(); return; }
+    wEl.muted = false; if (!wSrc) wEl.src = HUSH;
+    const p = wEl.play(); if (p && p.then) p.then(() => { if (!wUse){ wEl.pause(); try { wEl.currentTime = 0; } catch (_){} } }).catch(e => { if (e && e.name === "NotAllowedError") wOpen = false; });      // refused: the next tap tries again
+  }
+  function letThrough(){ wHeld = false; wEl.muted = false; wEl.play().catch(() => {}); }
+  function hushWallFilm(){                                                   // called inside the tap that turns the sound on or off
+    if (!wEl || !wUse) return;
+    if (wHeld){ if (audible()) letThrough(); } else wEl.muted = !audible();
+  }
+  const wall = {
+    get el(){ return wEl; },
+    get src(){ return wSrc; },
+    get held(){ return wHeld; },                                             // playing, but the browser wouldn't let its sound on
+    cue(src){ if (!wEl || wSrc === src) return; wSrc = src; wEl.preload = "auto"; wEl.src = src; try { wEl.load(); } catch (_){} },
+    play(){
+      if (!wEl) return; wUse = true; wHeld = false; wEl.muted = !audible();
+      const p = wEl.play(); if (p && p.catch) p.catch(e => { if (!wUse || !e || e.name !== "NotAllowedError" || wEl.muted) return; wHeld = true; wEl.muted = true; wEl.play().catch(() => {}); });
+    },
+    level(v, tc){ if (!wG) return; const t = ctx.currentTime; wG.gain.cancelScheduledValues(t); wG.gain.setTargetAtTime(v, t, tc || 0.25); },
+    rest(){ if (!wEl) return; wUse = false; wEl.pause(); try { wEl.currentTime = 0; } catch (_){} },
+    drop(){ wUse = false; wSrc = ""; },                                      // it didn't load: forget it, so another film can take the player
+  };
 
   // equal-power fades, from wherever the level is now
   function fade(g, to, sec){
@@ -155,11 +196,11 @@ window.G21Music = (function(){
   /* ---------- volume, sound on and off ---------- */
   function setOn(v){
     on = !!v; ls("21g-sound", on ? "on" : "off");
-    if (on) quiet = false;
-    setMaster(0.1); emit();
+    if (on){ quiet = false; unlockWallFilm(); }
+    hushWallFilm(); setMaster(0.1); emit();
   }
   function setVolume(v){ vol = Math.min(1, Math.max(0, +v || 0)); ls("21g-vol", vol.toFixed(2)); setMaster(0.05); emit(); }
-  function setQuiet(v){ quiet = !!v; setMaster(0.1); emit(); }
+  function setQuiet(v){ quiet = !!v; hushWallFilm(); setMaster(0.1); emit(); }
 
   /* ---------- where you stand (from the 3D world) ---------- */
   let spaceNow = { level: 0.35, tone: 6000, side: 0 };
@@ -224,12 +265,13 @@ window.G21Music = (function(){
       shuffle, repeat, vol, on, quiet, audible: audible(), film, bag: bag.slice(), format: M4A ? "m4a" : "mp3",
       gains: decks ? decks.map(k => +k.g.gain.value.toFixed(3)) : [0, 0], srcs: decks ? decks.map(k => k.el.src.split("/").pop()) : [],
       master: master ? +master.gain.value.toFixed(3) : 0, amb: ambIn ? +ambIn.gain.value.toFixed(3) : 1,
-      bus: bus ? +bus.gain.value.toFixed(3) : 0, duck: duckG ? +duckG.gain.value.toFixed(3) : 1, space: spaceNow, ctx: ctx ? ctx.state : "none" };
+      bus: bus ? +bus.gain.value.toFixed(3) : 0, duck: duckG ? +duckG.gain.value.toFixed(3) : 1, space: spaceNow, ctx: ctx ? ctx.state : "none",
+      wall: { src: wSrc.split("/").pop(), on: wUse, level: wG ? +wG.gain.value.toFixed(3) : 0, muted: wEl ? wEl.muted : true, held: wHeld, paused: wEl ? wEl.paused : true, t: wEl ? wEl.currentTime : 0 } };
   }
   return {
     TRACKS, ARTIST, HANDLE, LINK, ALBUM, XF,
     wake, start, stop, play, pause, resume, toggle, next, prev, seek, setShuffle, shufflePlay, setRepeat,
-    setOn, setVolume, setQuiet, space, duck, level, state, peak,
+    setOn, setVolume, setQuiet, space, duck, level, state, peak, wall,
     on(f){ subs.add(f); return () => subs.delete(f); },
     hooks(h){ Object.assign(hooks, h); },
     get ctx(){ return ctx; }, get ambIn(){ return ambIn; }, get audible(){ return audible(); }, get playing(){ return playing; },

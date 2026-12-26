@@ -59,11 +59,12 @@ document.querySelectorAll("[data-cut]").forEach(cut);
 
 /* full view of a piece */
 const viewer = $("viewer"), stage = $("stage");
-function openWork(w){
+function openWork(w, opts){
   stage.replaceChildren();
   if (w.type === "video"){
     const v = document.createElement("video");
     v.src = w.src; v.poster = w.poster; v.controls = true; v.playsInline = true; v.autoplay = true;
+    v.muted = !!(opts && opts.muted);      // opened from the 3D gallery with its sound off
     v.setAttribute("aria-label", w.title);
     stage.appendChild(v); viewer.showModal(); v.play().catch(() => {});
   } else {
@@ -102,7 +103,20 @@ function framed(w){
   return b;
 }
 const wall = $("wall"), shop = $("shopGrid");
-WORKS.filter(w => !w.print).forEach(w => { const f = framed(w); if (w.feature) f.classList.add("feature"); wall.appendChild(f); });
+let pair = null;
+WORKS.filter(w => !w.print).forEach(w => {
+  const f = framed(w);
+  if (w.feature) f.classList.add("feature");
+  if (w.full) f.classList.add("full");      // no black bars: the picture fills the frame, so show all of it
+  if (!w.pair){ wall.appendChild(f); return; }
+  if (!pair){ pair = document.createElement("div"); pair.className = "pair"; wall.appendChild(pair); }
+  pair.appendChild(f);
+});
+/* the newest release, on the first screen: its links open the player */
+document.querySelectorAll(".hero-line [data-film]").forEach(a => a.addEventListener("click", e => {
+  const w = WORKS.find(w => w.id === a.dataset.film); if (!w || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault(); openWork(w);
+}));
 WORKS.filter(w => w.print).forEach(w => {
   const item = document.createElement("div"); item.className = "item"; item.setAttribute("role", "listitem");
   const piece = framed(w); piece.setAttribute("aria-label", "View " + w.title + " larger");

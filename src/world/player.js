@@ -1,5 +1,5 @@
 // You: walking, looking, clicking, the wall text that types itself beside each piece,
-// and the films that play silently on their wall while you stand at them.
+// and the films that play on their wall while you stand at them: silently, or with their own sound (wallSound).
 import * as THREE from "three";
 import { layoutText, drawText, PLW, PLH } from "./art.js";
 import { createLegs } from "./legs.js";
@@ -8,6 +8,8 @@ const FOV_NAMES = ["Normal", "Wide", "Ultra wide"];
 const FOV_ACROSS = [0.85, 1.05, 1.25];          // radians across a portrait screen
 const FOV_TALL = [1.08, 1.24, 1.42];            // radians top to bottom on a landscape screen
 const CLIP = 12;                                // seconds of a film that loop on its wall
+const HEAR = 6.6, NEAR = 3.4, KEEP = 0.8;       // a film with its own sound (metres): it starts here, is at full volume here, and lets go this much further out
+const CUE = 14;                                 // and it starts downloading here, so it can begin the moment you arrive
 
 export function createPlayer(W){
   const { L, env, nav, camera, rig, REDUCED, pieces } = W;
@@ -196,24 +198,39 @@ export function createPlayer(W){
     else if (a.href) env.openLink(a.href, a.label);
   }
 
-  /* ---------- a film plays silently in its frame while you stand at it ---------- */
-  let vid = null, vidFor = -1, vidTex = null, vidDead = false;
+  /* ---------- a film plays in its frame while you stand at it ---------- */
+  let vid = null, vidFor = -1, vidTex = null; const dead = new Set();      // dead: films that wouldn't load this visit
+  const wallSnd = env.music && env.music.wall;
+  const hasSound = i => !!(pieces[i].work.wallSound && wallSnd && wallSnd.el && !filmed);      // its player is made on the first tap or key
+  const show = (p, tex) => { if (p.artMat.map !== tex){ p.artMat.map = tex; p.artMat.needsUpdate = true; } };
+  function fill(tex, el, p){                                               // fill the frame without stretching
+    const qa = p.wd / p.h, va = el.videoWidth / el.videoHeight;
+    tex.repeat.set(va > qa ? qa / va : 1, va > qa ? 1 : va / qa); tex.offset.set((1 - tex.repeat.x) / 2, (1 - tex.repeat.y) / 2);
+  }
   function wallFilm(dt, dialogOpen){
-    // the nearest film you're facing, within a few steps
-    let best = -1, bd = 7.5;
-    if (!REDUCED && !vidDead && W.theater.state === "none" && !W.xr()) for (let i = 0; i < pieces.length; i++){
-      const p = pieces[i]; if (!p.film) continue;
-      const dx = cam.x - p.f.C.x, dz = cam.z - p.f.C.z, front = dx * p.f.n.x + dz * p.f.n.z, d = Math.hypot(dx, dz);
-      if (front > 0.3 && d < bd){ bd = d; best = i; }
+    // the nearest film you're facing, within a few steps (the one you can hear holds on a little, so it never flickers at the edge)
+    let best = -1, bd = 7.5, soon = -1, sd = CUE;
+    if (!REDUCED && W.theater.state === "none" && !W.xr()) for (let i = 0; i < pieces.length; i++){
+      const p = pieces[i]; if (!p.film || dead.has(p)) continue;
+      const dx = cam.x - p.f.C.x, dz = cam.z - p.f.C.z, front = dx * p.f.n.x + dz * p.f.n.z, d = Math.hypot(dx, dz) - (i === snd ? KEEP : 0);
+      if (front <= 0.3) continue;
+      if (d < bd){ bd = d; best = i; }
+      if (p.work.wallSound && d < sd){ sd = d; soon = i; }
     }
+    if (best !== -1 && hasSound(best)){ soundFilm(dt, bd < HEAR ? best : -1, bd, soon, dialogOpen); best = -1; }
+    else soundFilm(dt, -1, 0, soon, dialogOpen);
+    silentFilm(best, dialogOpen);
+  }
+  // most films: silent, the first seconds on a loop
+  function silentFilm(best, dialogOpen){
     if (best !== vidFor){
-      if (vidFor !== -1){ const p = pieces[vidFor]; p.artMat.map = p.poster; p.artMat.needsUpdate = true; try { vid.pause(); vid.removeAttribute("src"); vid.load(); } catch (_){} }
+      if (vidFor !== -1){ show(pieces[vidFor], pieces[vidFor].poster); try { vid.pause(); vid.removeAttribute("src"); vid.load(); } catch (_){} }
       vidFor = best;
       if (best !== -1){
         if (!vid){
           vid = document.createElement("video"); vid.muted = true; vid.defaultMuted = true; vid.playsInline = true; vid.setAttribute("playsinline", ""); vid.setAttribute("muted", ""); vid.preload = "auto"; vid.crossOrigin = "anonymous";
           vid.addEventListener("ended", () => { try { vid.currentTime = 0; vid.play().catch(() => {}); } catch (_){} });
-          vid.addEventListener("error", () => { if (vidFor !== -1 && vid.getAttribute("src")){ vidDead = true; } });
+          vid.addEventListener("error", () => { if (vidFor !== -1 && vid.getAttribute("src")) dead.add(pieces[vidFor]); });
           vidTex = new THREE.VideoTexture(vid); vidTex.colorSpace = THREE.SRGBColorSpace;
         }
         vid.src = pieces[best].work.src; if (!filmed){ const pr = vid.play(); if (pr && pr.catch) pr.catch(() => {}); }
@@ -226,12 +243,55 @@ export function createPlayer(W){
       if (vid.currentTime >= CLIP){ try { vid.currentTime = 0; } catch (_){} }
     }
     const p = pieces[vidFor];
-    if (vid.readyState >= 2 && vid.videoWidth && p.artMat.map !== vidTex){
-      const qa = p.wd / p.h, va = vid.videoWidth / vid.videoHeight;   // fill the frame without stretching
-      vidTex.repeat.set(va > qa ? qa / va : 1, va > qa ? 1 : va / qa); vidTex.offset.set((1 - vidTex.repeat.x) / 2, (1 - vidTex.repeat.y) / 2);
-      p.artMat.map = vidTex; p.artMat.needsUpdate = true;
+    if (vid.readyState >= 2 && vid.videoWidth && p.artMat.map !== vidTex){ fill(vidTex, vid, p); show(p, vidTex); }
+  }
+  // a film with its own sound: the whole film, from the start, louder as you come closer. Its player and volume are in
+  // src/music.js, so one tap lets it through and the Sound button covers it. The jukebox reads `heard` and steps aside.
+  let snd = -1, cued = -1, sndTex = null, sndOut = 0, sndLive = -9, sndAsk = -9, sndLvl = 0, sndT = 0, sndNext = -9, heard = false;
+  const lean = navigator.connection && navigator.connection.saveData;      // data saver: nothing downloads until you're there
+  const away = i => Math.hypot(cam.x - pieces[i].f.C.x, cam.z - pieces[i].f.C.z);
+  function soundFilm(dt, want, d, soon, dialogOpen){
+    heard = false;
+    const el = wallSnd && wallSnd.el; if (!el) return;
+    if (!sndTex){
+      sndTex = new THREE.VideoTexture(el); sndTex.colorSpace = THREE.SRGBColorSpace;
+      el.addEventListener("ended", () => { if (snd !== -1){ try { el.currentTime = 0; } catch (_){} wallSnd.play(); } });
+      el.addEventListener("error", () => { const i = snd !== -1 ? snd : cued; if (i === -1 || wallSnd.src !== pieces[i].work.src) return; dead.add(pieces[i]); cued = -1; wallSnd.drop(); });
+    }
+    if (snd === -1){
+      if (want === -1){                               // on your way: the nearest one gets ready (and keeps its place until another is clearly nearer)
+        if (soon !== -1 && soon !== cued && !lean && (cued === -1 || away(soon) < away(cued) - 2)){ cued = soon; wallSnd.cue(pieces[soon].work.src); }
+        return;
+      }
+      cued = want;
+      snd = want; sndOut = 0; sndLvl = 0; sndT = 0; sndAsk = -9; sndLive = simT - sndNext < 0.5 ? simT : -9; wallSnd.cue(pieces[snd].work.src); try { if (el.currentTime > 0) el.currentTime = 0; } catch (_){}
+    }
+    const p = pieces[snd], leaving = want !== snd;
+    if (leaving || dialogOpen){                       // you walked off, or opened something: the sound fades, then the film stops
+      if (sndLvl > 0){ sndLvl = 0; wallSnd.level(0, 0.16); }
+      sndOut += dt; heard = leaving && want !== -1;      // straight on to another one: the soundtrack stays down in between
+      if (sndOut > 0.7 || el.paused){
+        if (leaving){ wallSnd.rest(); show(p, p.poster); snd = -1; if (want !== -1) sndNext = simT; } else if (!el.paused) el.pause();
+      }
+      return;
+    }
+    sndOut = 0;
+    if (el.paused && simT - sndAsk > 1){ sndAsk = simT; wallSnd.play(); }
+    if (el.readyState >= 2 && el.videoWidth && !el.paused && p.artMat.map !== sndTex){ fill(sndTex, el, p); show(p, sndTex); }
+    if (!el.paused && el.readyState >= 3 && !wallSnd.held) sndLive = simT;
+    heard = simT - sndLive < 2.5;                     // a short wait for the network doesn't bring the soundtrack back
+    sndT -= dt;
+    if (sndT <= 0){
+      sndT = 0.1; const k = Math.max(0, Math.min(1, (HEAR - d) / (HEAR - NEAR))), v = 0.12 + 0.88 * k * k * (3 - 2 * k);
+      if (Math.abs(v - sndLvl) > 0.004){ sndLvl = v; wallSnd.level(v, 0.3); }
     }
   }
+  function dropSound(){                               // at once, when the room closes
+    if (snd === -1) return; const p = pieces[snd]; snd = -1; heard = false; show(p, p.poster); wallSnd.level(0, 0.1);
+    setTimeout(() => { if (snd === -1) wallSnd.rest(); }, 400);
+  }
+  // another tab or a locked phone: the film stops and the soundtrack comes back; it picks up again when you return
+  document.addEventListener("visibilitychange", () => { if (document.hidden && snd !== -1){ sndLvl = 0; wallSnd.level(0, 0.1); wallSnd.el.pause(); heard = false; env.music.duck(false); } });
 
   /* ---------- the Read / The piece chip, when the other half is off screen ---------- */
   let chipKey = "";
@@ -403,14 +463,16 @@ export function createPlayer(W){
   function reset(){
     route = null; G = null; for (const k in keys) keys[k] = false; joy.x = joy.y = 0;
     if (act !== -1){ pieces[act].text.visible = false; act = -1; lay = null; textAlpha = 0; env.pieceLabel(null); }
-    if (vidFor !== -1){ const p = pieces[vidFor]; p.artMat.map = p.poster; p.artMat.needsUpdate = true; try { vid.pause(); vid.removeAttribute("src"); vid.load(); } catch (_){} vidFor = -1; }
+    if (vidFor !== -1){ show(pieces[vidFor], pieces[vidFor].poster); try { vid.pause(); vid.removeAttribute("src"); vid.load(); } catch (_){} vidFor = -1; }
+    dropSound();
   }
   return {
     step, apply, glide, jumpTo, routeTo, walkTo, readText, walkToPoint, fovFor, setFov, keydown, reset, hitAt, hitRay, tap, runAction,
     get gliding(){ return !!G; }, get eye(){ return eye; }, set eye(v){ eye = v; }, get routing(){ return !!route || !!G; },
     get fovMode(){ return fovMode; }, FOV_NAMES,
     get act(){ return act; }, get lay(){ return lay; }, get typed(){ return typed; }, get btnAlpha(){ return btnAlpha; },
-    get film(){ return vidFor; }, get filmPlaying(){ return vidFor !== -1 && !!vid && pieces[vidFor].artMat.map === vidTex; }, get filmTime(){ return vid ? vid.currentTime : 0; }, get filmGaveUp(){ return vidDead; },
+    get film(){ return snd !== -1 ? snd : vidFor; }, get filmPlaying(){ return snd !== -1 ? pieces[snd].artMat.map === sndTex : vidFor !== -1 && !!vid && pieces[vidFor].artMat.map === vidTex; },
+    get filmTime(){ return snd !== -1 ? wallSnd.el.currentTime : vid ? vid.currentTime : 0; }, get filmGaveUp(){ return dead.size > 0; }, get filmHeard(){ return heard; }, get filmLevel(){ return snd !== -1 ? sndLvl : 0; },
     drive(x, y){ joy.x = x; joy.y = y; knob.style.transform = `translate(${x * 40}px,${-y * 40}px)`; },
     filmed(v){ filmed = v; },
     filmTo(t){ return new Promise(res => {
